@@ -113,6 +113,16 @@ async function regresiones(b,url,xl){
       const r=await p.evaluate(async()=>{const m=await import('./js/sound.js'),out={};for(const [k,a] of Object.entries(m.ALARMS)){const c=new OfflineAudioContext(1,44100*3,44100);m.schedule(c,a.notes);const d=(await c.startRendering()).getChannelData(0);let e=0,top=0;for(const x of d){e+=x*x;top=Math.max(top,Math.abs(x))}out[k]=[+Math.sqrt(e/d.length).toFixed(2),+top.toFixed(2)]}return out});
       if(process.env.SHOTS)console.log(JSON.stringify(r));for(const [k,[rms,top]] of Object.entries(r))assert.ok(rms>.12&&top<=1.05,`${k} ${rms} ${top}`);
     }],
+    'inicio: logros, avisos y recordatorios propios':[[day('A',ex('Remo')),day('B',ex('Curl'))],async p=>{
+      await p.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k)),d=864e5,n=Date.now();s.history=[30,29,25,20,12,6].map(x=>({id:'h'+x,dayId:'A',dayName:'A',start:n-x*d,end:n-x*d+36e5,exercises:[{name:'Remo',done:[{reps:10,weight:20,at:1}]}]}));localStorage.setItem(k,JSON.stringify(s))},KEY);await p.reload();
+      const t=await p.textContent('main');assert.match(t,/Llevas 6 días sin entrenar/);assert.match(t,/Guarda una copia/);assert.match(t,/Constancia/);assert.match(t,/Consejo del día./);
+      await p.click('text=Agregar recordatorio');await p.fill('#note-text','<b>Codos</b> adentro');await p.click('[data-dlg=save]');await p.reload();assert.match(await p.textContent('.notes'),/<b>Codos<\/b> adentro/);
+      if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'inicio.png'),fullPage:true});
+      await p.setViewportSize({width:320,height:568});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await p.click('[aria-label^=Quitar]');assert.equal((await saved(p)).notes.length,0);
+      await p.click('.notes .row >> nth=1 >> text=Ver');assert.equal(await p.textContent('h1'),'Cuenta');await Promise.all([p.waitForEvent('download'),p.click('text=Guardar una copia')]);
+      await p.click('nav [data-v=hoy]');assert.doesNotMatch(await p.textContent('main'),/Guarda una copia/);await p.click('.wins');assert.equal(await p.textContent('h1'),'Desafíos');
+    }],
   };
   const mal=[];
   for(const [name,[days,fn]] of Object.entries(casos)){

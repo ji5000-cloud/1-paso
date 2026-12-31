@@ -133,3 +133,7 @@ test('perfil: valida, calcula edad y basal',()=>{
   assert.equal(c.basal({...p,sex:''},new Date()),null); assert.equal(c.basal({...p,birth:'2015-01-01'},new Date(2026,11,31)),null);
   const b=c.checkBackup({state:{...mk(),profile:p,settings:{color:'azul'}}}).state; assert.deepEqual(b.profile,p); assert.equal(b.settings.color,'azul');
 });
+test('la copia conserva los recordatorios propios y descarta los raros',()=>{
+  const b=c.checkBackup({state:{...mk(),notes:[{id:'n1',text:'Codos adentro'},{text:5},null],backupAt:5}}).state;
+  assert.deepEqual(b.notes,[{id:'n1',text:'Codos adentro'}]); assert.deepEqual(c.checkBackup({state:mk()}).state.notes,[]);
+});

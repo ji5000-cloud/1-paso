@@ -1,10 +1,10 @@
 // Estado en localStorage, fotos en IndexedDB. Todo queda en este teléfono.
-import {emptyState,readSettings,readProfile} from './core.js';
+import {emptyState,readSettings,readProfile,readNotes} from './core.js';
 import {defaultUnit} from './figures.js';
 const KEY='gym-registro-v1';
 export let readable=true; // falso si había datos y no se pudieron leer
 // Rutinas guardadas antes de que existieran los ejercicios por tiempo.
-export function upgrade(state){for(const d of state.days)for(const e of d.exercises)e.unit??=defaultUnit(e.name);state.settings=readSettings(state.settings);state.profile=readProfile(state.profile);return state}
+export function upgrade(state){for(const d of state.days)for(const e of d.exercises)e.unit??=defaultUnit(e.name);state.settings=readSettings(state.settings);state.profile=readProfile(state.profile);state.notes=readNotes(state.notes);return state}
 export function load(){
   readable=true;
   let raw=null;

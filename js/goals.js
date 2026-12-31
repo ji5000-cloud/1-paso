@@ -50,3 +50,22 @@ export function newMedals(before,after,now){
   const old=new Map(medals(before,now).map(m=>[m.id,m.level]));
   return medals(after,now).filter(m=>m.level>old.get(m.id));
 }
+
+export function weekDays(history,now){
+  const m=monday(now),done=new Set(history.map(w=>dayKey(w.start)));
+  return Array.from({length:7},(_,i)=>{const k=new Date(m.getFullYear(),m.getMonth(),m.getDate()+i).toDateString();return {done:done.has(k),today:k===dayKey(now)}});
+}
+
+// Avisos para la pantalla de inicio, del más urgente al menos. go: pantalla que abre.
+export function reminders(state,now){
+  const h=state.history,out=[]; if(!h.length) return out;
+  const midnight=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+  const idle=Math.round((midnight(now)-midnight(h.at(-1).start))/864e5),run=streak(h,now).now,goal=weekGoals(state,now)[0],left=goal.goal-goal.have;
+  if(run&&!goal.have&&[5,6,0].includes(now.getDay())) out.push({id:'racha',text:`Entrena antes del domingo para no perder tu racha de ${run===1?'1 semana':`${run} semanas`}.`});
+  if(idle>=4) out.push({id:'pausa',text:`Llevas ${idle} días sin entrenar. Hoy es un buen día para volver.`});
+  if(left===1&&goal.have) out.push({id:'semana',text:'Te falta 1 día para cumplir el desafío de la semana.',go:'desafios'});
+  if(h.length>=5&&now-(state.backupAt??0)>30*864e5) out.push({id:'copia',text:'Guarda una copia de tus datos: están solo en este teléfono.',go:'cuenta'});
+  const m=medals(state,now)[0],need=m.next-m.have;
+  if(m.next>1&&need<=2) out.push({id:'medalla',text:`Estás a ${need===1?'1 entrenamiento':`${need} entrenamientos`} de tu próxima medalla.`,go:'desafios'});
+  return out.slice(0,3);
+}

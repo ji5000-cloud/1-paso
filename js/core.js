@@ -24,6 +24,8 @@ export function readProfile(x){
   return {name:typeof x?.name==='string'?x.name.slice(0,60):'',height:between(x?.height,80,250)?x.height:null,weight:between(x?.weight,20,400)?x.weight:null,
     birth:typeof x?.birth==='string'&&validBirth(x.birth)?x.birth:'',sex:['hombre','mujer'].includes(x?.sex)?x.sex:''};
 }
+// Recordatorios que escribe la persona.
+export const readNotes=x=>(Array.isArray(x)?x:[]).filter(n=>typeof n?.text==='string'&&n.text.trim()).slice(0,50).map(n=>({id:typeof n.id==='string'&&/^[\w-]{1,64}$/.test(n.id)?n.id:uid(),text:n.text.trim().slice(0,200)}));
 export function ageOf(birth,now){
   if(!birth) return null;
   const [y,m,d]=birth.split('-').map(Number);
@@ -35,7 +37,7 @@ export function basal(p,now){
   if(!p.height||!p.weight||!p.sex||age===null||age<18) return null;
   return Math.round(10*p.weight+6.25*p.height-5*age+(p.sex==='hombre'?5:-161));
 }
-export const emptyState=()=>({v:1,days:[],history:[],session:null,settings:{...SETTINGS},profile:{...PROFILE}});
+export const emptyState=()=>({v:1,days:[],history:[],session:null,settings:{...SETTINGS},profile:{...PROFILE},notes:[]});
 
 export function parseNum(t){
   if(typeof t==='number') return t;
@@ -162,7 +164,7 @@ export function checkBackup(o){
     if(!/^[\w-]{1,64}$/.test(k)||typeof v!=='string'||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)) bad();
     photos[k]=v;
   }
-  return {state:{v:1,days,history,session:null,settings:readSettings(st.settings),profile:readProfile(st.profile)},photos};
+  return {state:{v:1,days,history,session:null,settings:readSettings(st.settings),profile:readProfile(st.profile),notes:readNotes(st.notes)},photos};
 }
 
 export function removeSet(s,x,i){

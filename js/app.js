@@ -4,7 +4,8 @@ import {readXlsx,makeTemplate,SAMPLE} from './xlsx.js';
 import {FIGURES,figureSvg,matchFigure,defaultUnit} from './figures.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
-import {weekGoals,medals,newMedals,records,streak} from './goals.js';
+import {weekGoals,medals,newMedals,records,streak,weekDays,reminders} from './goals.js';
+import {tipFor} from './tips.js';
 import {VERSION,DATE,NEWS} from './version.js';
 
 const $=s=>document.querySelector(s), app=$('#app'), dlg=$('#dlg');
@@ -63,7 +64,15 @@ function todayView(){
     :`<button class="wide" data-act="openDay" data-id="${esc(day.id)}">Agregar ejercicios a este día</button>`;
   return `<header class="top"><div><h1>${esc(day.name)}</h1><p class="dim">${date}${doneToday?' · ya lo entrenaste hoy':''}</p></div></header>
   ${state.days.length>1&&!s?`<div class="chips" role="group" aria-label="Elegir día">${state.days.map(d=>`<button data-act="chooseDay" data-id="${esc(d.id)}" aria-pressed="${d===day}">${esc(d.name)}</button>`).join('')}</div>`:''}
-  ${go}<ul class="exs" style="margin-top:14px">${day.exercises.map(e=>`<li><div class="pic">${pic(e)}</div><div class="grow"><b>${esc(e.name)}</b><span class="dim">${plan(e)}</span></div></li>`).join('')}</ul>`;
+  ${go}${s?'':homeCards(now,day)}<h2>Ejercicios</h2><ul class="exs">${day.exercises.map(e=>`<li><div class="pic">${pic(e)}</div><div class="grow"><b>${esc(e.name)}</b><span class="dim">${plan(e)}</span></div></li>`).join('')}</ul>`;
+}
+
+function homeCards(now,day){
+  const won=medals(state,now).filter(m=>m.level).sort((a,b)=>b.level-a.level).slice(0,3),run=streak(state.history,now).now,auto=reminders(state,now);
+  const week=weekDays(state.history,now).map((d,i)=>`<li class="${d.done?'on':''}${d.today?' now':''}" aria-label="${DAYS[(i+1)%7]}${d.done?', entrenado':''}">${d.done?'✓':'LMXJVSD'[i]}</li>`).join('');
+  return `<div class="tip"><b>Consejo del día</b><p>${tipFor(day.exercises.map(e=>e.figure??matchFigure(e.name)),now)}</p></div>
+  <h2>Recordatorios</h2><div class="panel notes">${auto.map(r=>`<div class="row"><p class="grow">${r.text}</p>${r.go?`<button data-act="goto" data-v="${r.go}">Ver</button>`:''}</div>`).join('')}${state.notes.map(n=>`<div class="row"><p class="grow">${esc(n.text)}</p><button data-act="doneNote" data-id="${esc(n.id)}" aria-label="Quitar: ${esc(n.text)}">✓</button></div>`).join('')}<button class="bare" data-act="addNote">+ Agregar recordatorio</button></div>
+  <h2>Logros</h2><button class="panel wins" data-act="goto" data-v="desafios"><ul class="week">${week}</ul><span class="row">${won.length?won.map(m=>`<span class="mini">${disc(m)}<small>${m.label}</small></span>`).join(''):'<span class="dim">Tu primera medalla está a un entrenamiento.</span>'}</span>${run>1?`<span class="dim">Racha: ${run} semanas seguidas</span>`:''}</button>`;
 }
 
 function routineView(){
@@ -243,10 +252,10 @@ function editSet(i){
 /* ---------- archivos ---------- */
 async function saveFile(name,blob){
   try{
-    if(window.claude?.use){const d=await window.claude.use('downloads');if(!d)return toast('Aquí no se pueden descargar archivos.');await d.save({filename:name,data:blob});return}
+    if(window.claude?.use){const d=await window.claude.use('downloads');if(!d)return toast('Aquí no se pueden descargar archivos.');await d.save({filename:name,data:blob});return true}
     const file=new File([blob],name,{type:blob.type});
-    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return true}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true;
   }catch(x){if(x?.name!=='AbortError'&&x?.code!=='declined')toast('No se pudo guardar el archivo.')}
 }
 async function importXlsx(file){
@@ -338,6 +347,9 @@ const acts={
   delDay(){const d=dayBy(view.editDay);ask(`¿Borrar "${d.name}"?`,'Se borra el día con sus ejercicios. Tu historial se conserva.',[{label:'Borrar día',cls:'danger',run(){state.days=state.days.filter(x=>x.id!==d.id);save();go({editDay:null})}}])},
   delWorkout(b){ask('¿Borrar este entrenamiento?','No se puede deshacer.',[{label:'Borrar',cls:'danger',run(){state.history=state.history.filter(w=>w.id!==b.dataset.id);save();render()}}])},
   wipe(){ask('¿Borrar todos tus datos?','Se borran tu rutina, tu historial, tus fotos y tu configuración. No se puede deshacer. Si dudas, guarda una copia antes.',[{label:'Borrar todo',cls:'danger',run(){state=core.emptyState();save();store.clearPhotos();go({tab:'hoy',sub:null,editDay:null,dayId:null});okToast('Se borró todo.')}}])},
+  goto(b){const v=b.dataset.v;go(v==='cuenta'?{tab:'config',sub:v}:{tab:v,sub:null})},
+  addNote(){openDlg(`<h2>Nuevo recordatorio</h2><div class="stack"><label>Qué quieres recordar<input id="note-text" maxlength="200" placeholder="Bajar lento en la sentadilla" autocomplete="off"></label><button class="main" data-dlg="save">Guardar</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{save(){const text=$('#note-text').value.trim();if(!text)return $('#note-text').focus();state.notes.push({id:core.uid(),text});save();closeDlg();render()}});$('#note-text').focus()},
+  doneNote(b){state.notes=state.notes.filter(n=>n.id!==b.dataset.id);save();render()},
   sub(b){sound.hush();go({sub:b.dataset.v||null})},
   set(b){state.settings[b.dataset.k]=b.dataset.v;save();render();if(b.dataset.k==='volume')acts.testSound({dataset:{k:'restAlarm'}})},
   setAlarm(b){state.settings[b.dataset.k]=b.dataset.v;save();render();acts.testSound(b)},
@@ -354,8 +366,8 @@ const acts={
   pickBackup(){$('#f-backup').click()},
   template(){saveFile('plantilla-rutina.xlsx',new Blob([makeTemplate()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))},
   sample(){state.days=parseSheets([{name:'',rows:SAMPLE}]).days;save();go({tab:'hoy'})},
-  export(){const used=usedPhotos(),d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
-    saveFile(`1paso-copia-${day}.json`,new Blob([JSON.stringify({state:{...state,session:null},photos:Object.fromEntries([...store.photos].filter(([k])=>used.has(k)))})],{type:'application/json'}))},
+  async export(){const used=usedPhotos(),d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
+    if(await saveFile(`1paso-copia-${day}.json`,new Blob([JSON.stringify({state:{...state,session:null},photos:Object.fromEntries([...store.photos].filter(([k])=>used.has(k)))})],{type:'application/json'}))===true){state.backupAt=Date.now();save()}},
 };
 document.addEventListener('click',ev=>{
   if(document.activeElement?.id==='in-rest')commitRest(); // en iPhone un botón no quita el foco

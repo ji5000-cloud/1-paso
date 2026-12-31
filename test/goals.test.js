@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {weekGoals,medals,records,newMedals,streak} from '../js/goals.js';
+import {weekGoals,medals,records,newMedals,streak,weekDays,reminders} from '../js/goals.js';
 const at=(m,d,h=18)=>new Date(2026,m-1,d,h).getTime();
 const w=(t,...ex)=>({id:String(t),dayId:'a',dayName:'A',start:t,end:t+36e5,exercises:ex.map(([name,...done])=>({name,done:done.map(([reps,weight,unit])=>({reps,weight,at:t,...(unit?{unit}:{})}))}))});
 const st=(history,days=[])=>({days,history});
@@ -32,4 +32,18 @@ test('medallas por niveles y aviso solo de las nuevas',()=>{
   assert.deepEqual(newMedals(st(h.slice(0,9)),st(h),now).map(x=>x.id),['entrenos','kilos'].filter(id=>{const a=medals(st(h.slice(0,9)),now).find(x=>x.id===id);return a.level<m[id].level}));
   assert.ok(newMedals(st([]),st(h.slice(0,1)),now).some(x=>x.id==='entrenos'));
   assert.deepEqual(newMedals(st(h),st(h),now),[]);
+});
+test('semana de lunes a domingo con los días entrenados',()=>{
+  const d=weekDays([w(at(12,28),['A',[1,1]]),w(at(12,30),['A',[1,1]]),w(at(12,27),['A',[1,1]])],new Date(2026,11,31,9));
+  assert.deepEqual(d.map(x=>x.done),[true,false,true,false,false,false,false]); assert.equal(d.findIndex(x=>x.today),3);
+});
+test('recordatorios: solo los que vienen al caso y máximo tres',()=>{
+  const ids=(s,now)=>reminders(s,now).map(r=>r.id);
+  assert.deepEqual(ids(st([]),new Date(2026,11,31)),[]);
+  assert.deepEqual(ids(st([w(at(12,20),['A',[1,1]])]),new Date(2026,11,29)),['pausa']);
+  assert.deepEqual(ids(st([w(at(12,25),['A',[1,1]])]),new Date(2027,0,1)),['racha','pausa']);
+  assert.ok(ids(st([w(at(12,28),['A',[1,1]]),w(at(12,29),['A',[1,1]])]),new Date(2026,11,30)).includes('semana'));
+  const h=[21,22,23,28,29].map(d=>w(at(12,d),['A',[1,1]])),now=new Date(2026,11,30);
+  assert.ok(ids(st(h),now).includes('copia')); assert.ok(!ids({...st(h),backupAt:at(12,20)},now).includes('copia'));
+  assert.ok(ids(st(h),now).length<=3);
 });
