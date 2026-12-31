@@ -18,7 +18,7 @@
 - Profes (1.17.0): código de 6 letras, el alumno se une él mismo y elige si comparte altura, peso, edad y basal. El profe manda rutinas en Excel o la suya. Falta: chat y cobro. Preguntó por patentar o registrar la app en Chile.
 - 1.18.0: profes verificados por el dueño (tabla admins), términos (su nombre completo y su correo van en js/legal.js con su permiso), tutorial y eliminar cuenta. INAPI bloquea búsquedas automáticas: la hace la persona.
 - Auditoría de seguridad del 31-12-2026: 6 problemas corregidos. Queda: captcha y límites en Supabase, y mostrar al alumno si a su profe le quitan la verificación.
-- Correos de las cuentas: falta un Gmail nuevo para la app y configurar el SMTP en Supabase (lo hace la persona). Textos listos en supabase/correos/.
+- Correos de las cuentas: funcionan con su Gmail personal por SMTP y la verificación está encendida (31-12-2026). Los mensajes siguen en inglés; textos en español en supabase/correos/. Si falla con "535", la contraseña de aplicación se cambió: el iPad la rellena solo al guardar. Mientras falle, nadie puede crear cuenta.
 - Para probar contra el servidor real: cuentas `prueba-…@example.com`, y borrarlas al terminar.
 - Usa también iPad (la app no está adaptada a pantalla grande). Quiere que la app se actualice sola y que sus datos estén en la nube.
 - Pago del coach: pidió su propia pestaña. Hoy es un contacto con WhatsApp, informe semanal, carga de rutina y link de pago del coach. Quiere que la app se quede con 19 % del pago; el cobro automático necesita servidor y que decida precio y proveedor.
