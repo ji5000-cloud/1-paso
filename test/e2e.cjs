@@ -78,22 +78,40 @@ async function regresiones(b,url,xl){
       await p.click('text=Agregar ejercicio');await p.selectOption('#ex-unit','secs');await p.fill('#ex-name','Remo');assert.equal(await p.inputValue('#ex-unit'),'secs');
     }],
     'la alarma suena fuerte y se calla al tocar el reloj':[[day('A',ex('Remo'))],async p=>{
-      const r=await p.evaluate(async()=>{const m=await import('./js/sound.js'),c=new OfflineAudioContext(1,44100*3,44100);m.schedule(c,m.ALARM);const d=(await c.startRendering()).getChannelData(0);
+      const r=await p.evaluate(async()=>{const m=await import('./js/sound.js'),c=new OfflineAudioContext(1,44100*3,44100);m.schedule(c,m.ALARMS.fuerte.notes);const d=(await c.startRendering()).getChannelData(0);
         let e=0,top=0,on=0;for(const x of d){e+=x*x;top=Math.max(top,Math.abs(x));if(Math.abs(x)>.5)on++}return {rms:Math.sqrt(e/d.length),top,s:on/44100}});
       assert.ok(r.top<=1.1&&r.rms>.4&&r.s>1,JSON.stringify(r));
       await p.evaluate(()=>{window.cortes=0;const d=GainNode.prototype.disconnect;GainNode.prototype.disconnect=function(){window.cortes++;return d.call(this)}});
       await p.click('text=Iniciar');await p.click('#clock');
-      await p.evaluate(async()=>(await import('./js/sound.js')).ring());await p.waitForTimeout(850);await p.click('#clock');assert.equal(await p.evaluate(()=>window.cortes),1);
-      await p.click('text=← Salir');await p.click('[aria-label=Configuración]');await p.click('text=Probar el sonido');
+      await p.evaluate(async()=>{const m=await import('./js/sound.js');m.ring(m.ALARMS.fuerte.notes)});await p.waitForTimeout(850);await p.click('#clock');assert.equal(await p.evaluate(()=>window.cortes),1);
+      await p.click('text=← Salir');await p.click('[aria-label=Configuración]');await p.click('[data-v=sonido]');await p.click('text=Probar el sonido');
     }],
-    'la configuración se guarda y se aplica; borrar todo pide confirmar':[[day('A',ex('Plancha',{unit:'secs',reps:20,target:'20'}))],async p=>{
-      await p.click('[aria-label=Configuración]');await p.selectOption('[data-set=prep]','10');await p.selectOption('[data-set=step]','1.25');await p.selectOption('[data-set=rest]','45');await p.uncheck('[data-set=move]');
-      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'config.png'),fullPage:true});
-      await p.reload();await p.click('text=Iniciar');assert.equal(await p.$('.hero animate'),null);await p.click('[data-k=weight][data-d="1"]');assert.equal(await p.inputValue('#in-weight'),'21,25');
-      await p.click('#clock');assert.match(await p.textContent('#c-main'),/^(10|9)$/);await p.click('text=← Salir');
-      await p.click('nav >> text=Rutina');await p.click('[data-act=openDay]');await p.click('text=Agregar ejercicio');assert.equal(await p.inputValue('#ex-rest'),'45');await p.click('#dlg [data-dlg=close]');
-      await p.click('[aria-label=Configuración]');await p.click('text=Borrar todos mis datos');await p.click('#dlg [data-dlg=close]');assert.equal((await saved(p)).days.length,1);
-      await p.click('text=Borrar todos mis datos');await p.click('#dlg [data-dlg=b0]');assert.ok(await p.isVisible('text=Crear mi rutina'));assert.equal((await saved(p)).settings.prep,5);
+    'cuenta: valida, calcula el basal y queda guardada; borrar todo pide confirmar':[[day('A',ex('Remo'))],async p=>{
+      const cuenta=async()=>{await p.click('[aria-label=Configuración]');await p.click('[data-v=cuenta]')};
+      await cuenta();await p.fill('#pf-name','Beni <b>');await p.fill('#pf-height','999');await p.click('text="Guardar"');assert.ok(await p.isVisible('#pf-err'));
+      await p.fill('#pf-height','1,75');await p.fill('#pf-weight','80,5');await p.fill('#pf-birth','1990-01-15');await p.selectOption('#pf-sex','hombre');await p.click('text="Guardar"');
+      const t=await p.textContent('.facts');assert.match(t,/175 cm/);assert.match(t,/80,5 kg/);assert.match(t,/1\.\d{3}/);
+      if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'c-cuenta.png')});
+      await p.reload();await cuenta();assert.equal(await p.inputValue('#pf-name'),'Beni <b>');
+      await p.click('text=Borrar todos mis datos');await p.click('#dlg [data-dlg=close]');assert.equal((await saved(p)).days.length,1);
+      await p.click('text=Borrar todos mis datos');await p.click('#dlg [data-dlg=b0]');assert.ok(await p.isVisible('text=Crear mi rutina'));assert.equal((await saved(p)).profile.name,'');
+    }],
+    'diseño y alarmas se guardan; nada se desborda con letra muy grande':[[day('A',ex('Remo'),ex('Press inclinado con mancuernas'))],async p=>{
+      const shot=n=>process.env.SHOTS&&p.screenshot({path:path.join(process.env.SHOTS,`c-${n}.png`)}),fits=async n=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desborde en '+n);
+      const sub=async v=>{await p.click('[aria-label=Configuración]');await p.click(`[data-v=${v}]`)};
+      await p.click('[aria-label=Configuración]');assert.equal(await p.locator('.menu button').count(),5);await shot('menu');await sub('acerca');assert.match(await p.textContent('main'),/Versión \d+\.\d+/);await shot('acerca');
+      await sub('alarmas');await p.click('[data-k=restAlarm][data-v=campana]');await shot('alarmas');await sub('sonido');await p.uncheck('#set-sound');await shot('sonido');
+      await sub('diseno');await shot('diseno');await p.click('[data-v=verde]');await p.click('[data-v=claro]');await p.click('[data-v=enorme]');await shot('diseno-claro');
+      await p.reload();assert.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(246, 241, 236)');
+      const c=(await saved(p)).settings;assert.deepEqual([c.restAlarm,c.workAlarm,c.sound,c.color,c.text],['campana','fuerte',false,'verde','enorme']);
+      await p.setViewportSize({width:320,height:568});
+      for(const v of ['cuenta','sonido','diseno','alarmas','acerca']){await sub(v);await fits(v)}
+      for(const v of ['hoy','rutina','historial']){await p.click(`nav [data-v=${v}]`);await fits(v)}
+      await p.setViewportSize({width:390,height:844});await p.click('nav [data-v=hoy]');await shot('hoy-claro');await p.click('text=Iniciar');await shot('serie-claro');await p.click('#clock');await shot('descanso-claro');await p.setViewportSize({width:320,height:568});await fits('entrenar');
+    }],
+    'todas las alarmas se oyen y no saturan':[[day('A',ex('Remo'))],async p=>{
+      const r=await p.evaluate(async()=>{const m=await import('./js/sound.js'),out={};for(const [k,a] of Object.entries(m.ALARMS)){const c=new OfflineAudioContext(1,44100*3,44100);m.schedule(c,a.notes);const d=(await c.startRendering()).getChannelData(0);let e=0,top=0;for(const x of d){e+=x*x;top=Math.max(top,Math.abs(x))}out[k]=[+Math.sqrt(e/d.length).toFixed(2),+top.toFixed(2)]}return out});
+      if(process.env.SHOTS)console.log(JSON.stringify(r));for(const [k,[rms,top]] of Object.entries(r))assert.ok(rms>.12&&top<=1.05,`${k} ${rms} ${top}`);
     }],
   };
   const mal=[];
@@ -147,7 +165,7 @@ s.merge_cells('A2:A3');w.save(r'${xl}')`]);
   await p.click('#clock');assert.match(await p.textContent('h1'),/Curl/);await p.waitForTimeout(850);await p.click('#clock');
   await shot('completo');await p.click('text=Guardar entrenamiento');await p.click('summary');assert.match(await p.textContent('main'),/3 series/);await shot('historial');
   // copia
-  const [d2]=await Promise.all([p.waitForEvent('download'),p.click('[aria-label=Configuración]').then(()=>p.click('text=Guardar una copia'))]);const bk=path.join(out,'copia.json');await d2.saveAs(bk);
+  const [d2]=await Promise.all([p.waitForEvent('download'),p.click('[aria-label=Configuración]').then(()=>p.click('[data-v=cuenta]').then(()=>p.click('text=Guardar una copia')))]);const bk=path.join(out,'copia.json');await d2.saveAs(bk);
   assert.equal(Object.keys(JSON.parse(fs.readFileSync(bk)).photos).length,1);
   await p.evaluate(()=>localStorage.clear());await p.reload();assert.ok(await p.isVisible('text=Crear mi rutina'));
   await p.click('nav >> text=Historial');await p.setInputFiles('#f-backup',bk);await p.click('text=Reemplazar todo');await p.click('.chips >> text=Pecho');await p.waitForSelector('.exs img');

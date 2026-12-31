@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="styles.css">
-<script>try{if(sessionStorage.portada)document.documentElement.className="sin-portada";sessionStorage.portada=1}catch{}</script>
+<script>try{if(sessionStorage.portada)document.documentElement.className="sin-portada";sessionStorage.portada=1;const c=JSON.parse(localStorage['gym-registro-v1']).settings;for(const k of['color','ground','text'])if(c[k])document.documentElement.dataset[k]=c[k]}catch{}</script>
 </head>
 <body>
 <div id="cover"><img src="icons/logo.svg" alt="1•paso"></div>

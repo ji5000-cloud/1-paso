@@ -6,7 +6,7 @@ App web de registro de gym para el iPhone de una sola persona. Habla con ella en
 - Lee `docs/aprendizajes.md` antes de cambiar algo y anota ahí lo nuevo que aprendas.
 - Nunca pierdas datos guardados: conserva las claves de almacenamiento y convierte los formatos viejos (`upgrade` en `js/store.js`).
 - Todo texto del usuario o del Excel se escapa antes de entrar al HTML.
-- Sin dependencias nuevas ni compilación. Sube `VERSION` en `sw.js` en cada cambio que llegue al teléfono.
+- Sin dependencias nuevas ni compilación. En cada cambio que llegue al teléfono, sube la versión en `js/version.js` y `sw.js` (iguales) y actualiza las novedades.
 - Antes de subir: `npm test` y `npm run e2e` pasan, y cada error corregido tiene una prueba que falló antes.
 
 ## Revisión automática semanal

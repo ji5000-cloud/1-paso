@@ -5,6 +5,6 @@ App web para iPhone: crea o importa tu rutina, toca el reloj al terminar cada se
 - `npm start` la abre en http://localhost:8080 · `npm test` prueba la lógica · `npm run e2e` recorre la app completa (requiere Playwright y openpyxl).
 - No se compila: se publica la carpeta tal cual en cualquier hosting con HTTPS (por ejemplo, GitHub Pages).
 - En el iPhone: Safari → Compartir → Agregar a pantalla de inicio.
-- Al publicar cambios, sube `VERSION` en `sw.js`.
+- Al publicar cambios, sube la versión en `js/version.js` y `sw.js`.
 
 Incluye fflate (MIT) y Barlow Condensed (OFL). Las ilustraciones y el logo son propios; las letras del logo parten de Knewave (OFL).

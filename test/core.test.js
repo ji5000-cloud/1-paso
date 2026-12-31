@@ -115,11 +115,21 @@ test('la copia conserva las series por tiempo',()=>{
   assert.equal(b.days[0].exercises[0].unit,'secs'); assert.equal(b.history[0].exercises[0].done[0].unit,'secs');
   delete st.days[0].exercises[0].unit; assert.equal(c.checkBackup({state:st}).state.days[0].exercises[0].unit,null);
 });
-test('configuración: valores por defecto, copia validada y preparación propia',()=>{
+test('configuración: solo valores conocidos; conserva la alarma apagada de antes',()=>{
   assert.deepEqual(c.readSettings(undefined),c.SETTINGS);
-  assert.deepEqual(c.readSettings({rest:120,prep:10,step:1.25,alarm:false,awake:false,move:false,raro:'<b>'}),{rest:120,prep:10,step:1.25,alarm:false,awake:false,move:false});
-  assert.deepEqual(c.readSettings({rest:'x',prep:-1,step:0,alarm:'no',move:null}),c.SETTINGS);
-  assert.equal(c.checkBackup({state:{...mk(),settings:{rest:45}}}).state.settings.rest,45);
-  assert.equal(c.checkBackup({state:mk()}).state.settings.rest,90);
-  const s=c.startSession(timed(),'p',0); c.tapClock(s,1000,10); assert.equal(s.work.start,11000);
+  const o={sound:false,volume:'medio',restAlarm:'campana',workAlarm:'silbato',color:'verde',ground:'claro',text:'grande'};
+  assert.deepEqual(c.readSettings({...o,raro:'<b>',rest:45}),o);
+  assert.deepEqual(c.readSettings({volume:'x',color:'"><b>',ground:1,sound:'no'}),c.SETTINGS);
+  assert.equal(c.readSettings({alarm:false}).sound,false);
+});
+test('perfil: valida, calcula edad y basal',()=>{
+  const p={name:'Ana',height:165,weight:60.5,birth:'1996-12-31',sex:'mujer'};
+  assert.deepEqual(c.readProfile(p),p);
+  assert.deepEqual(c.readProfile({name:5,height:9999,weight:-1,birth:'31/12/1996',sex:'x'}),c.PROFILE);
+  assert.deepEqual(c.readProfile({birth:'2026-02-31'}),c.PROFILE);
+  assert.equal(c.ageOf('1996-12-31',new Date(2026,11,30)),29); assert.equal(c.ageOf('1996-12-31',new Date(2026,11,31)),30);
+  assert.equal(c.basal(p,new Date(2026,11,31)),1325); // 605 + 1031,25 - 150 - 161
+  assert.equal(c.basal({...p,sex:'hombre'},new Date(2026,11,31)),1491);
+  assert.equal(c.basal({...p,sex:''},new Date()),null); assert.equal(c.basal({...p,birth:'2015-01-01'},new Date(2026,11,31)),null);
+  const b=c.checkBackup({state:{...mk(),profile:p,settings:{color:'azul'}}}).state; assert.deepEqual(b.profile,p); assert.equal(b.settings.color,'azul');
 });

@@ -7,6 +7,7 @@
 - El primer aviso (tono suave de 880 Hz) casi no se oía. Se cambió por una alarma de onda cuadrada de 2,2-2,9 kHz. Confirmó que ahora se oye bien: no bajarla ni suavizarla.
 - Quiere el logo grafiti arriba en la app y en la portada al abrir.
 - Cuentas de usuario, datos personales (altura, peso, edad, basal) y profesores: para más adelante. Se le propuso Supabase y por ahora dijo que no.
+- Configuración: solo Cuenta, Sonido, Diseño, Alarmas y Acerca de (información y versión). No quiere ahí opciones de entrenamiento.
 - Idea de negocio, "en veremos" (no construir ni insistir): entrenamiento personalizado pagado; los profesores ven el perfil del alumno y cobran, y la app se queda con un 19 % para mantenerse. Necesita cuentas y servidor primero.
 
 ## Lo que aprendimos del iPhone

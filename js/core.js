@@ -1,15 +1,41 @@
 // Lógica de entrenamiento, sin pantalla ni almacenamiento.
 export const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 export const norm=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-// Configuración: cada valor admitido; lo que no calce vuelve al valor por defecto.
-export const SETTINGS={rest:90,prep:5,step:2.5,alarm:true,awake:true,move:true};
-export const CHOICES={rest:[30,45,60,90,120,150,180,240,300],prep:[3,5,10,15],step:[.5,1,1.25,2.5,5,10]};
+// Configuración: lo que no calce con las opciones vuelve al valor por defecto (el primero).
+export const CHOICES={volume:['alto','medio','bajo'],restAlarm:['fuerte','campana','silbato','bocina','sirena','digital'],
+  color:['rojo','azul','verde','naranja','morado','rosa'],ground:['oscuro','negro','claro'],text:['normal','chica','grande','enorme']};
+CHOICES.workAlarm=CHOICES.restAlarm;
+export const SETTINGS={sound:true,volume:'alto',restAlarm:'fuerte',workAlarm:'fuerte',color:'rojo',ground:'oscuro',text:'normal'};
 export function readSettings(x){
-  const out={...SETTINGS};
-  for(const k in out){const v=x?.[k];if(typeof out[k]==='boolean'?typeof v==='boolean':CHOICES[k].includes(v)) out[k]=v}
+  const out={...SETTINGS,sound:(x?.sound??x?.alarm)!==false};
+  for(const k in CHOICES) if(CHOICES[k].includes(x?.[k])) out[k]=x[k];
   return out;
 }
-export const emptyState=()=>({v:1,days:[],history:[],session:null,settings:{...SETTINGS}});
+
+// Datos de la persona. Se quedan en el teléfono.
+export const PROFILE={name:'',height:null,weight:null,birth:'',sex:''};
+const between=(v,lo,hi)=>typeof v==='number'&&v>=lo&&v<=hi;
+export function validBirth(t,now=new Date()){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(t); if(!m) return false;
+  const d=new Date(+m[1],m[2]-1,+m[3]);
+  return d.getMonth()===m[2]-1&&d<now&&now.getFullYear()-m[1]<=110;
+}
+export function readProfile(x){
+  return {name:typeof x?.name==='string'?x.name.slice(0,60):'',height:between(x?.height,80,250)?x.height:null,weight:between(x?.weight,20,400)?x.weight:null,
+    birth:typeof x?.birth==='string'&&validBirth(x.birth)?x.birth:'',sex:['hombre','mujer'].includes(x?.sex)?x.sex:''};
+}
+export function ageOf(birth,now){
+  if(!birth) return null;
+  const [y,m,d]=birth.split('-').map(Number);
+  return now.getFullYear()-y-(now.getMonth()+1<m||(now.getMonth()+1===m&&now.getDate()<d)?1:0);
+}
+// Fórmula de Mifflin-St Jeor, hecha para adultos: kcal al día en reposo.
+export function basal(p,now){
+  const age=ageOf(p.birth,now);
+  if(!p.height||!p.weight||!p.sex||age===null||age<18) return null;
+  return Math.round(10*p.weight+6.25*p.height-5*age+(p.sex==='hombre'?5:-161));
+}
+export const emptyState=()=>({v:1,days:[],history:[],session:null,settings:{...SETTINGS},profile:{...PROFILE}});
 
 export function parseNum(t){
   if(typeof t==='number') return t;
@@ -59,14 +85,15 @@ function advance(s){
 }
 
 const DOUBLE_TAP=800;
-export function tapClock(s,now,prep=SETTINGS.prep){ // prep: segundos para ponerse en posición
+export const PREP=5000; // para ponerse en posición
+export function tapClock(s,now){
   if(now-s.lastTap<DOUBLE_TAP&&s.lastTap) return 'ignored';
   if(s.restEnd!==null){s.lastTap=now;advance(s);return 'skipped'}
   const e=s.exercises[s.index];
   if(!pending(e)) return 'ignored';
   s.lastTap=now;
   if(e.unit!=='secs') return addSet(s,now,{reps:e.reps,weight:e.weight,at:now});
-  if(!s.work){const start=now+prep*1000;s.work={start,end:start+e.reps*1000,secs:e.reps};return 'started'}
+  if(!s.work){const start=now+PREP;s.work={start,end:start+e.reps*1000,secs:e.reps};return 'started'}
   const held=Math.min(s.work.secs,Math.floor((now-s.work.start)/1000));
   s.work=null;
   return held<1?'cancelled':addSet(s,now,{reps:held,weight:e.weight,at:now,unit:'secs'});
@@ -135,7 +162,7 @@ export function checkBackup(o){
     if(!/^[\w-]{1,64}$/.test(k)||typeof v!=='string'||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)) bad();
     photos[k]=v;
   }
-  return {state:{v:1,days,history,session:null,settings:readSettings(st.settings)},photos};
+  return {state:{v:1,days,history,session:null,settings:readSettings(st.settings),profile:readProfile(st.profile)},photos};
 }
 
 export function removeSet(s,x,i){
