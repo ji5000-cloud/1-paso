@@ -10,4 +10,6 @@ App web para iPhone: crea o importa tu rutina, toca el reloj al terminar cada se
 - Cuentas: `js/cloud.js` habla con Supabase. Las tablas y sus permisos están en `supabase/tablas.sql`, `profes.sql` y `verificacion.sql`, siempre en ese orden (`supabase/prueba.sh` las prueba en local); la dirección y la clave publicable, en `js/config.js`. Si se vacía, la app funciona sin cuentas.
 - Al publicar cambios, sube la versión en `js/version.js` y `sw.js`.
 
+- `admidas/` es otra app (AdMidas), publicada en /admidas/. Se genera desde el repositorio privado `Midasadmin`: no se edita a mano, y su regla en `vercel.json` va última.
+
 Incluye fflate (MIT) y Barlow Condensed (OFL). Las ilustraciones y el logo son propios; las letras del logo parten de Knewave (OFL).
