@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>1•paso</title>
+<meta name="claude:search" content="App para registrar entrenamientos de gimnasio. Se crea una rutina o se importa desde Excel, se entrena tocando un reloj grande que guarda cada serie y cuenta el descanso, y queda un historial. Tema oscuro con ilustraciones de cada ejercicio. Gym tracker, workout log.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#231c1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="1•paso">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav" aria-label="Secciones"><button data-act="tab" data-v="hoy">Hoy</button><button data-act="tab" data-v="rutina">Rutina</button><button data-act="tab" data-v="historial">Historial</button></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="f-xlsx" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<input type="file" id="f-photo" accept="image/*" hidden>
+<input type="file" id="f-backup" accept=".json,application/json" hidden>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

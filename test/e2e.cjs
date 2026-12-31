@@ -1,0 +1,128 @@
+// Recorrido completo en tamaño iPhone. Uso: npm run e2e
+const {chromium,devices}=require('playwright');
+const assert=require('assert'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),{execFileSync}=require('child_process');
+const root=path.join(__dirname,'..'),out=process.env.SHOTS||fs.mkdtempSync(path.join(os.tmpdir(),'gym-'));
+const mime={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json',woff2:'font/woff2'};
+const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mime[f.split('.').pop()]||'text/plain'});r.end(d)})});
+// Errores corregidos: cada caso parte de datos propios en un contexto nuevo.
+async function regresiones(b,url,xl){
+  const ex=(id,o={})=>({id,name:id,sets:2,reps:10,target:'10',weight:20,rest:90,figure:null,photo:null,...o});
+  const day=(id,...exercises)=>({id,name:id,weekday:null,exercises});
+  const KEY='gym-registro-v1',saved=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
+  const full=p=>p.evaluate(()=>{Storage.prototype.setItem=()=>{throw new Error('lleno')}});
+  const setRest=(p,ms)=>p.evaluate(([k,ms])=>{const s=JSON.parse(localStorage.getItem(k));s.session.restEnd=Date.now()+ms;localStorage.setItem(k,JSON.stringify(s))},[KEY,ms]);
+  const casos={
+    'escribir el descanso mientras corre no lo termina':[[day('A',ex('Remo'))],async p=>{
+      await p.click('text=Iniciar');await p.click('#clock');await p.focus('#in-rest');
+      await p.keyboard.type('1');await p.waitForTimeout(1300);assert.ok(await p.$('.clock.rest'),'el descanso terminó al escribir 1');
+      await p.keyboard.type('80');await p.keyboard.press('Enter');assert.match(await p.textContent('#c-main'),/^02:5\d$/);
+      await p.click('[data-k=rest][data-d="1"]');assert.match(await p.textContent('#c-main'),/^03:1\d$/);
+    }],
+    'cambiar el descanso de otro ejercicio no toca el que corre':[[day('A',ex('Remo'),ex('Curl'))],async p=>{
+      await p.click('text=Iniciar');await p.click('#clock');await p.click('text=Siguiente');for(let i=0;i<4;i++)await p.click('[data-k=rest][data-d="-1"]');
+      assert.match(await p.textContent('#c-main'),/^01:(30|2\d)$/);
+    }],
+    'si el descanso termina al escribir y cambia el ejercicio, la pantalla también cambia':[[day('A',ex('Remo',{sets:1}),ex('Curl'))],async p=>{
+      await p.click('text=Iniciar');await p.click('#clock');await setRest(p,1500);await p.reload();await p.focus('#in-weight');await p.waitForTimeout(2000);
+      assert.equal(await p.textContent('h1'),'Curl');assert.equal(await p.textContent('#c-main'),'1/2');
+    }],
+    'un toque justo al terminar el descanso no guarda una serie':[[day('A',ex('Remo'))],async p=>{
+      await p.click('text=Iniciar');await p.click('#clock');await setRest(p,1000);await p.reload();
+      await p.evaluate(()=>new Promise(ok=>{const t=setInterval(()=>{if(!document.querySelector('.clock.rest')){clearInterval(t);document.querySelector('#clock').click();ok()}},5)}));
+      assert.equal(await p.locator('[data-act=editSet]').count(),1);await p.waitForTimeout(850);await p.click('#clock');assert.equal(await p.locator('[data-act=editSet]').count(),2);
+    }],
+    'borrar la rutina no esconde el entrenamiento en curso':[[day('A',ex('Remo')),day('B',ex('Curl'))],async p=>{
+      await p.click('.chips >> text=B');await p.click('text=Iniciar');await p.click('#clock');await p.click('text=← Salir');
+      await p.reload();await p.click('text=← Salir');assert.equal(await p.textContent('h1'),'B');assert.match(await p.textContent('.exs'),/Curl/);
+      for(const d of ['A','B']){await p.click('nav >> text=Rutina');await p.click(`[data-act=openDay] >> text="${d}"`);await p.click('text=Borrar este día');await p.click('#dlg >> text=Borrar día')}
+      await p.click('nav >> text=Hoy');await p.click('text=Continuar');assert.equal(await p.textContent('h1'),'Curl');
+    }],
+    'sin espacio no dice que guardó':[[day('A',ex('Remo',{sets:1}))],async p=>{
+      await p.click('text=Iniciar');await p.click('#clock');await full(p);await p.click('text=Guardar entrenamiento');
+      assert.ok(await p.isVisible('#toast'));assert.match(await p.textContent('#toast'),/No se pudo guardar/);
+      await p.setInputFiles('#f-xlsx',xl);await p.click('text=Agregar a mi rutina');assert.match(await p.textContent('#toast'),/No se pudo guardar/);
+    }],
+    'el peso cambiado en la rutina se usa al entrenar':[[day('A',ex('Remo',{sets:1}))],async p=>{
+      await p.click('text=Iniciar');await p.click('#clock');await p.click('text=Guardar entrenamiento');
+      await p.click('nav >> text=Rutina');await p.click('[data-act=openDay]');await p.click('.grow[data-act=editEx]');await p.fill('#ex-weight','35');await p.click('[data-dlg=save]');
+      await p.click('nav >> text=Hoy');await p.click('text=Iniciar');assert.equal(await p.inputValue('#in-weight'),'35');
+    }],
+    'editar con otra pestaña abierta no pierde el cambio':[[day('A',ex('Remo')),day('B',ex('Curl'))],async(p,ctx)=>{
+      await p.click('nav >> text=Rutina');await p.click('[data-act=openDay] >> text="A"');await p.click('.grow[data-act=editEx]');await p.fill('#ex-name','Remo nuevo');
+      const q=await ctx.newPage();await q.goto(url);await q.click('nav >> text=Rutina');await q.click('text=Agregar día');await p.waitForTimeout(200);
+      await p.click('[data-dlg=save]');const s=await saved(p);assert.equal(s.days[0].exercises[0].name,'Remo nuevo');assert.equal(s.days.length,3);
+    }],
+    'datos ilegibles no borran las fotos':[[day('A',ex('Remo'))],async p=>{
+      await p.click('nav >> text=Rutina');await p.click('[data-act=openDay]');await p.click('.grow[data-act=editEx]');await p.setInputFiles('#f-photo',path.join(root,'icons/icon-192.png'));await p.waitForSelector('#ex-pic img');await p.click('[data-dlg=save]');await p.waitForSelector('.exs img');
+      await p.evaluate(k=>localStorage.setItem(k,localStorage.getItem(k).slice(0,-5)),KEY);await p.reload();await p.waitForTimeout(400);
+      const n=await p.evaluate(()=>new Promise(ok=>{const q=indexedDB.open('gym-registro',1);q.onsuccess=()=>{q.result.transaction('fotos').objectStore('fotos').count().onsuccess=e=>ok(e.target.result)}}));
+      assert.equal(n,1);
+    }],
+    'nombres largos en el historial y dibujos completos en 320 px':[[day('A',ex('Superextraordinarísimoejerciciosinespacios',{sets:1}))],async p=>{
+      await p.setViewportSize({width:320,height:568});
+      await p.click('nav >> text=Rutina');await p.click('[data-act=openDay]');await p.fill('#day-name','Superextraordinarísimodíasinespacios');await p.click('.grow[data-act=editEx]');await p.click('text=Elegir dibujo');
+      assert.deepEqual(await p.$$eval('.figs button',bs=>bs.filter(x=>x.scrollHeight>x.clientHeight+1||x.scrollWidth>x.clientWidth+1).map(x=>x.textContent)),[]);
+      await p.click('[data-dlg=close]');await p.click('nav >> text=Hoy');await p.click('text=Iniciar');await p.click('#clock');await p.click('text=Guardar entrenamiento');
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desborde en historial');
+    }],
+  };
+  const mal=[];
+  for(const [name,[days,fn]] of Object.entries(casos)){
+    const ctx=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined}),p=await ctx.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>mal.push(`${name}: ${e.message}`));
+    await p.goto(url);await p.evaluate(([k,days])=>localStorage.setItem(k,JSON.stringify({v:1,days,history:[],session:null})),[KEY,days]);await p.reload();
+    try{await fn(p,ctx)}catch(e){mal.push(`${name}: ${e.message.split('\n').slice(0,4).join(' ')}`)}
+    await ctx.close();
+  }
+  assert.equal(mal.join('\n'),'');
+}
+(async()=>{
+  await new Promise(r=>srv.listen(0,r)); const url=`http://localhost:${srv.address().port}/`;
+  const xl=path.join(out,'rutina.xlsx');
+  execFileSync('python3',['-c',`
+import openpyxl,datetime
+w=openpyxl.Workbook();s=w.active;s.title='Mi rutina'
+for r in [['Día','Ejercicio','Series','Reps','Peso','Descanso'],['Martes <b>','Sentadilla',2,'8-12',62.5,1],[None,'Curl de bíceps',1,10,'12,5',datetime.time(0,1,30)],['Jueves','Remo',3,datetime.date(2026,8,12),40,60]]: s.append(r)
+s.merge_cells('A2:A3');w.save(r'${xl}')`]);
+  const b=await chromium.launch(),ctx=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,acceptDownloads:true}),p=await ctx.newPage(),errs=[];
+  p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+  let n=0;const shot=async s=>{assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desborde en '+s);await p.screenshot({path:path.join(out,`${++n}-${s}.png`)})};
+  await p.goto(url);await shot('vacio');
+  // crear a mano
+  await p.click('text=Crear mi rutina');await p.fill('#day-name','Pecho');await p.click('text=Agregar ejercicio');
+  await p.fill('#ex-name','Press de banca');await p.fill('#ex-weight','12,5');await p.fill('#ex-sets','0');await p.click('[data-dlg=save]');
+  assert.ok(await p.isVisible('#ex-err'));await p.fill('#ex-sets','2');await shot('ejercicio');
+  await p.setInputFiles('#f-photo',path.join(root,'icons/icon-512.png'));await p.waitForSelector('#ex-pic img');await p.click('[data-dlg=save]');
+  await p.waitForSelector('.exs img');await shot('dia');
+  // excel
+  await p.click('text=← Rutina');await p.setInputFiles('#f-xlsx',xl);await p.waitForSelector('text=Así quedó tu rutina');
+  const t=await p.textContent('#dlg');assert.match(t,/Fila 4.*fecha/);assert.match(t,/Martes <b>/);assert.match(t,/12,5 kg · descanso 01:30/);await shot('importar');
+  await p.click('text=Agregar a mi rutina');await shot('rutina');
+  // fórmula sin valor calculado: celda vacía, no cero
+  const xf=path.join(out,'formula.xlsx');execFileSync('python3',['-c',`import openpyxl;w=openpyxl.Workbook();s=w.active;s.append(['Ejercicio','Series','Reps','Descanso']);s.append(['Remo',3,10,'=60*2']);w.save(r'${xf}')`]);
+  await p.setInputFiles('#f-xlsx',xf);await p.waitForSelector('text=1 día, 1 ejercicio');assert.match(await p.textContent('#dlg'),/descanso 01:30/);await p.click('#dlg [data-dlg=close]');
+  // plantilla: se puede volver a importar y openpyxl la abre
+  const [dl]=await Promise.all([p.waitForEvent('download'),p.click('text=Descargar plantilla')]);const tp=path.join(out,'plantilla.xlsx');await dl.saveAs(tp);
+  assert.match(execFileSync('python3',['-c',`import openpyxl;s=openpyxl.load_workbook(r'${tp}').active;print(s.max_row,s['B2'].value)`]).toString(),/10 Press de banca/);
+  await p.setInputFiles('#f-xlsx',tp);await p.waitForSelector('text=3 días, 9 ejercicios');await p.click('#dlg [data-dlg=close]');
+  // entrenar
+  await p.click('nav >> text=Hoy');await p.click('.chips >> text=Martes');await shot('hoy');await p.click('text=Iniciar');
+  await p.fill('#in-reps','9');await p.fill('#in-weight','65,5');await shot('serie');await p.click('#clock');await p.click('#clock');
+  assert.equal(await p.textContent('.sets button'),'1. 9 × 65,5 kg');assert.equal(await p.locator('[data-act=editSet]').count(),1);
+  await p.waitForFunction(()=>document.querySelector('#c-main').textContent==='2/2');
+  for(let i=0;i<6;i++)await p.click('[data-k=rest][data-d="1"]');await p.waitForTimeout(850);await p.click('#clock');
+  assert.ok(await p.$('.clock.rest'));await shot('descanso');
+  await p.reload();const left=await p.textContent('#c-main');assert.match(left,/^01:(2|3)\d$/,left); // retoma el descanso
+  await p.waitForTimeout(850);
+  await p.click('#clock');assert.match(await p.textContent('h1'),/Curl/);await p.waitForTimeout(850);await p.click('#clock');
+  await shot('completo');await p.click('text=Guardar entrenamiento');await p.click('summary');assert.match(await p.textContent('main'),/3 series/);await shot('historial');
+  // copia
+  const [d2]=await Promise.all([p.waitForEvent('download'),p.click('text=Guardar una copia')]);const bk=path.join(out,'copia.json');await d2.saveAs(bk);
+  assert.equal(Object.keys(JSON.parse(fs.readFileSync(bk)).photos).length,1);
+  await p.evaluate(()=>localStorage.clear());await p.reload();assert.ok(await p.isVisible('text=Crear mi rutina'));
+  await p.click('nav >> text=Historial');await p.setInputFiles('#f-backup',bk);await p.click('text=Reemplazar todo');await p.click('.chips >> text=Pecho');await p.waitForSelector('.exs img');
+  await regresiones(b,url,xl);
+  // sin conexión
+  await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForTimeout(500);srv.closeAllConnections();srv.close();
+  await p.reload();await p.waitForSelector('h1');assert.ok(await p.isVisible('nav'));
+  assert.deepEqual(errs,[]);console.log('e2e OK ·',n,'pantallas en',out);await b.close();
+})().catch(e=>{console.error(e);process.exit(1)});
