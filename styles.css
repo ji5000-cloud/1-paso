@@ -151,3 +151,8 @@ dialog h2{margin-top:0}
 .mini{text-align:center}.mini svg{display:block;width:62px;margin:0 auto 4px;font:700 25px var(--num)}.mini small{font-size:calc(13px*var(--t));font-weight:600}
 .link{display:grid;place-items:center;min-height:46px;border-radius:12px;background:var(--red);color:#fff;font-weight:600;text-decoration:none}
 ol.news{list-style:decimal}
+/* ingreso */
+.entry{position:relative;padding-top:20px}.entry h1{text-align:center;margin:14px 0}.entry .big{margin-top:24px}
+.dots{position:absolute;top:0;right:-8px;display:flex;gap:5px;align-items:center;justify-content:center;min-width:52px;z-index:1}.dots i{width:7px;height:7px;border-radius:50%;background:var(--ink)}
+.badge{width:max-content;margin:-4px auto 12px;padding:4px 16px;border-radius:16px;background:var(--red);color:#fff;font-weight:700}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:10px}

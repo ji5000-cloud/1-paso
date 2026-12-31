@@ -5,6 +5,8 @@ import {FIGURES,figureSvg,matchFigure,defaultUnit} from './figures.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
 import * as push from './push.js';
+import * as cloud from './cloud.js';
+import {merge,forCloud} from './merge.js';
 import {weekGoals,medals,newMedals,records,streak,weekDays,reminders,notice} from './goals.js';
 import {tipFor} from './tips.js';
 import {VERSION,DATE,NEWS} from './version.js';
@@ -21,11 +23,11 @@ const goal=e=>`${e.sets} × ${e.unit!=='secs'?esc(e.target||e.reps):/^\d+$/.test
 const still=matchMedia('(prefers-reduced-motion:reduce)');
 
 let state=store.load();
-let view={tab:'hoy',train:false,dayId:null,editDay:null,sub:null,shown:30};
+let view={tab:'hoy',train:false,dayId:null,editDay:null,sub:null,shown:30,entry:null,profe:false};
 let endUntil=0;
 
 let failed=false;
-function save(){failed=!store.save(state);push.mirror(state);if(failed)toast('No se pudo guardar: el teléfono no tiene espacio o la navegación es privada.',6000)}
+function save(){state.editedAt=Date.now();failed=!store.save(state);push.mirror(state);soon();if(failed)toast('No se pudo guardar: el teléfono no tiene espacio o la navegación es privada.',6000)}
 let toastT;
 function toast(t,ms=3200){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
 const okToast=t=>{if(!failed)toast(t)}; // no tapa el aviso de que no se guardó
@@ -40,6 +42,7 @@ function render(){
   app.className=view.train?'full':''; $('#nav').hidden=view.train;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   applyLook();
+  if(view.entry){app.className='full';$('#nav').hidden=true;app.innerHTML=entryView();wake();return}
   app.innerHTML=view.train?trainView(s):`<div class="bar"><img class="logo" src="icons/logo.svg" alt="1•paso"><button class="bare" data-act="tab" data-v="config" aria-label="Configuración"${view.tab==='config'?' aria-current="page"':''}>${GEAR}</button></div>`+(view.tab==='config'?configView():view.tab==='hoy'?todayView():view.tab==='rutina'?(view.editDay&&dayBy(view.editDay)?dayView(dayBy(view.editDay)):routineView()):view.tab==='desafios'?goalsView():historyView());
   if(view.train) paintClock();
   wake();
@@ -141,16 +144,72 @@ function configView(){
   if(x) return `<button class="bare" data-act="sub" data-v="" style="margin-left:-10px">← Configuración</button><header class="top"><h1>${x[0]}</h1></header>${x[2]()}`;
   return `<header class="top"><h1>Configuración</h1></header><div class="panel menu">${Object.entries(SECTIONS).map(([k,[t,d]])=>`<button data-act="sub" data-v="${k}"><span><b>${t}</b><small>${k==='cuenta'&&state.profile.name?esc(state.profile.name):d}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>`;
 }
+/* ---------- cuentas ---------- */
+let syncing=null,syncT,synced='';
+function soon(){if(cloud.user()){clearTimeout(syncT);syncT=setTimeout(()=>sync().catch(()=>{}),3000)}}
+// Baja lo de la cuenta, lo junta con lo del teléfono y sube el resultado.
+function sync(){
+  if(!cloud.user()) return Promise.resolve();
+  return syncing??=(async()=>{
+    clearTimeout(syncT);
+    try{
+      const raw=await cloud.pull(),id=cloud.user().id,before=JSON.stringify(forCloud(state));
+      if(raw){const r=core.checkBackup({state:raw}).state;state=merge(state,{...r,editedAt:+raw.editedAt||0,backupAt:+raw.backupAt||0,gone:(Array.isArray(raw.gone)?raw.gone:[]).filter(x=>typeof x==='string')})}
+      state.owner=id;store.save(state);push.mirror(state);
+      const now=JSON.stringify(forCloud(state));
+      if(now!==JSON.stringify(raw)) await cloud.push(forCloud(state));
+      synced=new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
+      if(now!==before&&!view.train&&!view.entry&&!dlg.open&&!document.activeElement?.matches('input,select')) render();
+    }finally{syncing=null}
+  })();
+}
+const ENTRY={entrar:['Entrar','Entrar'],crear:['Crea tu cuenta','Crear cuenta'],olvide:['Recupera tu contraseña','Enviar correo'],nueva:['Nueva contraseña','Guardar contraseña']};
+function entryView(){
+  const m=view.entry,[title,action]=ENTRY[m],pass=(id,l,ac)=>`<label>${l}<input id="${id}" type="password" autocomplete="${ac}" required minlength="${ac==='new-password'?8:1}"></label>`;
+  return `<div class="entry"><button class="bare dots" data-act="entryMenu" aria-label="Más opciones"><i></i><i></i><i></i></button>
+  <img class="big" src="icons/logo.svg" alt="1•paso"><h1>${title}</h1>${view.profe&&m!=='nueva'?'<p class="badge">Profes</p>':''}
+  <form id="entry" class="stack" novalidate>${m==='crear'?`<label>Nombre<input id="en-name" autocomplete="name" maxlength="60" value="${esc(state.profile.name)}"></label>`:''}
+  ${m==='nueva'?'':'<label>Correo<input id="en-mail" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label>'}
+  ${m==='entrar'?pass('en-pass','Contraseña','current-password'):m==='olvide'?'':pass('en-pass','Contraseña (8 caracteres o más)','new-password')}
+  <p class="err" id="en-err" role="alert" hidden></p><button class="main" type="submit">${action}</button></form>
+  <div class="links">${m==='entrar'?'<button class="bare" data-act="entry" data-v="crear">Crear cuenta</button><button class="bare" data-act="entry" data-v="olvide">Olvidé mi contraseña</button>':'<button class="bare" data-act="entry" data-v="entrar">Ya tengo cuenta</button>'}</div></div>`;
+}
+let recoveryToken=null;
+async function submitEntry(){
+  const m=view.entry,b=$('#entry [type=submit]'),val=id=>$(id)?.value??'',mail=val('#en-mail').trim().toLowerCase(),pass=val('#en-pass'),fail=t=>{const e=$('#en-err');if(e){e.textContent=t;e.hidden=false}};
+  if(b.disabled) return;
+  if(m!=='nueva'&&!/^\S+@\S+\.\S+$/.test(mail)) return fail('Escribe tu correo.');
+  if(m==='crear'&&!val('#en-name').trim()) return fail('Escribe tu nombre.');
+  if(m==='entrar'&&!pass) return fail('Escribe tu contraseña.');
+  if((m==='crear'||m==='nueva')&&pass.length<8) return fail('La contraseña debe tener 8 caracteres o más.');
+  b.disabled=true;
+  try{
+    if(m==='olvide'){await cloud.recover(mail);go({entry:'entrar'});return toast('Si ese correo tiene cuenta, te llegará un enlace.',6000)}
+    if(m==='nueva'){await cloud.newPassword(recoveryToken,pass);recoveryToken=null;go({entry:'entrar'});return toast('Contraseña cambiada. Ahora entra con ella.',6000)}
+    const name=val('#en-name').trim(),u=m==='crear'?await cloud.signUp(mail,pass,name,view.profe?'profe':'alumno'):await cloud.signIn(mail,pass);
+    if(!u){go({entry:'entrar'});return toast('Te mandamos un correo para confirmar tu cuenta. Después entra aquí.',8000)}
+    if(state.owner&&state.owner!==u.id){state=core.emptyState();store.clearPhotos()} // otra persona usaba este teléfono
+    if(m==='crear'&&!state.profile.name){state.profile.name=name.slice(0,60);save()}
+    go({entry:null,tab:'hoy',sub:null});
+    try{await sync();render();toast(`Hola${state.profile.name?', '+state.profile.name:''}. Tus datos están en tu cuenta.`)}catch(x){toast(x.message,6000)}
+  }catch(x){b.disabled=false;fail(x.message)}
+}
+function sessionPanel(){
+  if(!cloud.enabled) return '';
+  const u=cloud.user();
+  return u?`<div class="panel stack" style="margin-bottom:16px"><div><b style="overflow-wrap:anywhere">${esc(u.email)}</b><br><span class="dim">${u.role==='profe'?'Cuenta de profe. La sección para ver a tus alumnos todavía no está lista.':synced?`Guardado en tu cuenta a las ${synced}`:'Se guarda en tu cuenta cuando hay internet'}</span></div><button class="wide" data-act="logout">Cerrar sesión</button></div>`
+    :'<div class="panel stack" style="margin-bottom:16px"><p>Con una cuenta recuperas tus datos si cambias de teléfono.</p><button class="wide" data-act="entry" data-v="entrar">Entrar o crear cuenta</button></div>';
+}
 function accountView(){
   const p=state.profile,now=new Date(),age=core.ageOf(p.birth,now),b=core.basal(p,now),fact=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
   const facts=[p.weight&&fact(`${num(p.weight)} kg`,'Peso'),p.height&&fact(`${num(p.height)} cm`,'Altura'),age!==null&&fact(`${age}`,'Edad'),b&&fact(b.toLocaleString('es',{useGrouping:'always'}),'Basal, kcal al día')].filter(Boolean);
   const opt=(v,t)=>`<option value="${v}"${p.sex===v?' selected':''}>${t}</option>`;
-  return `${facts.length?`<div class="facts">${facts.join('')}</div>`:''}
+  return `${sessionPanel()}${facts.length?`<div class="facts">${facts.join('')}</div>`:''}
   <div class="stack"><label>Nombre<input id="pf-name" maxlength="60" autocomplete="name" value="${esc(p.name)}"></label>
   <div class="grid4"><label>Altura (cm)<input id="pf-height" inputmode="decimal" value="${p.height?num(p.height):''}" placeholder="170"></label><label>Peso (kg)<input id="pf-weight" inputmode="decimal" value="${p.weight?num(p.weight):''}" placeholder="70"></label>
   <label>Fecha de nacimiento<input id="pf-birth" type="date" value="${esc(p.birth)}"></label><label>Sexo<select id="pf-sex">${opt('','Sin indicar')}${opt('hombre','Hombre')}${opt('mujer','Mujer')}</select></label></div>
   <p class="err" id="pf-err" role="alert" hidden></p><button class="main" data-act="saveProfile">Guardar</button>
-  <p class="dim note">${b?'El basal es una estimación de lo que gasta tu cuerpo en reposo (fórmula de Mifflin-St Jeor).':age!==null&&age<18?'El basal se calcula desde los 18 años.':'Completa altura, peso, nacimiento y sexo para calcular tu basal.'} Tus datos se quedan en este teléfono.</p></div>
+  <p class="dim note">${b?'El basal es una estimación de lo que gasta tu cuerpo en reposo (fórmula de Mifflin-St Jeor).':age!==null&&age<18?'El basal se calcula desde los 18 años.':'Completa altura, peso, nacimiento y sexo para calcular tu basal.'} ${cloud.user()?'Solo tú puedes ver tus datos.':'Tus datos se quedan en este teléfono.'}</p></div>
   <h2>Copia de seguridad</h2><div class="stack"><button class="wide" data-act="export">Guardar una copia</button><button class="wide line" data-act="pickBackup">Restaurar una copia</button><button class="wide bare danger" data-act="wipe">Borrar todos mis datos</button></div>`;
 }
 function soundView(){
@@ -176,7 +235,7 @@ function aboutView(){
   return `<img class="big" src="icons/logo.svg" alt=""><p style="text-align:center"><b>Versión ${VERSION}</b><br><span class="dim">${new Date(y,m-1,d).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})}</span></p>
   <p>1•paso te muestra los ejercicios del día, cuenta tus series y descansos y guarda tu historial.</p>
   <h2>Novedades</h2><ul class="news">${NEWS.map(n=>`<li>${n}</li>`).join('')}</ul>
-  <h2>Privacidad</h2><p>Tu rutina, tus fotos, tus entrenamientos y tus datos personales se guardan solo en este teléfono. La app no los envía a ninguna parte.</p>
+  <h2>Privacidad</h2><p>${cloud.user()?'Tu rutina, tus entrenamientos y tus datos personales se guardan en este teléfono y en tu cuenta, para recuperarlos si cambias de teléfono. Solo tú puedes verlos. Tus fotos se quedan solo en este teléfono.':'Tu rutina, tus fotos, tus entrenamientos y tus datos personales se guardan solo en este teléfono. La app no los envía a ninguna parte.'}</p>
   <h2>Créditos</h2><p class="dim note">Ilustraciones y logo propios. Letras: Barlow Condensed y Knewave (licencia OFL). Lectura de Excel: fflate (licencia MIT).</p>`;
 }
 function applyLook(){const d=document.documentElement.dataset,c=state.settings;d.color=c.color;d.ground=c.ground;d.text=c.text;$('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()}
@@ -291,7 +350,7 @@ async function importBackup(file){
   ask('Restaurar copia',`La copia tiene ${plural(b.state.days.length,'día','días')} de rutina y ${plural(b.state.history.length,'entrenamiento','entrenamientos')}. Reemplazará todo lo que hay ahora en la app.`,[{label:'Reemplazar todo',cls:'danger',async run(){
     let ok=true;
     try{for(const [k,v] of Object.entries(b.photos))await store.putPhoto(k,v)}catch{ok=false}
-    state=store.upgrade(b.state);save();go({tab:'hoy',sub:null,editDay:null,dayId:null});okToast(ok?'Copia restaurada.':'Copia restaurada, pero no se pudieron guardar sus fotos.');
+    replaceAll(store.upgrade(b.state));save();go({tab:'hoy',sub:null,editDay:null,dayId:null});okToast(ok?'Copia restaurada.':'Copia restaurada, pero no se pudieron guardar sus fotos.');
   }}]);
 }
 
@@ -330,7 +389,22 @@ function setValue(k,v){
 }
 // Mientras se escribe, el descanso en curso no cambia: "1" camino a "120" lo terminaría.
 function commitRest(){if(state.session){core.applyRest(state.session);save();paintClock()}}
+// Con cuenta, lo borrado se anota para que no vuelva desde otro teléfono.
+const bury=ids=>{state.gone=[...new Set([...(state.gone??[]),...ids])].slice(-2000)};
+function replaceAll(next){
+  const old=state,gone=new Set(old.gone);
+  for(const w of next.history) if(gone.has(w.id)) w.id=core.uid();
+  const ids=new Set(next.history.map(w=>w.id));
+  state={...next,owner:old.owner,gone:old.gone}; bury(old.history.filter(w=>!ids.has(w.id)).map(w=>w.id));
+}
 const acts={
+  entry(b){go({entry:b.dataset.v})},
+  entryMenu(){openDlg(`<h2>Más opciones</h2><div class="stack"><button class="wide" data-dlg="role">${view.profe?'Soy alumno':'Soy profe'}</button><button class="wide" data-dlg="skip">Seguir sin cuenta</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{role(){closeDlg();go({profe:!view.profe})},skip(){closeDlg();try{localStorage.setItem('gym-sin-cuenta','1')}catch{}go({entry:null})}})},
+  async logout(){
+    if(state.session) return toast('Primero termina tu entrenamiento.');
+    let ok=true;try{await sync()}catch{ok=false}
+    ask('¿Cerrar sesión?',(ok?'Tus datos están guardados en tu cuenta y se quitarán de este teléfono.':'No hay conexión: los últimos cambios no se guardaron en tu cuenta y se perderán.')+(store.photos.size?' Tus fotos están solo aquí y se borrarán.':''),[{label:'Cerrar sesión',cls:'danger',async run(){clearTimeout(syncT);await cloud.signOut();state=core.emptyState();store.save(state);push.mirror(state);store.clearPhotos();synced='';go({entry:'entrar',tab:'hoy',sub:null,editDay:null})}}]);
+  },
   tab(b){go({tab:b.dataset.v,sub:null,editDay:null,dayId:null})},
   chooseDay(b){view.dayId=b.dataset.id;const x=$('.chips').scrollLeft;render();$('.chips').scrollLeft=x},
   start(b){if(state.session)return acts.resume();if(!dayBy(b.dataset.id)?.exercises.length)return;sound.unlock();core.startSession(state,b.dataset.id,Date.now());save();go({train:true})},
@@ -356,8 +430,8 @@ const acts={
   moveEx(b){const i=+b.dataset.i,x=dayBy(view.editDay).exercises;x.splice(i-1,0,...x.splice(i,1));save();render()},
   editEx(b){editExercise(dayBy(view.editDay),+b.dataset.i)},
   delDay(){const d=dayBy(view.editDay);ask(`¿Borrar "${d.name}"?`,'Se borra el día con sus ejercicios. Tu historial se conserva.',[{label:'Borrar día',cls:'danger',run(){state.days=state.days.filter(x=>x.id!==d.id);save();go({editDay:null})}}])},
-  delWorkout(b){ask('¿Borrar este entrenamiento?','No se puede deshacer.',[{label:'Borrar',cls:'danger',run(){state.history=state.history.filter(w=>w.id!==b.dataset.id);save();render()}}])},
-  wipe(){ask('¿Borrar todos tus datos?','Se borran tu rutina, tu historial, tus fotos y tu configuración. No se puede deshacer. Si dudas, guarda una copia antes.',[{label:'Borrar todo',cls:'danger',run(){state=core.emptyState();save();store.clearPhotos();go({tab:'hoy',sub:null,editDay:null,dayId:null});okToast('Se borró todo.')}}])},
+  delWorkout(b){ask('¿Borrar este entrenamiento?','No se puede deshacer.',[{label:'Borrar',cls:'danger',run(){state.history=state.history.filter(w=>w.id!==b.dataset.id);bury([b.dataset.id]);save();render()}}])},
+  wipe(){ask('¿Borrar todos tus datos?','Se borran tu rutina, tu historial, tus fotos y tu configuración. No se puede deshacer. Si dudas, guarda una copia antes.',[{label:'Borrar todo',cls:'danger',run(){replaceAll(core.emptyState());save();store.clearPhotos();go({tab:'hoy',sub:null,editDay:null,dayId:null});okToast('Se borró todo.')}}])},
   async pushOn(){try{await push.enable();pushOn=true;render();toast('Notificaciones activadas.')}catch(x){toast(x.message||'No se pudieron activar.',6000)}},
   async pushOff(){await push.disable();pushOn=false;render();toast('Notificaciones desactivadas.')},
   async pushTest(){if(!await push.show(notice(state,new Date())))toast('No se pudo mostrar la notificación.')},
@@ -413,15 +487,20 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.dataset?
 const onFile=(id,fn)=>$(id).addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';if(f)fn(f)});
 onFile('#f-xlsx',importXlsx); onFile('#f-backup',importBackup);
 onFile('#f-photo',async f=>{const d=draft;try{const p=await store.shrink(f);if(draft===d&&dlg.open){draft={figure:d.figure,photo:null,newPhoto:p};paintDraft()}}catch(x){const p=$('#ex-err');if(p){p.textContent=x.message;p.hidden=false}}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(view.train){wake();paintClock()}else if(view.tab==='hoy'&&!dlg.open)render()}});
+addEventListener('online',()=>sync().catch(()=>{}));
+document.addEventListener('submit',ev=>{ev.preventDefault();if(ev.target.id==='entry')submitEntry()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync().catch(()=>{});if(document.visibilityState==='visible'){if(view.train){wake();paintClock()}else if(view.tab==='hoy'&&!dlg.open)render()}});
 store.onOtherTab(()=>{state=store.load();if(dlg.open)dlg.addEventListener('close',render,{once:true});else render()});
 
 const cover=$('#cover');
 cover.addEventListener('click',()=>cover.remove());
 cover.addEventListener('animationend',ev=>{if(ev.target===cover)cover.remove()});
+recoveryToken=cloud.recovery();
+if(recoveryToken) view.entry='nueva';
+else if(cloud.enabled&&!cloud.user()&&!state.session){let skip=null;try{skip=localStorage.getItem('gym-sin-cuenta')}catch{}if(!skip)view.entry='entrar'}
 if(state.session){view.train=true;cover.remove()} // en pleno entrenamiento, directo al reloj
 render();
-push.mirror(state);checkPush();
+push.mirror(state);checkPush();sync().catch(()=>{});
 store.openPhotos(usedPhotos()).then(()=>{if(store.photos.size&&!dlg.open&&!document.activeElement?.matches('input,select'))render()});
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker' in navigator&&window.top===window) navigator.serviceWorker.register('sw.js',{type:'module'}).catch(()=>{});

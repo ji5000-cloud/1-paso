@@ -1,0 +1,35 @@
+// Cuentas y sincronización con Supabase, por su API web. Sin internet la app sigue igual y sincroniza después.
+import {CLOUD} from './config.js';
+const KEY='gym-cuenta';
+export const enabled=!!(CLOUD.url&&CLOUD.key);
+let me=null; try{me=JSON.parse(localStorage.getItem(KEY))}catch{}
+const keep=s=>{me=s;try{s?localStorage.setItem(KEY,JSON.stringify(s)):localStorage.removeItem(KEY)}catch{}};
+export const user=()=>enabled&&me?.user?me.user:null;
+const SAY={invalid_credentials:'El correo o la contraseña no coinciden.',user_already_exists:'Ese correo ya tiene cuenta. Toca Entrar.',email_exists:'Ese correo ya tiene cuenta. Toca Entrar.',email_not_confirmed:'Falta confirmar tu correo: abre el mensaje que te llegó.',weak_password:'Usa una contraseña más larga o menos común.',email_address_invalid:'Revisa el correo.',validation_failed:'Revisa el correo.',over_email_send_rate_limit:'Se enviaron muchos correos. Espera un rato.',over_request_rate_limit:'Muchos intentos. Espera un minuto.',same_password:'Elige una contraseña distinta a la anterior.'};
+async function call(path,{method='POST',body,token,headers={}}={}){
+  let r;
+  try{r=await fetch(CLOUD.url+path,{method,headers:{apikey:CLOUD.key,...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`}:{}),...headers},body:body&&JSON.stringify(body)})}
+  catch{throw Object.assign(new Error('Sin conexión. Inténtalo cuando tengas internet.'),{offline:true})}
+  const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch{}
+  if(!r.ok) throw Object.assign(new Error(SAY[d?.error_code]??'El servidor no respondió bien. Inténtalo de nuevo.'),{status:r.status,code:d?.error_code});
+  return d;
+}
+const enter=s=>{keep({access:s.access_token,refresh:s.refresh_token,until:Date.now()+s.expires_in*1000,user:{id:s.user.id,email:s.user.email,name:s.user.user_metadata?.name??'',role:s.user.user_metadata?.role==='profe'?'profe':'alumno'}});return me.user};
+export const signIn=async(email,password)=>enter(await call('/auth/v1/token?grant_type=password',{body:{email,password}}));
+// null = la cuenta se creó, pero falta confirmar el correo
+export async function signUp(email,password,name,role){const s=await call('/auth/v1/signup',{body:{email,password,data:{name,role}}});return s.access_token?enter(s):null}
+export const recover=email=>call(`/auth/v1/recover?redirect_to=${encodeURIComponent(location.origin+location.pathname)}`,{body:{email}});
+export async function signOut(){const t=me?.access;keep(null);if(t)try{await call('/auth/v1/logout?scope=local',{token:t})}catch{}}
+let renewing=null;
+async function token(){
+  if(me.until-Date.now()>60000) return me.access;
+  renewing??=call('/auth/v1/token?grant_type=refresh_token',{body:{refresh_token:me.refresh}}).then(enter).finally(()=>{renewing=null});
+  try{await renewing}catch(e){if(e.status>=400&&e.status<500&&e.status!==429)keep(null);throw e}
+  return me.access;
+}
+// Enlace del correo de recuperación: #access_token=…&type=recovery
+export function recovery(){const h=new URLSearchParams(location.hash.slice(1));if(!enabled||h.get('type')!=='recovery'||!h.get('access_token'))return null;history.replaceState(null,'',location.pathname);return h.get('access_token')}
+export const newPassword=(t,password)=>call('/auth/v1/user',{method:'PUT',token:t,body:{password}});
+
+export async function pull(){const d=await call(`/rest/v1/datos?select=estado&user_id=eq.${me.user.id}`,{method:'GET',token:await token()});return d[0]?.estado??null}
+export async function push(state){await call('/rest/v1/datos?on_conflict=user_id',{token:await token(),headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:{user_id:me.user.id,estado:state,actualizado:new Date().toISOString()}})}

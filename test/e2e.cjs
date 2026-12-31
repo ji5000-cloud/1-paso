@@ -139,6 +139,38 @@ async function regresiones(b,url,xl){
       await p.click('#clock');await p.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));s.session.work.start-=1e7;s.session.work.end-=1e7;localStorage.setItem(k,JSON.stringify(s))},KEY);await p.reload();
       await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).session.exercises[0].done.length===1,KEY);await p.click('text=← Anterior').catch(()=>{});await p.click('[data-act=editSet]');await p.fill('#set-reps','1500');await p.click('[data-dlg=save]');assert.match(await p.textContent('.sets'),/25 min/);
     }],
+    'cuentas: crear, sincronizar entre dos teléfonos, borrar, cerrar sesión y profes':[[day('Mia',ex('Remo',{sets:1}))],async(p,ctx)=>{
+      const API='https://demo.supabase.test',db={users:{},rows:{}},json=(r,status,b)=>r.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},body:b===undefined?'':JSON.stringify(b)});
+      const session=u=>({access_token:'t-'+u.id,refresh_token:'r',expires_in:3600,user:u});let off=false;
+      const server=async c=>{await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:`export const CLOUD={url:'${API}',key:'k'}`}));
+        await c.route(API+'/**',async r=>{const q=r.request(),u=new URL(q.url()),b=q.postDataJSON?.();if(q.method()==='OPTIONS')return json(r,200);if(off)return r.abort();
+          if(u.pathname.endsWith('/signup')){if(db.users[b.email])return json(r,422,{error_code:'user_already_exists'});const x=db.users[b.email]={id:'id'+Object.keys(db.users).length,email:b.email,user_metadata:b.data,pass:b.password};return json(r,200,session(x))}
+          if(u.pathname.endsWith('/token')){const x=db.users[b.email];return x&&x.pass===b.password?json(r,200,session(x)):json(r,400,{error_code:'invalid_credentials'})}
+          if(u.pathname.endsWith('/datos')){const id=q.headers().authorization.slice(9);if(q.method()==='GET')return json(r,200,db.rows[id]?[{estado:db.rows[id]}]:[]);assert.equal(b.user_id,id);db.rows[id]=b.estado;return json(r,201)}
+          return json(r,200,{})})};
+      const open=async q=>{q.setDefaultTimeout(5000);await q.goto(url);await q.waitForSelector('#cover',{state:'detached'})};
+      const c1=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,serviceWorkers:'block'});await server(c1);const a=await c1.newPage();a.on('pageerror',e=>mal.push('cuentas: '+e.message));await open(a);
+      await a.evaluate(([k,d])=>localStorage.setItem(k,JSON.stringify({v:1,days:d,history:[],session:null,editedAt:5})),[KEY,[day('Mia',ex('Remo',{sets:1}))]]);await a.reload();
+      assert.equal(await a.textContent('h1'),'Entrar');if(process.env.SHOTS)await a.screenshot({path:path.join(process.env.SHOTS,'ingreso.png')});
+      await a.fill('#en-mail','ana@x.cl');await a.fill('#en-pass','nada');await a.click('[type=submit]');await a.waitForSelector('text=no coinciden');
+      await a.click('[aria-label="Más opciones"]');if(process.env.SHOTS)await a.screenshot({path:path.join(process.env.SHOTS,'puntitos.png')});await a.click('#dlg [data-dlg=close]');
+      await a.click('text=Crear cuenta');await a.fill('#en-name','Ana <i>');await a.fill('#en-mail','ana@x.cl');await a.fill('#en-pass','corta');await a.click('[type=submit]');assert.ok(await a.isVisible('#en-err'));
+      await a.fill('#en-pass','claveLarga1');await a.click('[type=submit]');await a.waitForSelector('text=Tus datos están en tu cuenta');assert.equal(db.rows.id0.days[0].name,'Mia');assert.equal(db.rows.id0.profile.name,'Ana <i>');assert.ok(!('session' in db.rows.id0));
+      await a.click('text=Iniciar');await a.click('#clock');await a.click('text=Guardar entrenamiento');await a.click('text=¡Vamos!');await a.waitForTimeout(3600);assert.equal(db.rows.id0.history.length,1);
+      // segundo teléfono, con una rutina propia hecha sin cuenta
+      const c2=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,serviceWorkers:'block'});await server(c2);const q=await c2.newPage();await open(q);
+      await q.click('[aria-label="Más opciones"]');await q.click('text=Seguir sin cuenta');await q.click('text=Probar con una rutina de ejemplo');await q.click('[aria-label=Configuración]');await q.click('[data-v=cuenta]');await q.click('text=Entrar o crear cuenta');
+      await q.fill('#en-mail','ANA@x.cl');await q.fill('#en-pass','claveLarga1');await q.click('[type=submit]');await q.waitForSelector('text=Tus datos están en tu cuenta');assert.equal(db.rows.id0.days.length,4);
+      await q.click('nav [data-v=historial]');await q.click('summary');await q.click('text=Borrar');await q.click('#dlg [data-dlg=b0]');await q.waitForTimeout(3600);assert.equal(db.rows.id0.history.length,0);
+      await a.reload();await a.waitForTimeout(700);assert.equal((await saved(a)).history.length,0);assert.equal((await saved(a)).days.length,4);
+      // sin internet avisa antes de perder nada; con internet cierra y limpia el teléfono
+      await a.click('[aria-label=Configuración]');await a.click('[data-v=cuenta]');off=true;await a.click('text=Cerrar sesión');await a.waitForSelector('#dlg >> text=No hay conexión');await a.click('#dlg [data-dlg=close]');off=false;
+      await a.click('text=Cerrar sesión');await a.waitForSelector('#dlg >> text=guardados en tu cuenta');await a.click('#dlg [data-dlg=b0]');await a.waitForSelector('h1 >> text=Entrar');assert.equal((await saved(a)).days.length,0);assert.equal(db.rows.id0.days.length,4);
+      await a.click('[aria-label="Más opciones"]');await a.click('text=Soy profe');assert.ok(await a.isVisible('.badge'));await a.click('text=Crear cuenta');await a.fill('#en-name','Profe');await a.fill('#en-mail','p@x.cl');await a.fill('#en-pass','claveLarga1');await a.click('[type=submit]');await a.waitForSelector('text=Tus datos están en tu cuenta');assert.equal(db.users['p@x.cl'].user_metadata.role,'profe');assert.equal(db.rows.id1.days.length,0);
+      await c1.close();await c2.close();
+      // sin servidor configurado, nada cambia
+      await p.reload();assert.equal(await p.textContent('h1'),'Mia');
+    }],
   };
   const mal=[];
   for(const [name,[days,fn]] of Object.entries(casos)){
