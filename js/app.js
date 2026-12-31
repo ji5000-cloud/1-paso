@@ -16,8 +16,8 @@ const num=n=>String(Math.round(n*100)/100).replace('.',',');
 const mmss=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
 const kg=w=>w?`${num(w)} kg`:'sin peso';
 const plural=(n,a,b)=>`${n} ${n===1?a:b}`;
-const setText=d=>d.unit==='secs'?`${d.reps} s${d.weight?` con ${num(d.weight)} kg`:''}`:d.weight?`${d.reps} × ${num(d.weight)} kg`:`${d.reps} reps`;
-const goal=e=>`${e.sets} × ${esc(e.target||e.reps)}${e.unit==='secs'?' s':''}`;
+const setText=d=>d.unit==='secs'?`${core.duration(d.reps)}${d.weight?` con ${num(d.weight)} kg`:''}`:d.weight?`${d.reps} × ${num(d.weight)} kg`:`${d.reps} reps`;
+const goal=e=>`${e.sets} × ${e.unit!=='secs'?esc(e.target||e.reps):/^\d+$/.test(e.target??'')?core.duration(+e.target):esc(e.target||e.reps)+' s'}`;
 const still=matchMedia('(prefers-reduced-motion:reduce)');
 
 let state=store.load();
@@ -226,7 +226,7 @@ function editExercise(day,i){
     del(){closeDlg();const at=list().findIndex(x=>x.id===e.id);if(at>=0)list().splice(at,1);save();render();okToast(`Borraste ${e.name}.`)},
     async save(){
       const fail=m=>{const p=$('#ex-err');p.textContent=m;p.hidden=false;p.scrollIntoView({block:'nearest'})};
-      const name=$('#ex-name').value.trim(),sets=core.parseNum($('#ex-sets').value),reps=parseReps($('#ex-reps').value),wt=$('#ex-weight').value.trim(),weight=wt?core.parseNum(wt):0,rest=parseRest($('#ex-rest').value,90);
+      const name=$('#ex-name').value.trim(),sets=core.parseNum($('#ex-sets').value),rv=$('#ex-reps').value.trim(),reps=parseReps($('#ex-unit').value==='secs'&&/^\d+$/.test(rv)?rv+' s':rv),wt=$('#ex-weight').value.trim(),weight=wt?core.parseNum(wt):0,rest=parseRest($('#ex-rest').value,90);
       if(!dayBy(day.id)) return fail('Este día ya no existe en tu rutina.');
       if(!name) return fail('Escribe el nombre del ejercicio.');
       if(!(Number.isInteger(sets)&&sets>=1&&sets<=20)) return fail('Series debe ser un número entre 1 y 20.');
@@ -241,7 +241,7 @@ function editExercise(day,i){
       save();closeDlg();render();
     }});
   paintDraft();
-  const unit=$('#ex-unit'),label=()=>{$('#ex-reps-l').textContent=unit.value==='secs'?'Segundos por serie':'Reps (10 o 8-12)'};
+  const unit=$('#ex-unit'),label=()=>{$('#ex-reps-l').textContent=unit.value==='secs'?'Tiempo (30 o 20 min)':'Reps (10 o 8-12)'};
   let chosen=i>=0; // si ya eligió la medida, el nombre no se la cambia
   const setUnit=u=>{if(u===unit.value)return;const r=$('#ex-reps');if(r.value===(u==='secs'?'10':'30'))r.value=u==='secs'?'30':'10';unit.value=u;label()};
   unit.value=e.unit==='secs'?'secs':'reps';label();
@@ -254,7 +254,7 @@ function editSet(i){
   const s=state.session,x=s.index,e=s.exercises[x],d=e.done[i]; if(!d) return;
   const live=()=>state.session?.start===s.start?state.session.exercises[x].done[i]:null;
   openDlg(`<h2>Serie ${i+1} de ${esc(e.name)}</h2><div class="stack"><div class="grid4"><label>${d.unit==='secs'?'Segundos':'Reps'}<input id="set-reps" inputmode="numeric" value="${d.reps}"></label><label>Peso (kg)<input id="set-weight" inputmode="decimal" value="${num(d.weight)}"></label></div><p class="err" id="set-err" hidden>Revisa los números.</p><button class="main" data-dlg="save">Guardar</button><button class="wide bare danger" data-dlg="del">Borrar serie</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{
-    save(){const r=core.parseNum($('#set-reps').value),w=core.parseNum($('#set-weight').value||'0');if(!(Number.isInteger(r)&&r>=0&&r<=1000&&w>=0&&w<=2000)){$('#set-err').hidden=false;return}const v=live();if(v){v.reps=r;v.weight=w}save();closeDlg();render()},
+    save(){const r=core.parseNum($('#set-reps').value),w=core.parseNum($('#set-weight').value||'0');if(!(Number.isInteger(r)&&r>=0&&r<=core.maxOf(d.unit)&&w>=0&&w<=2000)){$('#set-err').hidden=false;return}const v=live();if(v){v.reps=r;v.weight=w}save();closeDlg();render()},
     del(){if(live())core.removeSet(state.session,x,i);save();closeDlg();render()}});
 }
 
@@ -319,6 +319,7 @@ function refreshTrain(moved){if(!moved&&document.activeElement?.dataset?.in){sta
 
 /* ---------- acciones ---------- */
 const LIMIT={reps:[1,1000,1],weight:[0,2000,2.5],rest:[0,3600,15]};
+const limitOf=k=>k==='reps'?core.maxOf(state.session.exercises[state.session.index].unit):LIMIT[k][1];
 function setValue(k,v){
   const s=state.session,e=s.exercises[s.index];
   if(k==='rest'){
@@ -341,7 +342,7 @@ const acts={
   addSet(){state.session.exercises[state.session.index].sets++;save();render()},
   nav(b){const s=state.session;core.stopWork(s);s.index=Math.min(s.exercises.length-1,Math.max(0,s.index+ +b.dataset.d));save();go({})},
   editSet(b){editSet(+b.dataset.i)},
-  step(b){const k=b.dataset.k,[lo,hi,by]=LIMIT[k],s=state.session,e=s.exercises[s.index],v=Math.min(hi,Math.max(lo,e[k]+(k==='reps'&&e.unit==='secs'?5:by)*b.dataset.d));setValue(k,v);const i=$('#in-'+k);i.value=num(v);if(k==='rest')commitRest()},
+  step(b){const k=b.dataset.k,[lo,,by]=LIMIT[k],hi=limitOf(k),s=state.session,e=s.exercises[s.index],v=Math.min(hi,Math.max(lo,e[k]+(k==='reps'&&e.unit==='secs'?(e.reps>=300?60:5):by)*b.dataset.d));setValue(k,v);const i=$('#in-'+k);i.value=num(v);if(k==='rest')commitRest()},
   finish(){
     const n=state.session.order.length;
     if(!n) return ask('Salir sin guardar','Todavía no marcaste ninguna serie.',[{label:'Cancelar entrenamiento',cls:'danger',run(){state.session=null;save();go({train:false})}}]);
@@ -394,7 +395,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('input',ev=>{
   const t=ev.target;
-  if(t.dataset.in&&state.session){const k=t.dataset.in,[lo,hi]=LIMIT[k],v=core.parseNum(t.value);if(v>=lo&&v<=hi&&(k==='weight'||Number.isInteger(v)))setValue(k,v)}
+  if(t.dataset.in&&state.session){const k=t.dataset.in,[lo]=LIMIT[k],hi=limitOf(k),v=core.parseNum(t.value);if(v>=lo&&v<=hi&&(k==='weight'||Number.isInteger(v)))setValue(k,v)}
   const d=view.editDay&&dayBy(view.editDay);
   if(d&&t.id==='day-name'&&t.value.trim()){d.name=t.value.trim();save()}
   if(d&&t.id==='day-week'){d.weekday=t.value===''?null:+t.value;save()}

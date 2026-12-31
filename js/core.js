@@ -1,5 +1,8 @@
 // Lógica de entrenamiento, sin pantalla ni almacenamiento.
 export const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+export const MAX_REPS=1000,MAX_SECS=7200;
+export const maxOf=unit=>unit==='secs'?MAX_SECS:MAX_REPS;
+export const duration=s=>s<120?`${s} s`:`${Math.floor(s/60)}${s%60?':'+String(s%60).padStart(2,'0'):''} min`;
 export const norm=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 // Configuración: lo que no calce con las opciones vuelve al valor por defecto (el primero).
 export const CHOICES={volume:['alto','medio','bajo'],restAlarm:['fuerte','campana','silbato','bocina','sirena','digital'],
@@ -156,9 +159,9 @@ export function checkBackup(o){
   if(!o||typeof o!=='object'||!o.state||o.state.v!==1) bad();
   const st=o.state;
   const days=arr(st.days).map(d=>({id:id(d?.id),name:str(d?.name),weekday:Number.isInteger(d.weekday)&&d.weekday>=0&&d.weekday<7?d.weekday:null,
-    exercises:arr(d.exercises).map(e=>({id:id(e?.id),name:str(e?.name),sets:num(e.sets,20)||bad(),reps:num(e.reps,1000),unit:e.unit==='secs'||e.unit==='reps'?e.unit:null,target:str(e.target??String(e.reps)),weight:num(e.weight,2000),weightAt:num(e.weightAt??0),rest:num(e.rest,3600),figure:opt(e.figure),photo:opt(e.photo)}))}));
+    exercises:arr(d.exercises).map(e=>({id:id(e?.id),name:str(e?.name),sets:num(e.sets,20)||bad(),reps:num(e.reps,maxOf(e.unit)),unit:e.unit==='secs'||e.unit==='reps'?e.unit:null,target:str(e.target??String(e.reps)),weight:num(e.weight,2000),weightAt:num(e.weightAt??0),rest:num(e.rest,3600),figure:opt(e.figure),photo:opt(e.photo)}))}));
   const history=arr(st.history).map(w=>({id:id(w?.id),dayId:id(w?.dayId),dayName:str(w?.dayName),start:num(w.start),end:num(w.end),
-    exercises:arr(w.exercises).map(e=>({name:str(e?.name),done:arr(e.done).map(d=>({reps:num(d?.reps,1000),weight:num(d?.weight,2000),at:num(d?.at),...(d.unit==='secs'?{unit:'secs'}:{})}))}))}));
+    exercises:arr(w.exercises).map(e=>({name:str(e?.name),done:arr(e.done).map(d=>({reps:num(d?.reps,maxOf(d?.unit)),weight:num(d?.weight,2000),at:num(d?.at),...(d.unit==='secs'?{unit:'secs'}:{})}))}))}));
   const photos={};
   for(const [k,v] of Object.entries(o.photos??{})){
     if(!/^[\w-]{1,64}$/.test(k)||typeof v!=='string'||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)) bad();

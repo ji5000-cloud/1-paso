@@ -1,5 +1,6 @@
 // Desafíos y medallas. Todo se calcula desde el historial: no hay nada extra que guardar.
 import {norm,pickDay} from './core.js';
+import {defaultUnit} from './figures.js';
 const monday=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7)};
 const dayKey=t=>new Date(t).toDateString();
 const sets=h=>h.reduce((a,w)=>a+w.exercises.reduce((b,e)=>b+e.done.length,0),0);
@@ -40,7 +41,7 @@ const MEDALS=[
   ['series','Trabajo duro','series',[50,250,1000,2500,5000],s=>sets(s.history)],
   ['kilos','Toneladas','kg levantados',[1000,10000,50000,100000,500000],s=>Math.round(s.history.reduce((a,w)=>a+w.exercises.reduce((b,e)=>b+e.done.reduce((c,d)=>c+(d.unit==='secs'?0:d.reps*d.weight),0),0),0))],
   ['marcas','Récord','marcas superadas',[1,5,15,30,60],s=>records(s.history).length],
-  ['plancha','Aguante','segundos en una serie',[30,60,120,180,300],s=>Math.max(0,...s.history.flatMap(w=>w.exercises.flatMap(e=>e.done.filter(d=>d.unit==='secs').map(d=>d.reps))))],
+  ['plancha','Aguante','segundos en una serie',[30,60,120,180,300],s=>Math.max(0,...s.history.flatMap(w=>w.exercises.flatMap(e=>e.done.filter(d=>d.unit==='secs'&&defaultUnit(e.name)==='secs').map(d=>d.reps))))],
 ];
 export const medals=(state,now)=>MEDALS.map(([id,label,unit,steps,count])=>{
   const have=count(state,now),level=steps.filter(x=>have>=x).length;

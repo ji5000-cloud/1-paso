@@ -28,6 +28,8 @@ export const TIPS={
   crunch:['Abdominales: sube con el abdomen, sin tirar del cuello con las manos.'],
   plank:['Plancha: aprieta glúteos y abdomen. Cuando la cadera se cae, la serie terminó.'],
   legraise:['Elevación de piernas: evita balancearte; si te cuesta, dobla las rodillas.'],
+  stretch:['Estirar: llega hasta sentir tensión, nunca dolor, y respira lento.'],
+  birddog:['Bird dog: estira brazo y pierna contrarios sin que se mueva la cadera.'],
   cardio:['Cardio: a un ritmo suave deberías poder conversar.'],
 };
 export const GENERAL=[

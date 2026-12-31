@@ -133,6 +133,12 @@ async function regresiones(b,url,xl){
       const sw=ctx.serviceWorkers()[0];assert.deepEqual(await sw.evaluate(()=>new Promise((ok,no)=>{self.registration.showNotification=async(t,o)=>ok([t,o.body]);self.dispatchEvent(new PushEvent('push'));setTimeout(()=>no(new Error('sin aviso')),2000)})),['Recuerda: hoy tienes entrenamiento','Te toca Pierna.']);
       await p.click('text=Desactivar');assert.ok(await p.isVisible('text=Activar notificaciones'));
     }],
+    'bicicleta de 20 minutos: se edita, se ve en minutos y se corrige':[[day('A',ex('Bicicleta',{unit:'secs',sets:1,reps:1200,target:'1200',weight:0}),ex('Remo'))],async p=>{
+      assert.match(await p.textContent('.exs'),/1 × 20 min/);await p.click('nav [data-v=rutina]');await p.click('[data-act=openDay]');await p.click('.grow[data-act=editEx]');await p.fill('#ex-reps','1800');await p.click('[data-dlg=save]');assert.match(await p.textContent('.exs'),/1 × 30 min/);
+      await p.click('nav [data-v=hoy]');await p.click('text=Iniciar');assert.equal(await p.textContent('#c-main'),'30:00');await p.click('[data-k=reps][data-d="-1"]');assert.equal(await p.inputValue('#in-reps'),'1740');
+      await p.click('#clock');await p.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));s.session.work.start-=1e7;s.session.work.end-=1e7;localStorage.setItem(k,JSON.stringify(s))},KEY);await p.reload();
+      await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).session.exercises[0].done.length===1,KEY);await p.click('text=← Anterior').catch(()=>{});await p.click('[data-act=editSet]');await p.fill('#set-reps','1500');await p.click('[data-dlg=save]');assert.match(await p.textContent('.sets'),/25 min/);
+    }],
   };
   const mal=[];
   for(const [name,[days,fn]] of Object.entries(casos)){

@@ -56,3 +56,7 @@ test('repeticiones por tiempo',()=>{
   assert.deepEqual(r.days[0].exercises.map(e=>[e.reps,e.target,e.unit]),[[30,'30','secs'],[45,'45','secs'],[60,'60','secs'],[20,'20-30','secs'],[12,'12','reps'],[45,'45','secs'],[40,'40','secs']]);
   assert.equal(p([H,['A','Plancha',3,'mucho',0,60]]).errors.length,1);
 });
+test('ejercicios largos por tiempo, hasta dos horas',()=>{
+  const r=p([H,['A','Bicicleta',1,'30 min','',0],['A','Plancha',3,'30-45 s','',60],['A','Bicicleta',1,'3:00:00','',0]]);
+  assert.deepEqual(r.days[0].exercises.map(e=>[e.reps,e.target,e.unit]),[[1800,'1800','secs'],[30,'30-45','secs']]); assert.equal(r.errors.length,1);
+});

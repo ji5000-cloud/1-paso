@@ -21,3 +21,7 @@ test('las planchas se miden por tiempo',()=>{
   for(const n of ['Plancha','Plancha lateral','Plank','Sentadilla isométrica','Wall sit']) assert.equal(defaultUnit(n),'secs',n);
   for(const n of ['Sentadilla','Press de banca','Elevación de piernas']) assert.equal(defaultUnit(n),'reps',n);
 });
+test('rutina real: remo, vuelos, estirar y bird dog tienen su dibujo',()=>{
+  const m={'Remo iso-lateral':'row','Remo sentado en cable':'cablerow','Vuelos posteriores en cable':'lateral','Vuelos posteriores':'lateral','Bird dog':'birddog','Movilidad de cadera y tobillo':'stretch','Movilidad de hombros y columna':'stretch','Estiramientos suaves':'stretch','Bicicleta al aire libre o estática, ritmo cómodo':'cardio','Caminata suave (alternativa a bicicleta)':'cardio','Press pecho en máquina':'bench','Extensión tríceps con cuerda':'pushdown','Press francés barra Z':'skull','Cruces de poleas':'fly','Elevaciones de piernas':'legraise','Flexiones / lagartijas':'pushup','Dominadas asistidas o libres':'pullup','Pantorrilla en máquina':'calf','Pec deck':'fly','Curl predicador con barra':'curl','Extensión de pierna':'legext','Elevaciones laterales':'lateral'};
+  for(const [n,k] of Object.entries(m)) assert.equal(matchFigure(n),k,n);
+});

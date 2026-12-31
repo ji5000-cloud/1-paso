@@ -58,3 +58,7 @@ test('notificación: dice lo que corresponde al día',()=>{
   assert.match(notice(st([],[d('Empuje',null)]),thu).body,/Empuje/);
   assert.ok(notice(st([]),thu).title);
 });
+test('la bicicleta no cuenta como aguante en plancha',()=>{
+  const m=medals(st([w(at(12,1),['Bicicleta',[1800,0,'secs']],['Plancha',[45,0,'secs']])]),new Date(2026,11,31)).find(x=>x.id==='plancha');
+  assert.equal(m.have,45);
+});

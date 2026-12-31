@@ -1,5 +1,5 @@
 // Convierte filas de una planilla en días de entrenamiento.
-import {uid,norm,parseNum} from './core.js';
+import {uid,norm,parseNum,MAX_SECS} from './core.js';
 import {defaultUnit} from './figures.js';
 const COLS={day:/^(dia|day|dias|rutina|entrenamiento)\b/,name:/^(ejercicios?|exercises?|movimiento)\b/,sets:/^(series?|sets?)\b/,reps:/^(reps?|repeticion(es)?|repetitions?)\b/,weight:/^(peso|kg|kilos|lbs?|libras|carga|weight)\b/,rest:/^(descansos?|desc|rest|pausa)\b/};
 const head=c=>norm(c).replace(/^(nombre|numero|num\.?|nro\.?|no\.|n[°º.]|#|tiempo)\s*(del?\s+)?/,'');
@@ -32,7 +32,7 @@ export function parseReps(v){
   const m=String(v??'').trim().match(/^(\d{1,3})\s*(?:-|–|a|\/|to)\s*(\d{1,3})\s*(s|segs?\.?|segundos?|sec|seconds?)?$/i);
   if(m) return +m[1]>0&&+m[2]>=+m[1]?{reps:+m[1],target:`${+m[1]}-${+m[2]}`,...(m[3]?{unit:'secs'}:{})}:null;
   const s=blank(v)?NaN:parseRest(v); // "30 seg", "1 min", "0:45"
-  return s>=1&&s<=1000?{reps:s,target:String(s),unit:'secs'}:null;
+  return s>=1&&s<=MAX_SECS?{reps:s,target:String(s),unit:'secs'}:null;
 }
 
 function header(rows){

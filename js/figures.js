@@ -71,9 +71,13 @@ export const FIGURES={
   plank:{label:'Plancha',d:side({h:[30,68],t:[[46,76],[86,82]],a:[[46,103],[28,104]],l:[[[108,91],[130,103]]],hot:'t'},{h:[30,66.5],t:[[46,75],[86,80]],arm:()=>[[46,103],[28,104]]})},
   legraise:{label:'Elevación de piernas',d:side({h:[62,34],t:[[70,48],[72,78]],a:[[70,30],[70,12]],l:[[[100,76],[126,70]]],hot:'t',back:line('eq',[34,12],[126,12])+line('fr',[34,12],[34,107])},{legs:k=>{const knee=turn([100,76],[72,78],66*k);return [[knee,turn(add(knee,26,-6),knee,170*k)]]}})},
   cardio:{label:'Cardio',ms:900,d:side({h:[88,20],t:[[82,38],[74,66]],a:[[64,48],[56,38]],l:[[[60,86],[38,84]],[[98,76],[92,100]]],hot:'l',back:line('fr',[30,104],[118,104],[132,44],[122,44])},{h:[88,22],arm:k=>mix([[64,48],[56,38]],[[86,58],[102,46]],k),legs:k=>[mix([[60,86],[38,84]],[[98,76],[92,100]],k),mix([[98,76],[92,100]],[[60,86],[38,84]],k)]})},
+  stretch:{label:'Estirar',ms:4200,d:side({h:[107,84],t:[[97,74],[72,62]],a:[[96,88],[92,102]],l:[[[74,84],[74,106]]],hot:'t'},{h:[76,18],t:[[75,36],[74,64]],hand:[90,14]})},
+  birddog:{label:'Bird dog',ms:3600,d:side({h:[42,66],t:[[56,72],[92,72]],a:[[56,88],[56,104]],l:[[[92,104],[118,104]],[[92,104],[118,104]]],hot:'t',back:line('b ar',[56,72],[56,104])},{arm:k=>mix([[56,88],[56,104]],[[40,67],[24,62]],k),legs:k=>{const n=turn([92,104],[92,72],-94*k);return [[[92,104],[118,104]],[n,add(n,26,-2*k)]]}})},
   generic:{label:'Otro ejercicio',d:front({a:[[58,64],[56,80]],over:q=>db(q.hand[0],q.hand[1]+2)+db(160-q.hand[0],q.hand[1]+2)},{hand:[54,46]})},
 };
 const RULES=[
+  ['birddog',/bird ?dog|perro de caza/],
+  ['stretch',/estira|movilidad|stretch|mobility|foam|yoga/],
   ['legraise',/(elevacion(es)?|levantamientos?) de (piernas?|rodillas?)|leg raise|knee raise/],
   ['calf',/pantorrilla|gemelo|talon|calf|soleo/],
   ['crunch',/crunch|abdominal|sit.?up|oblicuo|russian|giro ruso|encogimientos? abd/],
@@ -91,7 +95,7 @@ const RULES=[
   ['pulldown',/^(?!.*tricep).*(jalon|pull.?down|polea al pecho|pullover)/],
   ['pullup',/dominada|pull.?up|chin.?up/],
   ['shrug',/encogimiento|shrug|trapecio|remo al (menton|cuello)|upright row/],
-  ['lateral',/lateral(?!.*(pierna|cadera|tronco))|elevacion(es)? frontal|front raise|pajaro|rear delt|deltoide/],
+  ['lateral',/(?<!iso.?)lateral(?!.*(pierna|cadera|tronco))|vuelos?|elevacion(es)? frontal|front raise|pajaro|rear delt|deltoide/],
   ['fly',/apertura|fly|cruce|crossover|contractora|pec deck|mariposa/],
   ['skull',/frances|skull|rompecraneo/],
   ['dip',/fondos|\bdips?\b/],

@@ -137,3 +137,9 @@ test('la copia conserva los recordatorios propios y descarta los raros',()=>{
   const b=c.checkBackup({state:{...mk(),notes:[{id:'n1',text:'Codos adentro'},{text:5},null],backupAt:5}}).state;
   assert.deepEqual(b.notes,[{id:'n1',text:'Codos adentro'}]); assert.deepEqual(c.checkBackup({state:mk()}).state.notes,[]);
 });
+test('la copia acepta series largas por tiempo, no repeticiones absurdas',()=>{
+  const day=e=>({state:mk({days:[{id:'a',name:'A',weekday:null,exercises:[ex('Bici',e)]}]})});
+  assert.equal(c.checkBackup(day({unit:'secs',reps:1800})).state.days[0].exercises[0].reps,1800);
+  assert.throws(()=>c.checkBackup(day({unit:'reps',reps:1800})));
+  assert.deepEqual([45,90,120,1200,1230].map(c.duration),['45 s','90 s','2 min','20 min','20:30 min']);
+});

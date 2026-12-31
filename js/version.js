@@ -1,4 +1,4 @@
 // Al publicar un cambio: sube VERSION aquí y en sw.js, y resume lo nuevo.
-export const VERSION='1.11.1';
+export const VERSION='1.12.0';
 export const DATE='2026-12-31';
-export const NEWS=['Ícono nuevo estilo grafiti','Notificaciones: entrenamiento de hoy y racha en peligro','Consejo del día, logros y recordatorios en el inicio','Desafíos semanales y medallas','Íconos en la barra de abajo','Logo animado al abrir'];
+export const NEWS=['Ejercicios largos por tiempo, como la bicicleta','Dibujos para estirar y Bird dog','Ícono nuevo estilo grafiti','Notificaciones: entrenamiento de hoy y racha en peligro','Consejo del día, logros y recordatorios en el inicio','Desafíos semanales y medallas','Íconos en la barra de abajo','Logo animado al abrir'];
