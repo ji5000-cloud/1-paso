@@ -4,7 +4,7 @@ const assert=require('assert'),fs=require('fs'),path=require('path'),http=requir
 const root=path.join(__dirname,'..'),out=process.env.SHOTS||fs.mkdtempSync(path.join(os.tmpdir(),'gym-'));
 const mime={html:'text/html',svg:'image/svg+xml',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json',woff2:'font/woff2'};
 let nuevo=''; // simula que se publicó otra versión
-const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mime[f.split('.').pop()]||'text/plain'});r.end(f.endsWith('sw.js')?d+nuevo:d)})});
+const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mime[f.split('.').pop()]||'text/plain'});r.end(f.endsWith('config.js')?"export const CLOUD={url:'',key:''};":f.endsWith('sw.js')?d+nuevo:d)})});
 // Errores corregidos: cada caso parte de datos propios en un contexto nuevo.
 async function regresiones(b,url,xl){
   const ex=(id,o={})=>({id,name:id,sets:2,reps:10,target:'10',weight:20,rest:90,figure:null,photo:null,...o});

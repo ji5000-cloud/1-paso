@@ -9,3 +9,7 @@ test('la versión que se muestra es la misma que descarga el teléfono',async()=
   const {VERSION}=await import('../js/version.js');
   assert.ok(fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8').includes(`VERSION='gym-${VERSION}'`));
 });
+test('la app lleva solo la clave publicable, nunca una secreta',async()=>{
+  const {CLOUD}=await import('../js/config.js');
+  assert.match(CLOUD.key,/^(sb_publishable_\w+)?$/); assert.match(CLOUD.url,/^(https:\/\/[a-z]+\.supabase\.co)?$/);
+});
