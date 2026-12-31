@@ -4,6 +4,7 @@ import {readXlsx,makeTemplate,SAMPLE} from './xlsx.js';
 import {FIGURES,figureSvg,matchFigure,defaultUnit} from './figures.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
+import {weekGoals,medals,newMedals,records,streak} from './goals.js';
 import {VERSION,DATE,NEWS} from './version.js';
 
 const $=s=>document.querySelector(s), app=$('#app'), dlg=$('#dlg');
@@ -37,7 +38,7 @@ function render(){
   app.className=view.train?'full':''; $('#nav').hidden=view.train;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   applyLook();
-  app.innerHTML=view.train?trainView(s):`<div class="bar"><img class="logo" src="icons/logo.svg" alt="1•paso"><button class="bare" data-act="tab" data-v="config" aria-label="Configuración"${view.tab==='config'?' aria-current="page"':''}>${GEAR}</button></div>`+(view.tab==='config'?configView():view.tab==='hoy'?todayView():view.tab==='rutina'?(view.editDay&&dayBy(view.editDay)?dayView(dayBy(view.editDay)):routineView()):historyView());
+  app.innerHTML=view.train?trainView(s):`<div class="bar"><img class="logo" src="icons/logo.svg" alt="1•paso"><button class="bare" data-act="tab" data-v="config" aria-label="Configuración"${view.tab==='config'?' aria-current="page"':''}>${GEAR}</button></div>`+(view.tab==='config'?configView():view.tab==='hoy'?todayView():view.tab==='rutina'?(view.editDay&&dayBy(view.editDay)?dayView(dayBy(view.editDay)):routineView()):view.tab==='desafios'?goalsView():historyView());
   if(view.train) paintClock();
   wake();
 }
@@ -161,6 +162,22 @@ function aboutView(){
   <h2>Créditos</h2><p class="dim note">Ilustraciones y logo propios. Letras: Barlow Condensed y Knewave (licencia OFL). Lectura de Excel: fflate (licencia MIT).</p>`;
 }
 function applyLook(){const d=document.documentElement.dataset,c=state.settings;d.color=c.color;d.ground=c.ground;d.text=c.text;$('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()}
+
+// Medalla: un disco de pesas que cambia de color con el nivel.
+const METAL=[['#6b5a5e','#54464a'],['#b8733a','#8a5226'],['#9fabb5','#75818b'],['#e0a91a','#a87a08'],['#2f6fd6','#1f4f9e'],['#d92b33','#a91d25'],['#8746d6','#6430a6']];
+const short=n=>n>=1000?`${num(Math.floor(n/100)/10)}k`:String(n);
+const disc=m=>{const [a,b]=METAL[Math.min(m.level,6)];return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${b}"/><circle cx="50" cy="50" r="42" fill="${a}"/><circle cx="50" cy="50" r="27" fill="#191314"/><path d="M20 32a36 36 0 0 1 20-15" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>${m.level?`<text x="50" y="59" text-anchor="middle" fill="#fff" font-size="25">${short(m.got)}</text>`:'<path d="M42 48v-5a8 8 0 0 1 16 0v5M39 48h22v15H39z" fill="none" stroke="#a99a9c" stroke-width="4" stroke-linejoin="round"/>'}</svg>`};
+const meter=(have,goal)=>`<div class="meter"><i style="width:${Math.min(100,have/goal*100)}%"></i></div>`;
+function goalsView(){
+  const now=new Date(),goals=weekGoals(state,now),run=streak(state.history,now).now,last=records(state.history).slice(-3).reverse(),big=n=>n.toLocaleString('es',{useGrouping:'always'});
+  return `<header class="top"><div><h1>Desafíos</h1><p class="dim">${run>1?`Llevas ${run} semanas seguidas entrenando`:'Cada lunes empiezan de nuevo'}</p></div></header>
+  <h2 style="margin-top:0">Esta semana</h2><div class="panel goals">${goals.map(g=>{const ok=g.have>=g.goal;return `<div class="${ok?'ok':''}"><div class="row"><b class="grow">${g.label}</b><span>${ok?'✓ Logrado':`${g.have} de ${g.goal}`}</span></div>${meter(g.have,g.goal)}</div>`}).join('')}</div>
+  <h2>Medallas</h2><div class="medals">${medals(state,now).map(m=>`<div class="${m.level?'':'off'}">${disc(m)}<b>${m.label}</b><span>${m.next?`${big(m.have)} de ${big(m.next)} ${m.unit}`:`${big(m.have)} ${m.unit}. ¡Completa!`}</span>${m.next?meter(m.have,m.next):''}</div>`).join('')}</div>
+  ${last.length?`<h2>Tus últimas marcas</h2><ul class="exs">${last.map(r=>`<li><div class="pic">${pic(r)}</div><div class="grow"><b>${esc(r.name)}</b><span class="dim">${num(r.weight)} kg · ${new Date(r.t).toLocaleDateString('es',{day:'numeric',month:'short'})}</span></div></li>`).join('')}</ul>`:''}`;
+}
+function celebrate(list){
+  openDlg(`<h2 style="text-align:center">${list.length>1?'¡Nuevas medallas!':'¡Nueva medalla!'}</h2><div class="medals won">${list.map(m=>`<div>${disc(m)}<b>${m.label}</b><span>${m.got===1?`1 ${m.one}`:`${m.got.toLocaleString('es',{useGrouping:'always'})} ${m.unit}`}</span></div>`).join('')}</div><button class="main" data-dlg="close">¡Vamos!</button>`);
+}
 
 /* ---------- diálogos ---------- */
 let dlgActs={};
@@ -311,7 +328,7 @@ const acts={
     if(!n) return ask('Salir sin guardar','Todavía no marcaste ninguna serie.',[{label:'Cancelar entrenamiento',cls:'danger',run(){state.session=null;save();go({train:false})}}]);
     ask('¿Terminar el entrenamiento?',`Llevas ${plural(n,'serie marcada','series marcadas')}.`,[{label:'Guardar entrenamiento',cls:'main',run:acts.saveWorkout},{label:'Descartar todo',cls:'danger',run(){state.session=null;save();go({train:false})}}]);
   },
-  saveWorkout(){const w=core.finishSession(state,Date.now());save();go({train:false,tab:'historial',dayId:null});okToast(w?'Entrenamiento guardado.':'No había series para guardar.')},
+  saveWorkout(){const before={days:state.days,history:[...state.history]},w=core.finishSession(state,Date.now());save();go({train:false,tab:'historial',dayId:null});okToast(w?'Entrenamiento guardado.':'No había series para guardar.');if(w&&!failed){const won=newMedals(before,state,new Date());if(won.length)celebrate(won)}},
   newDay(){const d={id:core.uid(),name:`Día ${state.days.length+1}`,weekday:null,exercises:[]};state.days.push(d);save();go({tab:'rutina',editDay:d.id});$('#day-name').select()},
   openDay(b){go({tab:'rutina',editDay:b.dataset.id})},
   closeDay(){go({editDay:null})},

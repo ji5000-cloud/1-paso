@@ -43,7 +43,7 @@ async function regresiones(b,url,xl){
       await p.setInputFiles('#f-xlsx',xl);await p.click('text=Agregar a mi rutina');assert.match(await p.textContent('#toast'),/No se pudo guardar/);
     }],
     'el peso cambiado en la rutina se usa al entrenar':[[day('A',ex('Remo',{sets:1}))],async p=>{
-      await p.click('text=Iniciar');await p.click('#clock');await p.click('text=Guardar entrenamiento');
+      await p.click('text=Iniciar');await p.click('#clock');await p.click('text=Guardar entrenamiento');await p.click('text=¡Vamos!');
       await p.click('nav >> text=Rutina');await p.click('[data-act=openDay]');await p.click('.grow[data-act=editEx]');await p.fill('#ex-weight','35');await p.click('[data-dlg=save]');
       await p.click('nav >> text=Hoy');await p.click('text=Iniciar');assert.equal(await p.inputValue('#in-weight'),'35');
     }],
@@ -62,7 +62,7 @@ async function regresiones(b,url,xl){
       await p.setViewportSize({width:320,height:568});
       await p.click('nav >> text=Rutina');await p.click('[data-act=openDay]');await p.fill('#day-name','Superextraordinarísimodíasinespacios');await p.click('.grow[data-act=editEx]');await p.click('text=Elegir dibujo');
       assert.deepEqual(await p.$$eval('.figs button',bs=>bs.filter(x=>x.scrollHeight>x.clientHeight+1||x.scrollWidth>x.clientWidth+1).map(x=>x.textContent)),[]);
-      await p.click('[data-dlg=close]');await p.click('nav >> text=Hoy');await p.click('text=Iniciar');await p.click('#clock');await p.click('text=Guardar entrenamiento');
+      await p.click('[data-dlg=close]');await p.click('nav >> text=Hoy');await p.click('text=Iniciar');await p.click('#clock');await p.click('text=Guardar entrenamiento');await p.click('text=¡Vamos!');
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desborde en historial');
     }],
     'plancha contrarreloj: prepara, cuenta, guarda sola y descansa; la imagen se mueve':[[day('A',ex('Plancha',{reps:2,target:'2',weight:0,unit:undefined}),ex('Curl'))],async p=>{
@@ -106,7 +106,7 @@ async function regresiones(b,url,xl){
       const c=(await saved(p)).settings;assert.deepEqual([c.restAlarm,c.workAlarm,c.sound,c.color,c.text],['campana','fuerte',false,'verde','enorme']);
       await p.setViewportSize({width:320,height:568});
       for(const v of ['cuenta','sonido','diseno','alarmas','acerca']){await sub(v);await fits(v)}
-      for(const v of ['hoy','rutina','historial']){await p.click(`nav [data-v=${v}]`);await fits(v)}
+      for(const v of ['hoy','rutina','desafios','historial']){await p.click(`nav [data-v=${v}]`);await fits(v)}
       await p.setViewportSize({width:390,height:844});await p.click('nav [data-v=hoy]');await shot('hoy-claro');await p.click('text=Iniciar');await shot('serie-claro');await p.click('#clock');await shot('descanso-claro');await p.setViewportSize({width:320,height:568});await fits('entrenar');
     }],
     'todas las alarmas se oyen y no saturan':[[day('A',ex('Remo'))],async p=>{
@@ -134,7 +134,7 @@ s.merge_cells('A2:A3');w.save(r'${xl}')`]);
   const b=await chromium.launch(),ctx=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,acceptDownloads:true}),p=await ctx.newPage(),errs=[];
   p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
   let n=0;const shot=async s=>{assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desborde en '+s);await p.screenshot({path:path.join(out,`${++n}-${s}.png`)})};
-  await p.goto(url);assert.ok(await p.isVisible('#cover img'));await p.waitForTimeout(1300);await shot('portada');
+  await p.goto(url);assert.ok(await p.isVisible('#cover svg'));await p.waitForTimeout(500);await shot('portada-inicio');await p.waitForTimeout(1300);await shot('portada');
   await p.waitForSelector('#cover',{state:'detached'});assert.ok(await p.$eval('.logo',i=>i.complete&&i.naturalWidth>0),'el logo no cargó');await p.reload();assert.ok(!await p.isVisible('#cover'));await shot('vacio');
   // crear a mano
   await p.click('text=Crear mi rutina');await p.fill('#day-name','Pecho');await p.click('text=Agregar ejercicio');
@@ -163,7 +163,7 @@ s.merge_cells('A2:A3');w.save(r'${xl}')`]);
   await p.reload();const left=await p.textContent('#c-main');assert.match(left,/^01:(2|3)\d$/,left); // retoma el descanso
   await p.waitForTimeout(850);
   await p.click('#clock');assert.match(await p.textContent('h1'),/Curl/);await p.waitForTimeout(850);await p.click('#clock');
-  await shot('completo');await p.click('text=Guardar entrenamiento');await p.click('summary');assert.match(await p.textContent('main'),/3 series/);await shot('historial');
+  await shot('completo');await p.click('text=Guardar entrenamiento');assert.match(await p.textContent('#dlg'),/Constancia1 entrenamiento(?!s)/);await p.waitForTimeout(800);await shot('medalla');await p.click('text=¡Vamos!');await p.click('nav >> text=Desafíos');assert.match(await p.textContent('main'),/1 de 2/);await shot('desafios');await p.click('nav >> text=Historial');await p.click('summary');assert.match(await p.textContent('main'),/3 series/);await shot('historial');
   // copia
   const [d2]=await Promise.all([p.waitForEvent('download'),p.click('[aria-label=Configuración]').then(()=>p.click('[data-v=cuenta]').then(()=>p.click('text=Guardar una copia')))]);const bk=path.join(out,'copia.json');await d2.saveAs(bk);
   assert.equal(Object.keys(JSON.parse(fs.readFileSync(bk)).photos).length,1);

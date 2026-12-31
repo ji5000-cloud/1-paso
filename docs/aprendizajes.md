@@ -8,6 +8,8 @@
 - Quiere el logo grafiti arriba en la app y en la portada al abrir.
 - Cuentas de usuario, datos personales (altura, peso, edad, basal) y profesores: para más adelante. Se le propuso Supabase y por ahora dijo que no.
 - Configuración: solo Cuenta, Sonido, Diseño, Alarmas y Acerca de (información y versión). No quiere ahí opciones de entrenamiento.
+- Le gusta una barra inferior con íconos (mostró la de SHEIN). Pidió logo animado al abrir, desafíos y premios.
+- Quiere chat con profesores y amigos, y una sección para profes. Necesita servidor y cuentas: falta que decida.
 - Idea de negocio, "en veremos" (no construir ni insistir): entrenamiento personalizado pagado; los profesores ven el perfil del alumno y cobran, y la app se queda con un 19 % para mantenerse. Necesita cuentas y servidor primero.
 
 ## Lo que aprendimos del iPhone
