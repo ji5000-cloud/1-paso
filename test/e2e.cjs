@@ -2,7 +2,7 @@
 const {chromium,devices}=require('playwright');
 const assert=require('assert'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),{execFileSync}=require('child_process');
 const root=path.join(__dirname,'..'),out=process.env.SHOTS||fs.mkdtempSync(path.join(os.tmpdir(),'gym-'));
-const mime={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json',woff2:'font/woff2'};
+const mime={html:'text/html',svg:'image/svg+xml',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json',woff2:'font/woff2'};
 const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mime[f.split('.').pop()]||'text/plain'});r.end(d)})});
 // Errores corregidos: cada caso parte de datos propios en un contexto nuevo.
 async function regresiones(b,url,xl){
@@ -107,7 +107,8 @@ s.merge_cells('A2:A3');w.save(r'${xl}')`]);
   const b=await chromium.launch(),ctx=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,acceptDownloads:true}),p=await ctx.newPage(),errs=[];
   p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
   let n=0;const shot=async s=>{assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desborde en '+s);await p.screenshot({path:path.join(out,`${++n}-${s}.png`)})};
-  await p.goto(url);await shot('vacio');
+  await p.goto(url);assert.ok(await p.isVisible('#cover img'));await p.waitForTimeout(1300);await shot('portada');
+  await p.waitForSelector('#cover',{state:'detached'});assert.ok(await p.$eval('.logo',i=>i.complete&&i.naturalWidth>0),'el logo no cargó');await p.reload();assert.ok(!await p.isVisible('#cover'));await shot('vacio');
   // crear a mano
   await p.click('text=Crear mi rutina');await p.fill('#day-name','Pecho');await p.click('text=Agregar ejercicio');
   await p.fill('#ex-name','Press de banca');await p.fill('#ex-weight','12,5');await p.fill('#ex-sets','0');await p.click('[data-dlg=save]');

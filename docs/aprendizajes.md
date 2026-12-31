@@ -5,6 +5,8 @@
 - Quiere que cada ejercicio tenga su imagen, y animada al entrenar.
 - Las planchas se hacen a contrarreloj.
 - El primer aviso (tono suave de 880 Hz) casi no se oía. Se cambió por una alarma de onda cuadrada de 2,2-2,9 kHz. Confirmó que ahora se oye bien: no bajarla ni suavizarla.
+- Quiere el logo grafiti arriba en la app y en la portada al abrir.
+- Cuentas de usuario, datos personales (altura, peso, edad, basal) y profesores: para más adelante. Se le propuso Supabase y por ahora dijo que no.
 
 ## Lo que aprendimos del iPhone
 - Safari: el audio que se mezcla con la música se calla con el modo silencio. El que suena en silencio (`playback`) corta la música. Se eligió no cortar la música.

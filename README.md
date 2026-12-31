@@ -7,4 +7,4 @@ App web para iPhone: crea o importa tu rutina, toca el reloj al terminar cada se
 - En el iPhone: Safari → Compartir → Agregar a pantalla de inicio.
 - Al publicar cambios, sube `VERSION` en `sw.js`.
 
-Incluye fflate (MIT) y Barlow Condensed (OFL). Las ilustraciones son propias.
+Incluye fflate (MIT) y Barlow Condensed (OFL). Las ilustraciones y el logo son propios; las letras del logo parten de Knewave (OFL).

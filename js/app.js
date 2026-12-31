@@ -35,7 +35,7 @@ function render(){
   if(view.train&&!s) view.train=false;
   app.className=view.train?'full':''; $('#nav').hidden=view.train;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  app.innerHTML=view.train?trainView(s):view.tab==='hoy'?todayView():view.tab==='rutina'?(view.editDay&&dayBy(view.editDay)?dayView(dayBy(view.editDay)):routineView()):historyView();
+  app.innerHTML=view.train?trainView(s):'<img class="logo" src="icons/logo.svg" alt="1•paso">'+(view.tab==='hoy'?todayView():view.tab==='rutina'?(view.editDay&&dayBy(view.editDay)?dayView(dayBy(view.editDay)):routineView()):historyView());
   if(view.train) paintClock();
   wake();
 }
@@ -52,7 +52,7 @@ const emptyRoutine=()=>`<div class="hero">${figureSvg('squat')}</div>
 function todayView(){
   const now=new Date(), date=now.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
   const s=state.session;
-  if(!state.days.length&&!s) return `<header class="top"><div><h1>1•paso</h1><p class="dim">${date}</p></div></header>${emptyRoutine()}`;
+  if(!state.days.length&&!s) return `<header class="top"><div><h1>Hola</h1><p class="dim">${date}</p></div></header>${emptyRoutine()}`;
   const day=s?{id:s.dayId,name:s.dayName,exercises:s.exercises}:dayBy(view.dayId)??core.pickDay(state,now);
   const doneToday=state.history.some(w=>w.dayId===day.id&&new Date(w.end).toDateString()===now.toDateString());
   const go=s?`<div class="panel stack"><b>Entrenamiento en curso: ${esc(s.dayName)}</b><button class="main" data-act="resume">Continuar</button></div>`
@@ -315,7 +315,10 @@ onFile('#f-photo',async f=>{const d=draft;try{const p=await store.shrink(f);if(d
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(view.train){wake();paintClock()}else if(view.tab==='hoy'&&!dlg.open)render()}});
 store.onOtherTab(()=>{state=store.load();if(dlg.open)dlg.addEventListener('close',render,{once:true});else render()});
 
-if(state.session) view.train=true;
+const cover=$('#cover');
+cover.addEventListener('click',()=>cover.remove());
+cover.addEventListener('animationend',ev=>{if(ev.target===cover)cover.remove()});
+if(state.session){view.train=true;cover.remove()} // en pleno entrenamiento, directo al reloj
 render();
 store.openPhotos(usedPhotos()).then(()=>{if(store.photos.size&&!dlg.open&&!document.activeElement?.matches('input,select'))render()});
 navigator.storage?.persist?.().catch(()=>{});
