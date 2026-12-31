@@ -5,7 +5,7 @@ create table if not exists public.datos (
   actualizado timestamptz not null default now()
 );
 alter table public.datos enable row level security;
-revoke all on public.datos from anon;
+revoke all on public.datos from anon, authenticated;
 grant select, insert, update, delete on public.datos to authenticated;
 drop policy if exists "cada quien lo suyo" on public.datos;
 create policy "cada quien lo suyo" on public.datos for all to authenticated

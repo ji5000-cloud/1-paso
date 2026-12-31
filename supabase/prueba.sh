@@ -7,6 +7,8 @@ su postgres -c "$PG/initdb -A trust -D $D/d >/dev/null 2>&1 && $PG/pg_ctl -D $D/
 create role anon; create role authenticated; create schema auth; grant usage on schema auth to authenticated,anon; create table auth.users(id uuid primary key, email text);
 create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('x.uid',true),'')::uuid$$;
 insert into auth.users select ('00000000-0000-0000-0000-00000000000'||i)::uuid, i||'@x.cl' from generate_series(1,5) i;
+-- Como en Supabase: cada tabla y función nueva nace con todos los permisos.
+alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant all on functions to anon, authenticated;
 E
 cat tablas.sql profes.sql verificacion.sql verificacion.sql; cat <<'E'
 \set D '''00000000-0000-0000-0000-000000000005'''
@@ -20,15 +22,20 @@ set x.uid=:A; insert into datos(estado) values('{"days":[{"n":1}],"history":[{"e
 set x.uid=:P; select falla($$select pedir_profe('Caro','x')$$,'exige acreditar'); select pedir_profe('Caro','Preparadora física, INACAP');
 select codigo as cod from profes \gset
 select v((select estado='pendiente' from profes),'parte pendiente'), v((select count(*)=0 from por_revisar()),'no ve solicitudes');
-select falla($$select resolver_profe(auth.uid(), true)$$,'no se aprueba solo'), falla($$update profes set estado='verificado'$$,'no cambia su estado'), falla($$insert into admins values(auth.uid())$$,'no se hace admin'), falla($$select * from admins$$,'no ve admins');
+select falla($$select resolver_profe(auth.uid(), true, now())$$,'no se aprueba solo'), falla($$update profes set estado='verificado'$$,'no cambia su estado'), falla($$insert into admins values(auth.uid())$$,'no se hace admin'), falla($$select * from admins$$,'no ve admins'), falla($$truncate datos$$,'no vacía la tabla de datos');
 set x.uid=:A; select v(unirme(:'cod','Ana',false) is null,'pendiente no recibe alumnos');
-set x.uid=:D; select v((select correo='1@x.cl' from por_revisar()),'el dueño la ve'); select resolver_profe(:P,true); select pedir_profe('Dueño','Soy el dueño');select v((select estado='verificado' from profes),'dueño verificado directo');
+set x.uid=:D; select v((select correo='1@x.cl' from por_revisar()),'el dueño la ve'); select pedido as visto from por_revisar() \gset
+set x.uid=:P; select pedir_profe('Entrenador Famoso','Preparadora física, INACAP');
+set x.uid=:D; select v(not resolver_profe(:P,true,:'visto') and (select nombre='Entrenador Famoso' from por_revisar()),'no aprueba una solicitud cambiada después de verla');
+set x.uid=:P; select pedir_profe('Caro','Preparadora física, INACAP');
+set x.uid=:D; select v(resolver_profe(:P,true,(select pedido from por_revisar())),'aprueba la que vio'); select pedir_profe('Dueño','Soy el dueño');select v((select estado='verificado' from profes),'dueño verificado directo');
 set x.uid=:P; select pedir_profe('Otra Persona','Quiero cambiar mi nombre'); select v((select nombre='Caro' and estado='verificado' from profes),'verificada no cambia de nombre');
 set x.uid=:A; select v(unirme(lower(:'cod')||' ','Ana',null)='Caro','se une'); select falla($$insert into vinculos(alumno,profe,alumno_nombre,profe_nombre) values(auth.uid(),auth.uid(),'a','b')$$,'vinculo solo con codigo');
 set x.uid=:P; select v(ver_alumno(:A)->>'profile' is null and ver_alumno(:A)->'days' is not null and not ver_alumno(:A) ? 'notes','ve solo lo permitido'), v((select count(*)=1 from mis_alumnos()),'lista'), v((select count(*)=0 from datos),'no lee datos directo');
 insert into rutinas(alumno,dias) values(:A,'[]'); update vinculos set comparte_perfil=true; select v((select not comparte_perfil from vinculos),'no fuerza compartir'); select falla($$insert into rutinas(alumno,dias) values('00000000-0000-0000-0000-000000000003','[]')$$,'no manda a ajenos');
 set x.uid=:X; select v(ver_alumno(:A) is null and (select count(*)=0 from vinculos) and (select count(*)=0 from rutinas) and (select count(*)=0 from datos) and (select count(*)=0 from profes),'ajeno no ve nada');
-set x.uid=:D; select v(ver_alumno(:A) is null and (select count(*)=0 from datos),'el dueño tampoco ve entrenamientos'); select resolver_profe(:P,false);
+set x.uid=:D; select v(ver_alumno(:A) is null and (select count(*)=0 from datos),'el dueño tampoco ve entrenamientos'); reset role; select pedido as visto from profes where user_id=:P \gset
+set role authenticated; select resolver_profe(:P,false,:'visto');
 set x.uid=:P; select v(ver_alumno(:A) is null and (select count(*)=0 from mis_alumnos()),'al quitarle el permiso deja de ver'); select falla($$insert into rutinas(alumno,dias) values('00000000-0000-0000-0000-000000000002','[]') on conflict(profe,alumno) do update set nota='x'$$,'ni manda rutinas');
 set x.uid=:A; select eliminar_cuenta();
 set role authenticated; set x.uid=''; select eliminar_cuenta(); reset role; select v((select count(*)=4 from auth.users) and (select count(*)=0 from datos) and (select count(*)=0 from vinculos) and (select count(*)=0 from rutinas),'eliminar borra solo lo propio');

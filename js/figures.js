@@ -125,4 +125,4 @@ function animated(f){
     return kids?tag.replace(/\/>$/,`>${kids}</${tag.slice(1,tag.indexOf(' '))}>`):tag;
   }).join('');
 }
-export const figureSvg=(key,move=false)=>{const f=FIGURES[key]??FIGURES.generic;return `<svg class="fig" viewBox="0 0 160 120" role="img" aria-label="${f.label}"><path class="fl" d="M8 109H152"/>${move?animated(f):f.d(0)}</svg>`};
+export const figureSvg=(key,move=false)=>{const f=Object.hasOwn(FIGURES,key)?FIGURES[key]:FIGURES.generic;return `<svg class="fig" viewBox="0 0 160 120" role="img" aria-label="${f.label}"><path class="fl" d="M8 109H152"/>${move?animated(f):f.d(0)}</svg>`};

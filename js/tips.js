@@ -44,7 +44,7 @@ export const GENERAL=[
 ];
 // Alterna: un día algo de lo que toca entrenar y al siguiente uno general.
 export function tipFor(figures,date){
-  const n=Math.round(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/864e5),own=[...new Set(figures)].flatMap(f=>TIPS[f]??[]);
+  const n=Math.round(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/864e5),own=[...new Set(figures)].flatMap(f=>Object.hasOwn(TIPS,f)?TIPS[f]:[]);
   const list=own.length&&n%2?own:GENERAL;
   return list[(own.length?Math.floor(n/2):n)%list.length];
 }

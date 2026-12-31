@@ -4,6 +4,7 @@ const KEY='gym-cuenta';
 export const enabled=!!(CLOUD.url&&CLOUD.key);
 let me=null; try{me=JSON.parse(localStorage.getItem(KEY))}catch{}
 const keep=s=>{me=s;try{s?localStorage.setItem(KEY,JSON.stringify(s)):localStorage.removeItem(KEY)}catch{}};
+addEventListener('storage',e=>{if(e.key===KEY)try{me=JSON.parse(e.newValue)}catch{}}); // otra pestaña entró, salió o renovó
 export const user=()=>enabled&&me?.user?me.user:null;
 const SAY={invalid_credentials:'El correo o la contraseña no coinciden.',user_already_exists:'Ese correo ya tiene cuenta. Toca Entrar.',email_exists:'Ese correo ya tiene cuenta. Toca Entrar.',email_not_confirmed:'Falta confirmar tu correo: abre el mensaje que te llegó.',weak_password:'Usa una contraseña más larga o menos común.',email_address_invalid:'Revisa el correo.',validation_failed:'Revisa el correo.',over_email_send_rate_limit:'Se enviaron muchos correos. Espera un rato.',over_request_rate_limit:'Muchos intentos. Espera un minuto.',same_password:'Elige una contraseña distinta a la anterior.'};
 async function call(path,{method='POST',body,token,headers={}}={}){
@@ -24,8 +25,10 @@ export async function signOut(){const t=me?.access;keep(null);if(t)try{await cal
 let renewing=null;
 async function token(){
   if(me.until-Date.now()>60000) return me.access;
-  renewing??=call('/auth/v1/token?grant_type=refresh_token',{body:{refresh_token:me.refresh}}).then(enter).finally(()=>{renewing=null});
-  try{await renewing}catch(e){if(e.status>=400&&e.status<500&&e.status!==429)keep(null);throw e}
+  const old=me.refresh; // si al llegar la respuesta ya se cerró la sesión o entró otra persona, se descarta
+  renewing??=call('/auth/v1/token?grant_type=refresh_token',{body:{refresh_token:old}}).then(s=>{if(me?.refresh===old)enter(s)}).finally(()=>{renewing=null});
+  try{await renewing}catch(e){if(me?.refresh===old&&e.status>=400&&e.status<500&&e.status!==429)keep(null);throw e}
+  if(!me) throw new Error('Tu sesión se cerró. Entra de nuevo.');
   return me.access;
 }
 export const resend=email=>call('/auth/v1/resend?'+back(),{body:{type:'signup',email}});
@@ -51,7 +54,7 @@ export async function deleteAccount(){await rpc('eliminar_cuenta');keep(null)}
 export const askTeacher=(name,proof)=>rpc('pedir_profe',{p_nombre:name,p_acredita:proof});
 export const myRequest=async()=>(await rest(`profes?select=codigo,estado,nombre,acredita&user_id=eq.${me.user.id}`,{method:'GET'}))[0]??null;
 export const toReview=()=>rpc('por_revisar');
-export const review=(id,ok)=>rpc('resolver_profe',{p_id:id,p_ok:ok});
+export const review=(id,ok,seen)=>rpc('resolver_profe',{p_id:id,p_ok:ok,p_pedido:seen});
 export const students=()=>rpc('mis_alumnos');
 export const student=id=>rpc('ver_alumno',{p_alumno:id});
 export const join=(code,name,share)=>rpc('unirme',{p_codigo:code,p_nombre:name,p_perfil:share});

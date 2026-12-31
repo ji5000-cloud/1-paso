@@ -1,4 +1,4 @@
--- Profes y alumnos. Se puede correr más de una vez. Requiere tablas.sql.
+-- Profes y alumnos. Requiere tablas.sql. Si lo corres de nuevo, corre siempre después verificacion.sql: sin eso, cualquiera recibe alumnos sin estar verificado.
 create table if not exists public.profes (
   user_id uuid primary key references auth.users on delete cascade,
   codigo text not null unique check (codigo ~ '^[A-Z2-9]{6}$'),

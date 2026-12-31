@@ -32,16 +32,20 @@ begin
   raise exception 'sin codigo';
 end $$;
 
-create or replace function public.por_revisar() returns table (id uuid, nombre text, acredita text, correo text)
+drop function if exists public.por_revisar();
+create function public.por_revisar() returns table (id uuid, nombre text, acredita text, correo text, pedido timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select p.user_id, p.nombre, p.acredita, u.email::text from public.profes p join auth.users u on u.id = p.user_id
+  select p.user_id, p.nombre, p.acredita, u.email::text, p.pedido from public.profes p join auth.users u on u.id = p.user_id
   where p.estado = 'pendiente' and exists (select 1 from public.admins where user_id = (select auth.uid())) order by p.pedido limit 100;
 $$;
-create or replace function public.resolver_profe(p_id uuid, p_ok boolean) returns void
+-- p_pedido: la solicitud que vio el dueño. Si la persona la cambió después, no se resuelve y devuelve false.
+drop function if exists public.resolver_profe(uuid, boolean);
+create or replace function public.resolver_profe(p_id uuid, p_ok boolean, p_pedido timestamptz) returns boolean
 language plpgsql security definer set search_path = '' as $$
 begin
   if not exists (select 1 from public.admins where user_id = auth.uid()) then raise exception 'solo el dueño'; end if;
-  update public.profes set estado = case when p_ok then 'verificado' else 'rechazado' end where user_id = p_id;
+  update public.profes set estado = case when p_ok then 'verificado' else 'rechazado' end where user_id = p_id and pedido = p_pedido;
+  return found;
 end $$;
 
 -- Solo los profes verificados reciben alumnos, los ven y les mandan rutinas.
@@ -78,6 +82,6 @@ create policy "cambiar rutina" on public.rutinas for update to authenticated usi
 create or replace function public.eliminar_cuenta() returns void
 language sql security definer set search_path = '' as $$ delete from auth.users where id = auth.uid(); $$;
 
-revoke all on function public.pedir_profe(text, text), public.por_revisar(), public.resolver_profe(uuid, boolean), public.eliminar_cuenta() from public, anon;
-grant execute on function public.pedir_profe(text, text), public.por_revisar(), public.resolver_profe(uuid, boolean), public.eliminar_cuenta() to authenticated;
+revoke all on function public.pedir_profe(text, text), public.por_revisar(), public.resolver_profe(uuid, boolean, timestamptz), public.eliminar_cuenta() from public, anon;
+grant execute on function public.pedir_profe(text, text), public.por_revisar(), public.resolver_profe(uuid, boolean, timestamptz), public.eliminar_cuenta() to authenticated;
 notify pgrst, 'reload schema';

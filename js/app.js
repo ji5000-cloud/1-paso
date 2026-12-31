@@ -152,11 +152,14 @@ let syncing=null,syncT,synced='';
 function soon(){if(cloud.user()){clearTimeout(syncT);syncT=setTimeout(()=>sync().catch(()=>{}),3000)}}
 // Baja lo de la cuenta, lo junta con lo del teléfono y sube el resultado.
 function sync(){
-  if(!cloud.user()) return Promise.resolve();
+  // Solo junta si el teléfono sigue con los datos y la sesión de la misma persona.
+  const id=cloud.user()?.id,same=()=>cloud.user()?.id===id&&(!state.owner||state.owner===id);
+  if(!id||!same()) return Promise.resolve();
   return syncing??=(async()=>{
     clearTimeout(syncT);
     try{
-      const raw=await cloud.pull(),id=cloud.user().id,before=JSON.stringify(forCloud(state));
+      const raw=await cloud.pull();if(!same())return;
+      const before=JSON.stringify(forCloud(state));
       if(raw){const r=core.checkBackup({state:raw}).state;state=merge(state,{...r,editedAt:+raw.editedAt||0,backupAt:+raw.backupAt||0,gone:(Array.isArray(raw.gone)?raw.gone:[]).filter(x=>typeof x==='string')})}
       state.owner=id;store.save(state);push.mirror(state);
       const now=JSON.stringify(forCloud(state));
@@ -193,7 +196,7 @@ async function submitEntry(){
     if(m==='nueva'){await cloud.newPassword(recoveryToken,pass);recoveryToken=null;go({entry:'entrar'});return toast('Contraseña cambiada. Ahora entra con ella.',6000)}
     const name=val('#en-name').trim(),u=m==='crear'?await cloud.signUp(mail,pass,name,view.profe?'profe':'alumno',TERMS):await cloud.signIn(mail,pass);
     if(!u){go({entry:'entrar'});return ask('Confirma tu correo',`Te mandamos un mensaje a ${mail}. Toca el enlace y después vuelve aquí a entrar. Si no lo ves, revisa el correo no deseado.`,[]);return}
-    if(state.owner&&state.owner!==u.id){state=core.emptyState();store.clearPhotos()} // otra persona usaba este teléfono
+    if(state.owner&&state.owner!==u.id){state=core.emptyState();store.save(state);push.mirror(state);store.clearPhotos();forgetPeople()} // otra persona usaba este teléfono
     if(m==='crear'&&!state.profile.name){state.profile.name=name.slice(0,60);save()}
     go({entry:null,tab:'hoy',sub:null});
     refreshCoach();
@@ -281,28 +284,33 @@ function goalsView(){
 /* ---------- profes y alumnos ---------- */
 // mine: lo que ve un alumno (su profe y la rutina que le mandó). team: lo que ve un profe.
 let mine=null,team=null,pupil=null,queue=[];
+const forgetPeople=()=>{mine=team=pupil=null;queue=[]};
 const isTeacher=()=>cloud.user()?.role==='profe';
 // Lo que llega de otra persona se valida igual que una copia antes de mostrarlo.
 const clean=(o)=>core.checkBackup({state:{v:1,days:o.days??[],history:o.history??[],profile:o.profile??undefined}}).state;
 const quiet=()=>!view.train&&!view.entry&&!dlg.open&&!document.activeElement?.matches('input,select,textarea');
 async function loadMine(){
-  if(!cloud.user()) return;
+  const u=cloud.user()?.id;if(!u) return;
   const [t,r]=await Promise.all([cloud.teacher(),cloud.inbox()]);let days=null;
+  if(cloud.user()?.id!==u) return;
   if(t&&r) try{days=clean({days:r.dias}).days}catch{}
   const next=t?{id:t.profe,name:t.profe_nombre,share:t.comparte_perfil,days:days?.length?days:null,note:days?.length?String(r.nota??''):''}:{};
   if(JSON.stringify(next)!==JSON.stringify(mine)){mine=next;if(quiet()&&(view.tab==='coach'||view.tab==='hoy'))render()}
 }
 async function loadTeam(){
-  if(!cloud.user()) return;
-  cloud.toReview().then(q=>{if(JSON.stringify(q)!==JSON.stringify(queue)){queue=q;if(quiet()&&(view.tab==='coach'||view.tab==='hoy'))render()}}).catch(()=>{});
+  const u=cloud.user()?.id,same=()=>cloud.user()?.id===u;if(!u) return;
+  cloud.toReview().then(q=>{if(same()&&JSON.stringify(q)!==JSON.stringify(queue)){queue=q;if(quiet()&&(view.tab==='coach'||view.tab==='hoy'))render()}}).catch(()=>{});
   if(!isTeacher()) return;
-  try{const ask=await cloud.myRequest();team={ask,list:ask?.estado==='verificado'?await cloud.students():[]}}catch(x){team={...(team??{list:[]}),error:x.message}}
+  let next;try{const ask=await cloud.myRequest();next={ask,list:ask?.estado==='verificado'?await cloud.students():[]}}catch(x){next={...(team??{list:[]}),error:x.message}}
+  if(!same()) return;
+  team=next;
   if(view.tab==='coach'&&!view.pupil&&quiet()) render();
 }
 async function openPupil(id){
-  pupil=null;go({pupil:id});
-  try{const d=await cloud.student(id);if(!d)throw new Error('Este alumno ya no está contigo.');pupil={id,name:String(d.nombre),shared:!!d.profile,...clean(d)}}catch(x){pupil={id,error:x.message}}
-  if(view.pupil===id&&!dlg.open) render();
+  pupil=null;go({pupil:id});let next;
+  try{const d=await cloud.student(id);if(!d)throw new Error('Este alumno ya no está contigo.');next={id,name:String(d.nombre),shared:!!d.profile,...clean(d)}}catch(x){next={id,error:x.message}}
+  if(view.pupil!==id) return; // ya abrió a otro
+  pupil=next;if(!dlg.open) render();
 }
 const ago=t=>{if(!t)return 'Todavía no entrena';const n=Math.round((new Date().setHours(0,0,0,0)-new Date(+t).setHours(0,0,0,0))/864e5);return n<=0?'Entrenó hoy':n===1?'Entrenó ayer':`Entrenó hace ${n} días`};
 const who=()=>mine?.id?`Tu profe ${esc(mine.name)} puede ver tu rutina y tus entrenamientos${mine.share?', y también tu altura, peso, edad y basal':''}. Nadie más.`:'En la app, solo tú puedes verlos.';
@@ -505,7 +513,7 @@ function setValue(k,v){
 // Mientras se escribe, el descanso en curso no cambia: "1" camino a "120" lo terminaría.
 function commitRest(){if(state.session){core.applyRest(state.session);save();paintClock()}}
 // Quita del teléfono todo lo de la cuenta.
-function forget(){clearTimeout(syncT);state=core.emptyState();store.save(state);push.mirror(state);store.clearPhotos();synced='';mine=team=pupil=null;queue=[];go({entry:'entrar',tab:'hoy',sub:null,editDay:null,pupil:null})}
+function forget(){clearTimeout(syncT);state=core.emptyState();store.save(state);push.mirror(state);store.clearPhotos();synced='';forgetPeople();go({entry:'entrar',tab:'hoy',sub:null,editDay:null,pupil:null})}
 // Con cuenta, lo borrado se anota para que no vuelva desde otro teléfono.
 const bury=ids=>{state.gone=[...new Set([...(state.gone??[]),...ids])].slice(-2000)};
 function replaceAll(next){
@@ -574,7 +582,7 @@ const acts={
   },
   reviewTeacher(b){
     const q=queue.find(x=>x.id===b.dataset.id),ok=!!b.dataset.ok;if(!q)return;
-    ask(ok?`¿Aprobar a ${q.nombre}?`:`¿Rechazar a ${q.nombre}?`,ok?'Podrá recibir alumnos y ver sus entrenamientos. Aprueba solo si comprobaste quién es.':'Verá que no fue aprobado y podrá corregir su solicitud.',[{label:ok?'Aprobar':'Rechazar',cls:ok?'main':'danger',async run(){try{await cloud.review(q.id,ok);queue=queue.filter(x=>x!==q);render();toast(ok?'Profe aprobado.':'Solicitud rechazada.')}catch(x){toast(x.message)}}}]);
+    ask(ok?`¿Aprobar a ${q.nombre}?`:`¿Rechazar a ${q.nombre}?`,ok?'Podrá recibir alumnos y ver sus entrenamientos. Aprueba solo si comprobaste quién es.':'Verá que no fue aprobado y podrá corregir su solicitud.',[{label:ok?'Aprobar':'Rechazar',cls:ok?'main':'danger',async run(){try{if(!await cloud.review(q.id,ok,q.pedido)){await loadTeam();return toast('La solicitud cambió. Revísala de nuevo.',6000)}queue=queue.filter(x=>x!==q);render();toast(ok?'Profe aprobado.':'Solicitud rechazada.')}catch(x){toast(x.message)}}}]);
   },
   deleteAccount(){
     if(state.session) return toast('Primero termina tu entrenamiento.');

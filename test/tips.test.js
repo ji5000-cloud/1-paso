@@ -9,5 +9,6 @@ test('el consejo es fijo durante el día, cambia y sale de lo que toca entrenar'
   assert.ok(month.every(t=>pool.includes(t))); assert.ok(month.every((t,i)=>!i||t!==month[i-1]));
   assert.ok(month.some(t=>TIPS.squat.includes(t))&&month.some(t=>GENERAL.includes(t)));
   assert.ok(GENERAL.includes(tipFor([],d(5)))); assert.ok(tipFor(['generic'],d(5)));
+  for(const n of [5,6]) assert.ok(GENERAL.includes(tipFor(['constructor'],d(n)))); // dibujo raro en una rutina ajena
 });
 test('hay consejo para cada dibujo',()=>{for(const k of Object.keys(FIGURES)) if(k!=='generic') assert.ok(TIPS[k]?.length,k)});

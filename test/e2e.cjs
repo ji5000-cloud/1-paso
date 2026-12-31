@@ -200,10 +200,10 @@ async function regresiones(b,url,xl){
           if(end==='signup'){const x=db.users[b.email]={id:'u'+Object.keys(db.users).length,email:b.email,user_metadata:b.data};return j(ses(x))}
           if(end==='user'){Object.assign(me.user_metadata,b.data);return j(me)}
           if(end==='datos'){if(m==='GET')return j(db.datos[id]?[{estado:db.datos[id]}]:[]);db.datos[id]=b.estado;return j(undefined,201)}
-          if(end==='pedir_profe'){db.prof={user_id:id,nombre:b.p_nombre,acredita:b.p_acredita,codigo:'ABC234',estado:'pendiente'};return j(undefined,204)}
+          if(end==='pedir_profe'){db.prof={user_id:id,nombre:b.p_nombre,acredita:b.p_acredita,codigo:'ABC234',estado:'pendiente',pedido:String(Math.random())};return j(undefined,204)}
           if(end==='profes')return j(db.prof?.user_id===id?[db.prof]:[]);
-          if(end==='por_revisar')return j(me?.email==='d@x.cl'&&db.prof?.estado==='pendiente'?[{id:db.prof.user_id,nombre:db.prof.nombre,acredita:db.prof.acredita,correo:'c@x.cl'}]:[]);
-          if(end==='resolver_profe'){db.prof.estado=b.p_ok?'verificado':'rechazado';return j(undefined,204)}
+          if(end==='por_revisar')return j(me?.email==='d@x.cl'&&db.prof?.estado==='pendiente'?[{id:db.prof.user_id,nombre:db.prof.nombre,acredita:db.prof.acredita,correo:'c@x.cl',pedido:db.prof.pedido}]:[]);
+          if(end==='resolver_profe'){if(b.p_pedido!==db.prof.pedido)return j(false);db.prof.estado=b.p_ok?'verificado':'rechazado';return j(true)}
           if(end==='eliminar_cuenta'){delete db.users[me.email];delete db.datos[id];return j(undefined,204)}
           if(end==='unirme'){if(b.p_codigo!=='ABC234'||db.prof?.estado!=='verificado')return j(null);db.link={alumno:id,profe:db.prof.user_id,profe_nombre:db.prof.nombre,alumno_nombre:b.p_nombre,comparte_perfil:b.p_perfil};return j(db.prof.nombre)}
           if(end==='mis_alumnos')return j(db.link?.profe===id?[{alumno:db.link.alumno,nombre:db.link.alumno_nombre,ultimo:db.datos[db.link.alumno]?.history.at(-1)?.end??null}]:[]);
@@ -215,7 +215,7 @@ async function regresiones(b,url,xl){
         if(profe){await p.click('[aria-label="Más opciones"]');await p.click('text=Soy profe')}await p.click('text=Crear cuenta');await p.fill('#en-name',name);await p.fill('#en-mail',mail);await p.fill('#en-pass','claveLarga1');await p.check('#en-terms');await p.click('[type=submit]');await p.click('text=Saltar');return p};
       const shot=(p,n)=>process.env.SHOTS&&p.screenshot({path:path.join(process.env.SHOTS,`p-${n}.png`)}),fits=async p=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       const profe=await nuevo1('Caro <i>','c@x.cl',true);await profe.click('nav [data-v=coach]');await profe.click('text=Pedir verificación');await profe.fill('#at-proof','corto');await profe.click('[data-dlg=save]');assert.ok(await profe.isVisible('#at-err'));await profe.fill('#at-proof','Preparadora física <script>, INACAP 2020');await profe.click('[data-dlg=save]');await profe.waitForSelector('text=está en revisión');assert.doesNotMatch(await profe.textContent('main'),/ABC234/);await shot(profe,'revision');
-      const dueno=await nuevo1('Dueño','d@x.cl');await dueno.click('text=Probar con una rutina de ejemplo');await dueno.waitForSelector('text=1 profe espera tu aprobación');await dueno.click('text=Revisar');assert.match(await dueno.textContent('main'),/Caro <i>[^]*c@x\.cl[^]*<script>/);await shot(dueno,'aprobar');await dueno.click('text="Aprobar"');await dueno.click('#dlg [data-dlg=b0]');await dueno.waitForSelector('text=Profe aprobado');
+      const dueno=await nuevo1('Dueño','d@x.cl');await dueno.click('text=Probar con una rutina de ejemplo');await dueno.waitForSelector('text=1 profe espera tu aprobación');await dueno.click('text=Revisar');assert.match(await dueno.textContent('main'),/Caro <i>[^]*c@x\.cl[^]*<script>/);await shot(dueno,'aprobar');db.prof.pedido='cambiada';await dueno.click('text="Aprobar"');await dueno.click('#dlg [data-dlg=b0]');await dueno.waitForSelector('text=La solicitud cambió');assert.equal(db.prof.estado,'pendiente');await dueno.waitForTimeout(200);await dueno.click('text="Aprobar"');await dueno.click('#dlg [data-dlg=b0]');await dueno.waitForSelector('text=Profe aprobado');
       await dueno.click('[aria-label=Configuración]');await dueno.click('[data-v=cuenta]');await dueno.click('text=Eliminar mi cuenta');await dueno.click('#dlg [data-dlg=b0]');await dueno.click('text=para siempre');await dueno.waitForSelector('text=Tu cuenta fue eliminada');assert.equal(db.users['d@x.cl'],undefined);assert.equal((await saved(dueno)).days.length,0);assert.equal(await dueno.textContent('h1'),'Entrar');await dueno.context().close();
       await profe.click('nav [data-v=hoy]');await profe.click('nav [data-v=coach]');await profe.waitForSelector('text=ABC234');await shot(profe,'vacio');
       const al=await nuevo1('Ana <b>','a@x.cl');await al.click('text=Probar con una rutina de ejemplo');await al.click('text=Iniciar');await al.click('#clock');await al.click('text=Terminar');await al.click('#dlg >> text=Guardar entrenamiento');await al.click('text=¡Vamos!');
@@ -230,6 +230,34 @@ async function regresiones(b,url,xl){
       await al.click('[aria-label=Configuración]');await al.click('[data-v=cuenta]');assert.match(await al.textContent('main'),/Tu profe Caro <i> puede ver/);await al.click('nav [data-v=coach]');await al.click('text=Dejar a este profe');await al.click('#dlg [data-dlg=b0]');await al.waitForSelector('text=Unirme con un código');assert.equal(db.link,null);
       await profe.click('text=← Mis alumnos');await profe.waitForSelector('text=Comparte tu código');await profe.setViewportSize({width:320,height:568});await fits(profe);
       await al.click('[aria-label=Configuración]');await al.click('[data-v=cuenta]');await al.click('text=Soy profe');await al.waitForSelector('text=Ahora eres profe');await al.context().close();await profe.context().close();
+    }],
+    'dos cuentas en el mismo teléfono: nada de una termina en la otra':[[],async()=>{
+      const API='https://demo.supabase.test',cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},st=n=>({v:1,days:[day(n,ex('Remo'))],history:[],editedAt:5}),db={A:st('DeA'),B:st('DeB')},cuenta=(id,until,role='alumno')=>({access:id,refresh:'r'+id,until,user:{id,email:id+'@x.cl',name:id,role,terms:'2026-12-31'}});
+      let off=false,espera={};
+      const abrir=async(me,state)=>{db.A=st('DeA');db.B=st('DeB');espera={};const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,serviceWorkers:'block'});await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',headers:cab,body:`export const CLOUD={url:'${API}',key:'k'}`}));
+        await c.route(API+'/**',async r=>{const q=r.request(),u=new URL(q.url()),end=u.pathname.split('/').pop(),id=(q.headers().authorization??'').slice(7),j=(x,s=200)=>r.fulfill({status:s,contentType:'application/json',headers:cors,body:x===undefined?'':JSON.stringify(x)}).catch(()=>{});if(q.method()==='OPTIONS')return j({});const d=q.postDataJSON?.();
+          if(end==='token'){const n=u.search.includes('refresh')?d.refresh_token[1]:d.email[0].toUpperCase();await espera.token;return j({access_token:n,refresh_token:'r'+n,expires_in:3600,user:{id:n,email:n+'@x.cl',user_metadata:{name:n,role:'alumno',terms:'2026-12-31'}}})}
+          if(end==='datos'){if(off)return r.abort();if(q.method()==='GET')return j([{estado:db[id]}]);db[d.user_id]=d.estado;return j(undefined,201)}
+          if(end==='profes')return j([{codigo:'ABC234',estado:'verificado',nombre:'P',acredita:'x'}]);if(end==='mis_alumnos')return j([{alumno:'uno',nombre:'Uno',ultimo:null},{alumno:'dos',nombre:'Dos',ultimo:null}]);
+          if(end==='ver_alumno'){const n=d.p_alumno;await espera[n];return j({nombre:n,days:[],history:[],profile:null})}
+          return j(end==='logout'?undefined:[],end==='logout'?204:200)});
+        const p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>mal.push('dos cuentas: '+e.message));await p.goto(url);await p.evaluate(([k,s,m])=>{localStorage.setItem(k,JSON.stringify(s));if(m)localStorage.setItem('gym-cuenta',JSON.stringify(m));else localStorage.removeItem('gym-cuenta')},[KEY,state,me]);await p.reload();return p};
+      const entrar=async(p,mail)=>{await p.fill('#en-mail',mail);await p.fill('#en-pass','claveLarga1');await p.click('[type=submit]')},nombres=x=>x.days.map(d=>d.name).join(),lejos=()=>Date.now()+36e5;
+      const cerrar=async p=>{await p.click('[aria-label=Configuración]');await p.click('[data-v=cuenta]');await p.click('text=Cerrar sesión');await p.click('#dlg [data-dlg=b0]')};
+      // otra pestaña seguía con la cuenta anterior
+      const p1=await abrir(cuenta('A',lejos()),{...st('DeA'),owner:'A'}),p2=await p1.context().newPage();await p2.goto(url);await p2.waitForSelector('h1 >> text=DeA');
+      await cerrar(p1);await entrar(p1,'b@x.cl');await p1.waitForSelector('text=Tus datos están en tu cuenta');await p2.evaluate(()=>dispatchEvent(new Event('online')));await p2.waitForTimeout(400);
+      assert.equal(nombres(db.A),'DeA','pestaña vieja');assert.equal(nombres(db.B),'DeB','pestaña vieja');assert.equal(nombres(await saved(p1)),'DeB');await p1.context().close();
+      // quedó lo de A en el teléfono, entra B sin buena señal y la app se vuelve a abrir
+      off=true;const p3=await abrir(null,{...st('DeA'),owner:'A'});await entrar(p3,'b@x.cl');await p3.waitForSelector('text=Sin conexión');off=false;await p3.reload();await p3.waitForTimeout(400);
+      assert.equal(nombres(db.B),'DeB','entrar sin señal');assert.equal(nombres(await saved(p3)),'DeB');await p3.context().close();
+      // cerrar sesión mientras se renueva no la vuelve a abrir
+      let ya;const p4=await abrir(cuenta('A',lejos()),{...st('DeA'),owner:'A'});await p4.waitForSelector('h1 >> text=DeA');espera.token=new Promise(r=>ya=r);
+      await p4.evaluate(async()=>{const c=await import('./js/cloud.js'),now=Date.now;Date.now=()=>now()+36e5;c.pull().catch(()=>{});await c.signOut()});ya();await p4.waitForTimeout(300);
+      assert.equal(await p4.evaluate(()=>localStorage.getItem('gym-cuenta')),null,'la sesión volvió a abrirse');await p4.context().close();
+      // la respuesta atrasada de un alumno no reemplaza al que está en pantalla
+      const p5=await abrir(cuenta('A',lejos(),'profe'),{...st('DeA'),owner:'A'});espera.uno=new Promise(r=>ya=r);await p5.click('nav [data-v=coach]');await p5.click('[data-id=uno]');await p5.click('text=← Mis alumnos');await p5.click('[data-id=dos]');await p5.waitForSelector('h1 >> text=dos');ya();await p5.waitForTimeout(300);
+      await p5.click('text=Mandar una rutina');assert.match(await p5.textContent('#dlg h2'),/a dos$/);await p5.context().close();
     }],
     'tutorial, términos y enlaces de los correos':[[],async p=>{
       await p.click('text=Ver cómo se usa');await p.setViewportSize({width:320,height:568});for(let i=0;i<8;i++){assert.ok(await p.evaluate(()=>{const d=document.querySelector('#dlg');return d.scrollWidth<=d.clientWidth+1}));if(i===3&&process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'n-tour.png')});await p.click('[data-dlg=next]')}assert.ok(!await p.isVisible('#dlg'));

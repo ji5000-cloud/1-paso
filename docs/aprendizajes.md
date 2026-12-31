@@ -27,6 +27,12 @@
 - Las notificaciones solo funcionan con la app instalada en la pantalla de inicio. Safari exige mostrar algo en cada aviso. Con el teléfono bloqueado la app se congela: la alarma del descanso no puede salir sola.
 - El ícono de una app instalada no cambia solo: hay que borrarla y agregarla de nuevo, y al borrarla se pierden sus datos y el código de avisos. Siempre copia primero; no cambiar el ícono sin que lo pida.
 
+## Seguridad
+- Aprobar a un profe exige la versión de la solicitud que se vio (`pedido`): antes la podía cambiar justo antes de que se aprobara.
+- `sync` solo junta datos si la sesión y el dueño de los datos del teléfono son la misma persona, y las respuestas atrasadas de otra sesión se descartan.
+- `profes.sql` nunca se corre solo: después va siempre `verificacion.sql`.
+- Al buscar un dibujo por su clave usa `Object.hasOwn`: una rutina ajena puede traer `constructor`.
+
 ## Pendientes conocidos
 - "+ serie" tocado por error no se puede quitar.
 - Excel en bloques (título del día y encabezados repetidos, sin columna Día) no se separa por días.
@@ -34,3 +40,4 @@
 
 ## Revisiones
 - 2026-12-31: revisión completa inicial, 19 errores corregidos (entrenar, datos, Excel, dibujos).
+- 2026-12-31: auditoría de seguridad de cuentas, profes y servidor (pruebas en `supabase/prueba.sh` y en el caso "dos cuentas" de `test/e2e.cjs`).
