@@ -7,6 +7,7 @@ App web de registro de gym para el iPhone de una sola persona. Habla con ella en
 - Nunca pierdas datos guardados: conserva las claves de almacenamiento y convierte los formatos viejos (`upgrade` en `js/store.js`).
 - Todo texto del usuario o del Excel se escapa antes de entrar al HTML.
 - Sin dependencias nuevas ni compilación. En cada cambio que llegue al teléfono, sube la versión en `js/version.js` y `sw.js` (iguales) y actualiza las novedades.
+- Lo que llega a `main` se publica solo en https://1-paso.vercel.app, la app que la persona usa. Si agregas archivos que no son de la app, súmalos a `.vercelignore`.
 - Antes de subir: `npm test` y `npm run e2e` pasan, y cada error corregido tiene una prueba que falló antes.
 
 ## Revisión automática semanal

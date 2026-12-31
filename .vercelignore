@@ -1,0 +1,8 @@
+# Lo que no es parte de la app no se publica
+/docs
+/test
+/tools
+/.github
+/CLAUDE.md
+/README.md
+/package.json
