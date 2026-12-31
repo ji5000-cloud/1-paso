@@ -50,7 +50,13 @@ function render(){
   wake();
 }
 const dayBy=id=>state.days.find(d=>d.id===id);
-const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+// Qué teléfono es. El iPad se presenta como Mac, pero tiene pantalla táctil.
+const UA=navigator.userAgent,ipad=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),ios=ipad||/iPhone|iPod/.test(UA),android=/Android/.test(UA),device=ipad?'iPad':ios?'iPhone':android?'Android':'computador';
+const installed=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+let gone=false,installer=null;
+const hidden=()=>{try{return localStorage.getItem('gym-instalar')==='no'}catch{return false}};
+const installTip=()=>canInstall()&&!hidden()?`<div class="tip install"><b>Instala 1•paso en tu ${device}</b><button class="bare" data-act="hideInstall" aria-label="Ocultar aviso">✕</button><p>Se abre como cualquier app y funciona sin internet.</p><button class="wide" data-act="install">Instalar 1•paso</button></div>`:'';
+const canInstall=()=>!gone&&window.top===window&&!installed()&&(ios||android||!!installer);
 const go=(o)=>{if(!failed)$('#toast').hidden=true;view={...view,...o};render();scrollTo(0,0)};
 
 const emptyRoutine=()=>`<div class="hero">${figureSvg('squat')}</div>
@@ -78,7 +84,7 @@ function todayView(){
 function homeCards(now,day){
   const won=medals(state,now).filter(m=>m.level).sort((a,b)=>b.level-a.level).slice(0,3),run=streak(state.history,now).now,auto=reminders(state,now);
   const week=weekDays(state.history,now).map((d,i)=>`<li class="${d.done?'on':''}${d.today?' now':''}" aria-label="${DAYS[(i+1)%7]}${d.done?', entrenado':''}">${d.done?'✓':'LMXJVSD'[i]}</li>`).join('');
-  return `${queue.length?`<div class="tip"><b>${plural(queue.length,'profe espera','profes esperan')} tu aprobación</b><button class="wide" data-act="goto" data-v="coach" style="margin-top:10px">Revisar</button></div>`:''}${mine?.days?`<div class="tip"><b>${esc(mine.name)} te mandó una rutina</b>${mine.note?`<p>${esc(mine.note)}</p>`:''}<button class="wide" data-act="openInbox" style="margin-top:10px">Ver la rutina</button></div>`:''}<div class="tip"><b>Consejo del día</b><p>${tipFor(day.exercises.map(e=>e.figure??matchFigure(e.name)),now)}</p></div>
+  return `${installTip()}${queue.length?`<div class="tip"><b>${plural(queue.length,'profe espera','profes esperan')} tu aprobación</b><button class="wide" data-act="goto" data-v="coach" style="margin-top:10px">Revisar</button></div>`:''}${mine?.days?`<div class="tip"><b>${esc(mine.name)} te mandó una rutina</b>${mine.note?`<p>${esc(mine.note)}</p>`:''}<button class="wide" data-act="openInbox" style="margin-top:10px">Ver la rutina</button></div>`:''}<div class="tip"><b>Consejo del día</b><p>${tipFor(day.exercises.map(e=>e.figure??matchFigure(e.name)),now)}</p></div>
   <h2>Recordatorios</h2><div class="panel notes">${auto.map(r=>`<div class="row"><p class="grow">${r.text}</p>${r.go?`<button data-act="goto" data-v="${r.go}">Ver</button>`:''}</div>`).join('')}${state.notes.map(n=>`<div class="row"><p class="grow">${esc(n.text)}</p><button data-act="doneNote" data-id="${esc(n.id)}" aria-label="Quitar: ${esc(n.text)}">✓</button></div>`).join('')}<button class="bare" data-act="addNote">+ Agregar recordatorio</button></div>
   <h2>Logros</h2><button class="panel wins" data-act="goto" data-v="desafios"><ul class="week">${week}</ul><span class="row">${won.length?won.map(m=>`<span class="mini">${disc(m)}<small>${m.label}</small></span>`).join(''):'<span class="dim">Tu primera medalla está a un entrenamiento.</span>'}</span>${run>1?`<span class="dim">Racha: ${run} semanas seguidas</span>`:''}</button>`;
 }
@@ -146,7 +152,7 @@ const options=(k,keys=Object.keys(LABELS[k]))=>`<div class="picks" role="group">
 function configView(){
   const x=SECTIONS[view.sub];
   if(x?.[2]) return `<button class="bare" data-act="sub" data-v="" style="margin-left:-10px">← Configuración</button><header class="top"><h1>${x[0]}</h1></header>${x[2]()}`;
-  return `<header class="top"><h1>Configuración</h1></header>${installer?'<button class="main" data-act="install" style="margin-bottom:14px">Instalar en este teléfono</button>':''}<div class="panel menu">${Object.entries(SECTIONS).map(([k,[t,d]])=>`<button data-act="sub" data-v="${k}"><span><b>${t}</b><small>${k==='cuenta'&&state.profile.name?esc(state.profile.name):d}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>`;
+  return `<header class="top"><h1>Configuración</h1></header>${canInstall()?'<button class="main" data-act="install" style="margin-bottom:14px">Instalar 1•paso</button>':''}<div class="panel menu">${Object.entries(SECTIONS).map(([k,[t,d]])=>`<button data-act="sub" data-v="${k}"><span><b>${t}</b><small>${k==='cuenta'&&state.profile.name?esc(state.profile.name):d}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>`;
 }
 /* ---------- cuentas ---------- */
 let syncing=null,syncT,synced='';
@@ -568,7 +574,11 @@ const acts={
   },
   goto(b){const v=b.dataset.v;if(v==='coach')refreshCoach();go(v==='cuenta'?{tab:'config',sub:v}:{tab:v,sub:null})},
   tour(){tour()},
-  async install(){const p=installer;installer=null;try{await p.prompt();await p.userChoice}catch{}render()},
+  async install(){
+    if(!installer) return openDlg(`<h2>Instalar en tu ${device}</h2><ol class="news how">${(ios?['Abre esta página en <b>Safari</b>, si estás en otro navegador.',`Toca <b>Compartir</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 6.5L12 2.7l4 3.8M7 10H5v11h14V10h-2"/></svg>`,'Elige <b>Agregar a pantalla de inicio</b> y luego <b>Agregar</b>.','Ábrela siempre desde el ícono nuevo.']:['Toca el menú <b>⋮</b> del navegador, arriba o abajo a la derecha.','Elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.','Confirma y ábrela desde el ícono nuevo.']).map(t=>`<li>${t}</li>`).join('')}</ol><p class="dim">Así ocupa toda la pantalla y funciona sin internet.</p><button class="main" data-dlg="close">Entendido</button>`);
+    const p=installer;installer=null;try{await p.prompt();gone=(await p.userChoice)?.outcome==='accepted'}catch{}render();
+  },
+  hideInstall(){try{localStorage.setItem('gym-instalar','no')}catch{}render()},
   legal(b){
     if(!view.entry) return legal(b.dataset.v);
     legal(b.dataset.v); // el formulario sigue detrás con lo escrito
@@ -685,15 +695,14 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 store.onOtherTab(()=>{state=store.load();if(dlg.open)dlg.addEventListener('close',render,{once:true});else render()});
 
 // Android ofrece instalar la app con un botón propio.
-let installer=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;if(view.tab==='config'&&!view.sub&&!dlg.open)render()});
-addEventListener('appinstalled',()=>{installer=null});
+addEventListener('appinstalled',()=>{installer=null;gone=true;if(!dlg.open)render()});
 // Botón atrás de Android: cierra lo que está encima; en el inicio, sale de la app. Cada nivel abierto es una entrada del historial.
 if(!ios){
   let pushed=history.state?.n??0;
   const depth=()=>(dlg.open?1:0)+(view.entry?(view.entry==='entrar'?0:1):view.train?1:(view.tab==='hoy'?0:1)+(view.sub||view.editDay||view.pupil?1:0));
   const up=()=>dlg.open?closeDlg():view.entry?go({entry:'entrar'}):view.train?acts.minimize():view.sub||view.editDay||view.pupil?go({sub:null,editDay:null,pupil:null}):go({tab:'hoy'});
-  document.addEventListener('click',()=>setTimeout(()=>{while(pushed<depth())history.pushState({n:++pushed},'')},0));
+  document.addEventListener('click',()=>{while(pushed<depth())history.pushState({n:++pushed},'')}); // después del manejador de acciones, en el mismo toque
   addEventListener('popstate',e=>{pushed=e.state?.n??0;if(depth()>pushed)up();else history.back()});
 }
 const cover=$('#cover');

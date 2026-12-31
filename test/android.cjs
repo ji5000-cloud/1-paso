@@ -13,12 +13,17 @@ const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new 
     await p.click('text=Iniciar');await p.click('#clock');await back();assert.ok(await p.isVisible('text=Continuar'));await p.click('text=Continuar');assert.equal(await p.locator('[data-act=editSet]').count(),1);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,`android-${d[0]}.png`)});await back();
     // botón para instalar, solo cuando el teléfono lo ofrece
-    await p.click('[aria-label=Configuración]');assert.ok(!await p.isVisible('text=Instalar en este teléfono'));
+    await p.click('[aria-label=Configuración]');await p.click('text=Instalar 1•paso');assert.match(await p.textContent('#dlg'),/Android[^]*⋮/);assert.doesNotMatch(await p.textContent('#dlg'),/Safari/);await p.click('#dlg [data-dlg=close]');
     await p.evaluate(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window.pidio=1};e.userChoice=Promise.resolve({outcome:'accepted'});dispatchEvent(e)});
-    await p.click('text=Instalar en este teléfono');assert.equal(await p.evaluate(()=>window.pidio),1);await p.waitForTimeout(100);assert.ok(!await p.isVisible('text=Instalar en este teléfono'));
+    await p.click('text=Instalar 1•paso');assert.equal(await p.evaluate(()=>window.pidio),1);await p.waitForTimeout(100);assert.ok(!await p.isVisible('text=Instalar 1•paso'));
     await p.click('text=Cómo se usa');for(let i=0;i<7;i++)await p.click('[data-dlg=next]');assert.doesNotMatch(await p.textContent('#dlg'),/iPhone|Compartir/);await c.close();
   }
   // en iPhone los textos siguen siendo los suyos
   const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined}),p=await c.newPage();await p.goto(url);await p.waitForSelector('#cover',{state:'detached'});await p.click('[aria-label=Configuración]');await p.click('[data-v=sonido]');assert.match(await p.textContent('main'),/iPhone/);
+  await p.click('nav [data-v=hoy]');await p.click('text=Probar con una rutina de ejemplo');await p.click('text=Instalar 1•paso');assert.match(await p.textContent('#dlg'),/iPhone[^]*Safari[^]*Agregar a pantalla de inicio/);if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'inst-ios.png')});await p.click('#dlg [data-dlg=close]');
+  await p.click('[aria-label="Ocultar aviso"]');await p.reload();assert.ok(!await p.isVisible('text=Instalar 1•paso'));
+  // ya instalada, o en un computador, no se ofrece
+  for(const [o,init] of [[devices['iPhone 13'],()=>Object.defineProperty(navigator,'standalone',{value:true})],[devices['Desktop Chrome'],()=>{}]]){const k=await b.newContext({...o,defaultBrowserType:undefined});await k.addInitScript(init);const q=await k.newPage();await q.goto(url);await q.waitForSelector('#cover',{state:'detached'});await q.click('[aria-label=Configuración]');assert.ok(!await q.isVisible('text=Instalar 1•paso'));await k.close()}
+  const ip=await b.newContext({...devices['iPad (gen 7)'],userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',defaultBrowserType:undefined});await ip.addInitScript(()=>Object.defineProperty(navigator,'maxTouchPoints',{value:5}));const pp=await ip.newPage();await pp.goto(url);await pp.waitForSelector('#cover',{state:'detached'});await pp.click('[aria-label=Configuración]');await pp.click('text=Instalar 1•paso');assert.match(await pp.textContent('#dlg'),/iPad/);
   assert.deepEqual(errs,[]);console.log('android OK');await b.close();srv.close();
 })().catch(e=>{console.error(e.message.slice(0,500));process.exit(1)});
