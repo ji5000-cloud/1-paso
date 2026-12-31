@@ -10,6 +10,10 @@ App web de registro de gym para el iPhone de una sola persona. Habla con ella en
 - Lo que llega a `main` se publica solo en https://1-paso.vercel.app, la app que la persona usa. Si agregas archivos que no son de la app, súmalos a `.vercelignore`.
 - Antes de subir: `npm test` y `npm run e2e` pasan, y cada error corregido tiene una prueba que falló antes.
 
+## Autorización
+- La persona autorizó avanzar sin preguntar en los pasos normales del trabajo que ya pidió (código, pruebas, publicar, agregar tablas).
+- Pregunta siempre antes de: gastar o cobrar dinero, contratar o cambiar planes, borrar o arriesgar datos de alguien, cambiar quién puede ver datos personales, trámites legales, mandar mensajes a otras personas o hacer público el repositorio.
+
 ## Revisión automática semanal
 1. Actualiza la rama `main` y corre todas las pruebas.
 2. Lee los aprendizajes y los comentarios nuevos de la persona. Elige una zona distinta a la de la revisión anterior y úsala de verdad en un navegador tamaño iPhone.
