@@ -20,6 +20,7 @@
 - Un botón no quita el foco de un campo de texto: no dependas de `blur`.
 - La alarma necesita un toque previo en la pantalla; tras recargar no suena hasta el siguiente toque.
 - Las notificaciones solo funcionan con la app instalada en la pantalla de inicio. Safari exige mostrar algo en cada aviso. Con el teléfono bloqueado la app se congela: la alarma del descanso no puede salir sola.
+- El ícono de una app instalada no cambia solo: hay que borrarla y agregarla de nuevo, y al borrarla se pierden sus datos y el código de avisos. Siempre copia primero; no cambiar el ícono sin que lo pida.
 
 ## Pendientes conocidos
 - "+ serie" tocado por error no se puede quitar.

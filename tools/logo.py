@@ -77,3 +77,18 @@ art=''.join(a).replace('url(#g)','url(#pg)').replace('url(#n)','url(#pn)').repla
 page=ROOT/'index.html';h=page.read_text()
 h=re.sub(r'<div id="cover">.*?</div>',lambda m:'<div id="cover">'+art+'</div>',h,flags=re.S)
 page.write_text(h);print(len(art))
+# Ícono de la app: el 1 con su corona y el disco. Después, node tools/icon.cjs lo pasa a PNG.
+one=glyph('1',88,196,232,-5,1.16);X,Y,Q=176,140,38
+cdisc='M%d %da%d %d 0 1 0 %d 0a%d %d 0 1 0-%d 0Z'%(X-Q,Y,Q,Q,2*Q,Q,Q,2*Q)
+both=one+cdisc;R=random.Random(4)
+ic=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="48" x2="0" y2="206"><stop offset="0" stop-color="#ffd83d"/><stop offset=".45" stop-color="#ff8a2b"/><stop offset=".85" stop-color="#e5242f"/><stop offset="1" stop-color="#b3122b"/></linearGradient><radialGradient id="b" cx=".5" cy=".5" r=".72"><stop offset="0" stop-color="#3f86f5"/><stop offset=".55" stop-color="#2358b8"/><stop offset="1" stop-color="#151a33"/></radialGradient><clipPath id="c"><path d="%s"/></clipPath></defs><rect width="256" height="256" fill="url(#b)"/>'%one]
+for _ in range(46):
+    a=R.uniform(0,2*math.pi);k=R.uniform(.82,1.2);ic.append('<circle cx="%s" cy="%s" r="%s" fill="%s"/>'%(f(128+118*k*math.cos(a)),f(128+118*k*math.sin(a)),f(R.choice([1.5,2,3,4.5])),R.choice(['#8fb8f7','#ffd83d','#ff6a5c','#fff6ea'])))
+ic.append('<g transform="translate(11 19) scale(.88)">')
+ic.append('<g fill="#fff6ea" stroke="#fff6ea" stroke-width="26" stroke-linejoin="round"><path id="w" d="%s"/><use href="#w" x="9" y="10"/></g>'%both)
+ic.append('<g fill="#120c0e" stroke="#120c0e" stroke-width="13" stroke-linejoin="round">%s</g>'%''.join('<use href="#w" x="%s" y="%s"/>'%(f(i*1.5),f(i*1.6)) for i in range(8)))
+ic.append(tag(one,fill='url(#g)',stroke='#120c0e',stroke_width=10,**j)+tag(one,fill='url(#g)'))
+ic.append('<g clip-path="url(#c)">'+tag(one,fill='none',stroke='#fff',stroke_opacity='.92',stroke_width=7,transform='translate(4.5 5.5)',stroke_dasharray='58 17 12 280',stroke_linecap='round')+'</g>')
+ic.append('<circle cx="{x}" cy="{y}" r="38" fill="#d92b33" stroke="#120c0e" stroke-width="6"/><circle cx="{x}" cy="{y}" r="26" fill="none" stroke="#8f1720" stroke-width="5"/><circle cx="{x}" cy="{y}" r="11" fill="#fff6ea" stroke="#120c0e" stroke-width="4.5"/><path d="M{a} {b}a31 31 0 0 1 21-20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'.format(x=X,y=Y,a=X-31,b=Y-7))
+ic.append('<g transform="translate(98 22) rotate(-7) scale(1.45)"><path d="M-17 20l-4-20 12 9 9-14 8 14 13-8-5 20z" fill="#ffd83d" stroke="#120c0e" stroke-width="4.5" stroke-linejoin="round"/></g></g></svg>')
+(ROOT/'tools/icon.svg').write_text(''.join(ic))
