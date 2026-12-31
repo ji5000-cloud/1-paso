@@ -64,3 +64,7 @@ export const unlink=(id=me.user.id)=>rest(`vinculos?alumno=eq.${id}`,{method:'DE
 export const sendRoutine=(alumno,dias,nota)=>rest('rutinas?on_conflict=profe,alumno',{body:{profe:me.user.id,alumno,dias,nota,creado:new Date().toISOString()},headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
 export const inbox=async()=>(await rest(`rutinas?select=dias,nota&alumno=eq.${me.user.id}`,{method:'GET'}))[0]??null;
 export const clearInbox=()=>rest(`rutinas?alumno=eq.${me.user.id}`,{method:'DELETE'});
+
+/* Aviso diario: supabase/avisos.sql */
+export const saveNotice=({endpoint,key,tz},hour)=>rpc('guardar_aviso',{p_endpoint:endpoint,p_llave:key,p_tz:tz,p_hora:hour});
+export const dropNotice=endpoint=>rpc('quitar_aviso',{p_endpoint:endpoint});

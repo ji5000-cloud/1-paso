@@ -4,8 +4,8 @@ const assert=require('assert'),fs=require('fs'),path=require('path'),http=requir
 const root=path.join(__dirname,'..'),out=process.env.SHOTS||fs.mkdtempSync(path.join(os.tmpdir(),'gym-'));
 const mime={html:'text/html',svg:'image/svg+xml',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json',woff2:'font/woff2'};
 const cab=Object.fromEntries(JSON.parse(fs.readFileSync(path.join(root,'vercel.json'))).headers[0].headers.map(h=>[h.key,h.value.replace(/https:\/\/\w+\.supabase\.co/,'https://demo.supabase.test')]));
-let nuevo=''; // simula que se publicó otra versión
-const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{...cab,'content-type':mime[f.split('.').pop()]||'text/plain'});r.end(f.endsWith('config.js')?"export const CLOUD={url:'',key:''};":f.endsWith('sw.js')?d+nuevo:d)})});
+let cfg="export const CLOUD={url:'',key:''};",nuevo=''; // simula que se publicó otra versión
+const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{...cab,'content-type':mime[f.split('.').pop()]||'text/plain'});r.end(f.endsWith('config.js')?cfg:f.endsWith('sw.js')?d+nuevo:d)})});
 // Errores corregidos: cada caso parte de datos propios en un contexto nuevo.
 async function regresiones(b,url,xl){
   const ex=(id,o={})=>({id,name:id,sets:2,reps:10,target:'10',weight:20,rest:90,figure:null,photo:null,...o});
@@ -125,15 +125,25 @@ async function regresiones(b,url,xl){
       await p.click('.notes .row >> nth=1 >> text=Ver');assert.equal(await p.textContent('h1'),'Cuenta');await Promise.all([p.waitForEvent('download'),p.click('text=Guardar una copia')]);
       await p.click('nav [data-v=hoy]');assert.doesNotMatch(await p.textContent('main'),/Guarda una copia/);await p.click('.wins');assert.equal(await p.textContent('h1'),'Desafíos');
     }],
-    'notificaciones: se activan, dan el código y el aviso se escribe en el teléfono':[[day('Pierna',ex('Sentadilla'))],async(p,ctx)=>{
-      const origin=new URL(url).origin;await ctx.grantPermissions(['notifications','clipboard-read','clipboard-write'],{origin});
-      await p.evaluate(()=>{let sub=null;PushManager.prototype.subscribe=async o=>{window.llave=o.applicationServerKey.length;return sub={endpoint:'https://web.push.apple.com/x',unsubscribe:async()=>sub=null}};PushManager.prototype.getSubscription=async()=>sub;return navigator.serviceWorker.ready.then(()=>0)});
-      await p.click('[aria-label=Configuración]');await p.click('[data-v=alarmas]');await p.click('text=Activar notificaciones');await p.click('text=Copiar mi código');
-      const c=JSON.parse(Buffer.from(await p.evaluate(()=>navigator.clipboard.readText()),'base64url'));assert.equal(c.endpoint,'https://web.push.apple.com/x');assert.ok(c.key.d&&c.tz);assert.equal(await p.evaluate(()=>window.llave),65);
-      if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'avisos.png')});await p.click('#dlg [data-dlg=close]');
-      // Chromium sin ventana niega mostrar notificaciones: se lee lo que sw.js pediría mostrar.
-      const sw=ctx.serviceWorkers()[0];assert.deepEqual(await sw.evaluate(()=>new Promise((ok,no)=>{self.registration.showNotification=async(t,o)=>ok([t,o.body]);self.dispatchEvent(new PushEvent('push'));setTimeout(()=>no(new Error('sin aviso')),2000)})),['Recuerda: hoy tienes entrenamiento','Te toca Pierna.']);
-      await p.click('text=Desactivar');assert.ok(await p.isVisible('text=Activar notificaciones'));
+    'notificaciones: se activan con la cuenta, se elige la hora y el aviso se escribe en el teléfono':[[],async()=>{
+      const API='https://demo.supabase.test',old=cfg,cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},calls=[];cfg=`export const CLOUD={url:'${API}',key:'k'};`;
+      const ctx=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined}),p=await ctx.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>mal.push('avisos: '+e.message));
+      try{
+        await ctx.route(API+'/**',r=>{const q=r.request(),end=new URL(q.url()).pathname.split('/').pop();if(/aviso/.test(end)&&q.method()==='POST')calls.push([end,q.postDataJSON()]);r.fulfill({status:200,contentType:'application/json',headers:cors,body:end==='datos'||end==='por_revisar'||end==='vinculos'||end==='rutinas'?'[]':end==='token'?JSON.stringify({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u',email:'a@x.cl',user_metadata:{terms:'2026-12-31'}}}):'null'})});
+        const origin=new URL(url).origin;await ctx.grantPermissions(['notifications'],{origin});
+        await ctx.addInitScript(()=>{let sub=localStorage.sub?{endpoint:'https://web.push.apple.com/x'}:null;const mk=()=>({endpoint:'https://web.push.apple.com/x',unsubscribe:async()=>{sub=null;localStorage.removeItem('sub')}});if(sub)sub=mk();PushManager.prototype.subscribe=async o=>{window.llave=o.applicationServerKey.length;localStorage.sub=1;return sub=mk()};PushManager.prototype.getSubscription=async()=>sub;Object.defineProperty(Notification,'permission',{get:()=>'granted'});Notification.requestPermission=async()=>'granted'});
+        await p.goto(url);await p.waitForSelector('#cover',{state:'detached'});await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>0));
+        await p.click('[aria-label="Más opciones"]');await p.click('text=Seguir sin cuenta');await p.click('[aria-label=Configuración]');await p.click('[data-v=alarmas]');assert.match(await p.textContent('main'),/Entra con tu cuenta/);await p.click('text=Entrar o crear cuenta');
+        await p.fill('#en-mail','a@x.cl');await p.fill('#en-pass','clave');await p.click('[type=submit]');await p.waitForSelector('text=Tus datos están en tu cuenta');await p.click('text=Crear mi rutina');await p.fill('#day-name','Pierna');await p.click('text=Agregar ejercicio');await p.fill('#ex-name','Sentadilla');await p.click('[data-dlg=save]');
+        await p.click('[aria-label=Configuración]');await p.click('[data-v=alarmas]');await p.click('text=Activar notificaciones');await p.waitForSelector('#set-hour');assert.equal(await p.evaluate(()=>window.llave),65);
+        const [n,a]=calls.at(-1);assert.equal(n,'guardar_aviso');assert.equal(a.p_endpoint,'https://web.push.apple.com/x');assert.equal(a.p_hora,18);assert.deepEqual(Object.keys(a.p_llave).sort(),['crv','d','kty','x','y']);assert.ok(a.p_tz);
+        await p.selectOption('#set-hour','7');await p.waitForSelector('text=cerca de las 7:00');assert.equal(calls.at(-1)[1].p_hora,7);if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'avisos.png')});
+        // al volver a abrir se registra solo, con la misma hora
+        const before=calls.length;await p.reload();await p.waitForTimeout(500);assert.ok(calls.length>before);assert.equal(calls.at(-1)[1].p_hora,7);
+        // Chromium sin ventana niega mostrar notificaciones: se lee lo que sw.js pediría mostrar.
+        const sw=ctx.serviceWorkers()[0];assert.deepEqual(await sw.evaluate(()=>new Promise((ok,no)=>{self.registration.showNotification=async(t,o)=>ok([t,o.body]);self.dispatchEvent(new PushEvent('push'));setTimeout(()=>no(new Error('sin aviso')),2000)})),['Recuerda: hoy tienes entrenamiento','Te toca Pierna.']);
+        await p.click('[aria-label=Configuración]');await p.click('[data-v=cuenta]');await p.click('text=Cerrar sesión');await p.click('#dlg [data-dlg=b0]');await p.waitForSelector('h1 >> text=Entrar');assert.equal(calls.at(-1)[0],'quitar_aviso');
+      }finally{cfg=old;await ctx.close()}
     }],
     'bicicleta de 20 minutos: se edita, se ve en minutos y se corrige':[[day('A',ex('Bicicleta',{unit:'secs',sets:1,reps:1200,target:'1200',weight:0}),ex('Remo'))],async p=>{
       assert.match(await p.textContent('.exs'),/1 × 20 min/);await p.click('nav [data-v=rutina]');await p.click('[data-act=openDay]');await p.click('.grow[data-act=editEx]');await p.fill('#ex-reps','1800');await p.click('[data-dlg=save]');assert.match(await p.textContent('.exs'),/1 × 30 min/);

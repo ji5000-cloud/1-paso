@@ -7,7 +7,7 @@ import * as sound from './sound.js';
 import * as push from './push.js';
 import * as cloud from './cloud.js';
 import {merge,forCloud} from './merge.js';
-import {TERMS,LEGAL,OWNER} from './legal.js';
+import {TERMS,LEGAL} from './legal.js';
 import {TOUR} from './tour.js';
 import {weekGoals,medals,newMedals,records,streak,weekDays,reminders,notice,weekReport} from './goals.js';
 import {tipFor} from './tips.js';
@@ -206,7 +206,7 @@ async function submitEntry(){
     if(state.owner&&state.owner!==u.id){state=core.emptyState();store.save(state);push.mirror(state);store.clearPhotos();forgetPeople()} // otra persona usaba este teléfono
     if(m==='crear'&&!state.profile.name){state.profile.name=name.slice(0,60);save()}
     go({entry:null,tab:'hoy',sub:null});
-    refreshCoach();
+    refreshCoach();registerPush().catch(()=>{});
     try{await sync();render();toast(`Hola${state.profile.name?', '+state.profile.name:''}. Tus datos están en tu cuenta.`)}catch(x){toast(x.message,6000)}
     if(m==='crear') tour(); else checkTerms();
   }catch(x){
@@ -254,16 +254,19 @@ function soundView(){
 }
 let pushOn=false;
 const checkPush=async()=>{const on=await push.active();if(on!==pushOn){pushOn=on;if(view.sub==='alarmas'&&!dlg.open)render()}};
+// Deja anotado este teléfono en el servidor. Es seguro repetirlo: no manda avisos de más.
+async function registerPush(){if(cloud.user()&&await push.active()){const d=await push.device();if(d)await cloud.saveNotice(d,push.hour())}}
+async function stopPush(){if(!push.known())return;try{const d=await push.device();if(d&&cloud.user())await cloud.dropNotice(d.endpoint)}catch{}await push.disable();pushOn=false}
 function pushView(){
-  const body=!push.supported()?'<p>Para activarlas, abre 1•paso desde el ícono de tu pantalla de inicio. En el enlace de prueba no funcionan.</p>'
-    :pushOn?'<p><b>Activadas en este teléfono.</b> Para que lleguen cada día a las 18:00, pega tu código en GitHub.</p><button class="wide" data-act="pushCode">Copiar mi código</button><button class="wide" data-act="pushTest">Probar una notificación</button><button class="wide bare danger" data-act="pushOff">Desactivar</button>'
+  const at=push.hour(),body=!push.supported()?`<p>${ios?'Para activarlas, instala 1•paso y ábrela desde su ícono.':'Este navegador no permite notificaciones. Prueba con Chrome.'}</p>${canInstall()?'<button class="wide" data-act="install">Instalar 1•paso</button>':''}`
+    :!cloud.user()?`<p>${cloud.enabled?'Entra con tu cuenta para recibir un aviso diario.':'No disponibles sin conexión a las cuentas.'}</p>${cloud.enabled?'<button class="wide" data-act="entry" data-v="entrar">Entrar o crear cuenta</button>':''}`
+    :pushOn?`<label class="opt"><span>Aviso diario<small>Llega unos minutos después de esa hora</small></span><select id="set-hour">${Array.from({length:17},(_,i)=>i+6).map(h=>`<option value="${h}"${h===at?' selected':''}>${h}:00</option>`).join('')}</select></label><button class="wide" data-act="pushTest">Probar una notificación</button><button class="wide bare danger" data-act="pushOff">Desactivar</button>`
     :'<p>Te avisan si hoy tienes entrenamiento o si vas a perder tu racha.</p><button class="main" data-act="pushOn">Activar notificaciones</button>';
   return `<h2>Notificaciones</h2><div class="panel stack">${body}</div>`;
 }
 function alarmsView(){
   const list=(k,t)=>`<h2>${t}</h2><div class="panel menu" role="group" aria-label="${t}">${Object.entries(sound.ALARMS).map(([v,a])=>`<button data-act="setAlarm" data-k="${k}" data-v="${v}" aria-pressed="${state.settings[k]===v}"><b>${a.label}</b><i aria-hidden="true">${state.settings[k]===v?'✓':''}</i></button>`).join('')}</div>`;
-  // El aviso diario se manda desde el GitHub del dueño: a los demás no les sirve todavía.
-  return `${!cloud.enabled||cloud.user()?.email===OWNER.mail?pushView():''}<h2>Sonidos</h2><p class="dim">Toca uno para escucharlo y elegirlo.${state.settings.sound?'':' Los sonidos están apagados: solo sonarán aquí.'}</p>${list('restAlarm','Fin del descanso')}${list('workAlarm','Fin del contrarreloj')}`;
+  return `${pushView()}<h2>Sonidos</h2><p class="dim">Toca uno para escucharlo y elegirlo.${state.settings.sound?'':' Los sonidos están apagados: solo sonarán aquí.'}</p>${list('restAlarm','Fin del descanso')}${list('workAlarm','Fin del contrarreloj')}`;
 }
 function lookView(){return `<h2>Color</h2>${options('color')}<h2>Fondo</h2>${options('ground')}<h2>Tamaño de letra</h2>${options('text')}`}
 function aboutView(){
@@ -536,7 +539,7 @@ const acts={
   async logout(){
     if(state.session) return toast('Primero termina tu entrenamiento.');
     let ok=true;try{await sync()}catch{ok=false}
-    ask('¿Cerrar sesión?',(ok?'Tus datos están guardados en tu cuenta y se quitarán de este teléfono.':'No hay conexión: los últimos cambios no se guardaron en tu cuenta y se perderán.')+(store.photos.size?' Tus fotos están solo aquí y se borrarán.':''),[{label:'Cerrar sesión',cls:'danger',async run(){clearTimeout(syncT);await cloud.signOut();forget()}}]);
+    ask('¿Cerrar sesión?',(ok?'Tus datos están guardados en tu cuenta y se quitarán de este teléfono.':'No hay conexión: los últimos cambios no se guardaron en tu cuenta y se perderán.')+(store.photos.size?' Tus fotos están solo aquí y se borrarán.':''),[{label:'Cerrar sesión',cls:'danger',async run(){clearTimeout(syncT);await stopPush();await cloud.signOut();forget()}}]);
   },
   tab(b){go({tab:b.dataset.v,sub:null,editDay:null,dayId:null,pupil:null});if(b.dataset.v==='coach')refreshCoach()},
   chooseDay(b){view.dayId=b.dataset.id;const x=$('.chips').scrollLeft;render();$('.chips').scrollLeft=x},
@@ -565,13 +568,9 @@ const acts={
   delDay(){const d=dayBy(view.editDay);ask(`¿Borrar "${d.name}"?`,'Se borra el día con sus ejercicios. Tu historial se conserva.',[{label:'Borrar día',cls:'danger',run(){state.days=state.days.filter(x=>x.id!==d.id);save();go({editDay:null})}}])},
   delWorkout(b){ask('¿Borrar este entrenamiento?','No se puede deshacer.',[{label:'Borrar',cls:'danger',run(){state.history=state.history.filter(w=>w.id!==b.dataset.id);bury([b.dataset.id]);save();render()}}])},
   wipe(){ask('¿Borrar todos tus datos?','Se borran tu rutina, tu historial, tus fotos y tu configuración. No se puede deshacer. Si dudas, guarda una copia antes.',[{label:'Borrar todo',cls:'danger',run(){replaceAll(core.emptyState());save();store.clearPhotos();go({tab:'hoy',sub:null,editDay:null,dayId:null});okToast('Se borró todo.')}}])},
-  async pushOn(){try{await push.enable();pushOn=true;render();toast('Notificaciones activadas.')}catch(x){toast(x.message||'No se pudieron activar.',6000)}},
-  async pushOff(){await push.disable();pushOn=false;render();toast('Notificaciones desactivadas.')},
+  async pushOn(){try{await push.enable();try{await registerPush()}catch(x){await push.disable();throw x}pushOn=true;render();toast(`Listo. Te avisaré cada día cerca de las ${push.hour()}:00.`,5000)}catch(x){toast(x.message||'No se pudieron activar.',6000)}},
+  async pushOff(){await stopPush();render();toast('Notificaciones desactivadas.')},
   async pushTest(){if(!await push.show(notice(state,new Date())))toast('No se pudo mostrar la notificación.')},
-  async pushCode(){
-    const c=await push.code();let ok=false;try{await navigator.clipboard.writeText(c);ok=true}catch{}
-    openDlg(`<h2>${ok?'Código copiado':'Copia este código'}</h2><div class="stack">${ok?'':`<label>Tu código<input id="push-code" readonly value="${esc(c)}"></label>`}<ol class="news"><li>Abre los secretos de tu repositorio en GitHub.</li><li>Toca <b>New repository secret</b>.</li><li>En <b>Name</b> escribe <b>AVISOS</b>.</li><li>En <b>Secret</b> pega el código y guarda.</li></ol><p class="dim">No lo compartas: con él se pueden mandar avisos a tu teléfono.</p><a class="link" href="https://github.com/ji5000-cloud/1-paso/settings/secrets/actions" target="_blank" rel="noopener">Abrir GitHub</a><button class="wide bare" data-dlg="close">Cerrar</button></div>`);
-  },
   goto(b){const v=b.dataset.v;if(v==='coach')refreshCoach();go(v==='cuenta'?{tab:'config',sub:v}:{tab:v,sub:null})},
   tour(){tour()},
   async install(){
@@ -600,7 +599,7 @@ const acts={
   deleteAccount(){
     if(state.session) return toast('Primero termina tu entrenamiento.');
     ask('¿Eliminar tu cuenta?',`Se borran para siempre tu cuenta y tus datos del servidor y de este teléfono.${isTeacher()?' Tus alumnos dejarán de estar contigo.':''} Si quieres conservarlos, guarda una copia antes.`,[{label:'Continuar',cls:'danger',run(){ask('Última confirmación','Esto no se puede deshacer.',[{label:'Eliminar mi cuenta para siempre',cls:'danger',async run(){
-      try{clearTimeout(syncT);await syncing?.catch(()=>{});await cloud.deleteAccount();forget();toast('Tu cuenta fue eliminada.')}catch(x){toast(x.message)}
+      try{clearTimeout(syncT);await syncing?.catch(()=>{});await stopPush();await cloud.deleteAccount();forget();toast('Tu cuenta fue eliminada.')}catch(x){toast(x.message)}
     }}])}}]);
   },
   reloadTeam(){team=null;render();loadTeam()},
@@ -677,6 +676,7 @@ document.addEventListener('input',ev=>{
 });
 document.addEventListener('change',ev=>{
   if(ev.target.id==='set-share'){const on=ev.target.checked;cloud.share(on).then(()=>{mine.share=on}).catch(x=>{toast(x.message);render()})}
+  if(ev.target.id==='set-hour'){push.setHour(+ev.target.value);registerPush().then(()=>toast(`Te avisaré cerca de las ${push.hour()}:00.`)).catch(x=>toast(x.message))}
   if(ev.target.id==='set-sound'){state.settings.sound=ev.target.checked;if(!ev.target.checked)sound.hush();save()}
   if(ev.target.id==='in-rest')commitRest()});
 document.addEventListener('focusin',ev=>{if(ev.target.dataset?.in)ev.target.select()});
@@ -713,7 +713,7 @@ if(mailLink?.kind==='nueva'){recoveryToken=mailLink.token;view.entry='nueva'}
 else if(cloud.enabled&&!cloud.user()&&!state.session){let skip=null;try{skip=localStorage.getItem('gym-sin-cuenta')}catch{}if(!skip)view.entry='entrar'}
 if(state.session){view.train=true;cover.remove()} // en pleno entrenamiento, directo al reloj
 render();
-push.mirror(state);checkPush();sync().catch(()=>{}).then(()=>{if(quiet())checkTerms()});refreshCoach();
+push.mirror(state);checkPush();registerPush().catch(()=>{});sync().catch(()=>{}).then(()=>{if(quiet())checkTerms()});refreshCoach();
 if(mailLink?.kind==='confirmado') ask('¡Correo confirmado!','Tu cuenta está lista. Si instalaste 1•paso en tu teléfono, vuelve a la app y entra con tu correo.',[]);
 if(mailLink?.kind==='vencido') ask('El enlace venció','Pide uno nuevo desde la app.',[]);
 store.openPhotos(usedPhotos()).then(()=>{if(store.photos.size&&!dlg.open&&!document.activeElement?.matches('input,select'))render()});

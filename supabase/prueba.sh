@@ -4,13 +4,13 @@ cd "$(dirname "$0")"; PG=$(ls -d /usr/lib/postgresql/*/bin | tail -1); D=$(mktem
 su postgres -c "$PG/initdb -A trust -D $D/d >/dev/null 2>&1 && $PG/pg_ctl -D $D/d -o '-p 5499 -k $D' -w start >/dev/null"
 { cat <<'E'
 \set QUIET on
-create role anon; create role authenticated; create schema auth; grant usage on schema auth to authenticated,anon; create table auth.users(id uuid primary key, email text);
+create role anon; create role authenticated; create role service_role; create schema auth; grant usage on schema auth to authenticated,anon; create table auth.users(id uuid primary key, email text);
 create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('x.uid',true),'')::uuid$$;
 insert into auth.users select ('00000000-0000-0000-0000-00000000000'||i)::uuid, i||'@x.cl' from generate_series(1,5) i;
 -- Como en Supabase: cada tabla y función nueva nace con todos los permisos.
 alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant all on functions to anon, authenticated;
 E
-cat tablas.sql profes.sql verificacion.sql verificacion.sql; cat <<'E'
+cat tablas.sql profes.sql verificacion.sql verificacion.sql avisos.sql avisos.sql; cat <<'E'
 \set D '''00000000-0000-0000-0000-000000000005'''
 \set P '''00000000-0000-0000-0000-000000000001'''
 \set A '''00000000-0000-0000-0000-000000000002'''
@@ -40,6 +40,15 @@ set x.uid=:P; select v(ver_alumno(:A) is null and (select count(*)=0 from mis_al
 set x.uid=:D; select resolver_profe(:P,true,(select pedido from (select pedido from por_revisar()) z)); reset role; update profes set estado='verificado' where user_id=:P; set role authenticated;
 set x.uid=:A; update vinculos set comparte_perfil=true; set x.uid=:P; select v((select p->>'height'='165' and (p->>'age')::int between 30 and 60 and p->>'basal' is not null and not p ? 'birth' and not p ? 'sex' and not p ? 'name' from (select ver_alumno(:A)->'profile' p) z),'compartir da edad y basal, no la fecha');
 set x.uid=:A; update datos set estado='{"profile":{"height":"x","birth":"2020-99-99","sex":5}}'; set x.uid=:P; select v(ver_alumno(:A)->'profile'->>'basal' is null,'datos raros no rompen'); select falla($$select datos_para_profe('{}')$$,'funcion interna cerrada');
+\set K '''{"kty":"EC","crv":"P-256","x":"a","y":"b","d":"c"}'''
+\set E '''https://web.push.apple.com/uno'''
+set x.uid=:X; select falla($$select guardar_aviso('https://malo.cl/x','{"kty":"","crv":"","x":"","y":"","d":""}','America/Santiago',18)$$,'solo servicios de avisos'), falla($$select guardar_aviso('https://malo.cl/fcm.googleapis.com/','{"kty":"","crv":"","x":"","y":"","d":""}','America/Santiago',18)$$,'ni disfrazados'), falla($$select guardar_aviso('https://web.push.apple.com/z','{"d":""}','America/Santiago',18)$$,'llave completa'), falla($$select guardar_aviso('https://web.push.apple.com/z','{"kty":"","crv":"","x":"","y":"","d":""}','Marte/Uno',18)$$,'zona real'), falla('select * from avisos','no lee avisos'), falla('select tomar_avisos()','no los toma'), falla($$select borrar_vencidos('{a}')$$,'no borra ajenos');
+select guardar_aviso(:E,:K,'America/Santiago',18); reset role; update avisos set ultimo=null, hora=extract(hour from now() at time zone 'UTC'), tz='UTC'; 
+alter table avisos drop constraint avisos_hora_check; update avisos set hora=extract(hour from now() at time zone 'UTC');
+set role service_role; select v((select count(*)=1 from tomar_avisos()),'toma el que toca'); select v((select count(*)=0 from tomar_avisos()),'una sola vez al dia'); reset role;
+update avisos set ultimo=current_date-1, hora=extract(hour from now() at time zone 'UTC')+3; select v((select count(*)=0 from tomar_avisos()),'no antes de su hora');
+set role authenticated; select quitar_aviso(:E); set x.uid=:P; select guardar_aviso(:E,:K,'America/Santiago',20); set x.uid=:X; select quitar_aviso(:E); reset role; select v((select user_id=:P from avisos),'cambia de dueño con el telefono y el anterior no lo quita');
+set role authenticated; set x.uid=:X; select guardar_aviso('https://fcm.googleapis.com/fcm/send/'||i,:K,'America/Santiago',8) from generate_series(1,8) i; reset role; select v((select count(*)=5 from avisos where user_id=:X),'maximo 5 equipos'); set role authenticated;
 set x.uid=:A; select eliminar_cuenta();
 set role authenticated; set x.uid=''; select eliminar_cuenta(); reset role; select v((select count(*)=4 from auth.users) and (select count(*)=0 from datos) and (select count(*)=0 from vinculos) and (select count(*)=0 from rutinas),'eliminar borra solo lo propio');
 set role anon; select falla('select mis_alumnos()','sin cuenta no lista'), falla('select eliminar_cuenta()','sin cuenta no elimina'), falla('select * from profes','sin cuenta no ve profes'), falla('select por_revisar()','sin cuenta no revisa');

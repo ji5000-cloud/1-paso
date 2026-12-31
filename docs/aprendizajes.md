@@ -13,7 +13,7 @@
 - En el inicio quiere ver consejos, logros, recordatorios y mensajes de los profes (esto último, cuando haya servidor).
 - Tiene la app instalada en el iPhone desde 1-paso.vercel.app (31-12-2026) y la notificación de prueba le llegó.
 - Su rutina es de 7 días (5 de gimnasio y 2 suaves). En su planilla, "10*6" son 10 repeticiones por 6 series (respondió "claro").
-- Quiere notificaciones: "recuerda, hoy tienes entrenamiento" y "perderás tu racha". Se mandan con GitHub Actions (18:00 hora de Chile; confirmó el país, no pidió otra hora).
+- Quiere notificaciones: "recuerda, hoy tienes entrenamiento" y "perderás tu racha", para todos. Desde la 1.21.0 salen de Supabase: tabla `avisos`, función `avisos` y reloj pg_cron cada 10 minutos (supabase/avisos.sql, avisos_reloj.sql, functions/avisos). Cada persona elige la hora.
 - Pidió ingreso de usuarios con "tres puntitos" para profes. Encendido desde la 1.16.0 con su proyecto de Supabase (gratis, en Canadá). Tal vez lo pase al servidor de su mejor amigo. Sin confirmación de correo hasta tener correo propio.
 - Profes (1.17.0): código de 6 letras, el alumno se une él mismo y elige si comparte altura, peso, edad y basal. El profe manda rutinas en Excel o la suya. Falta: chat y cobro. Preguntó por patentar o registrar la app en Chile.
 - 1.18.0: profes verificados por el dueño (tabla admins), términos (su nombre completo y su correo van en js/legal.js con su permiso), tutorial y eliminar cuenta. INAPI bloquea búsquedas automáticas: la hace la persona.
@@ -38,7 +38,6 @@
 - Al buscar un dibujo por su clave usa `Object.hasOwn`: una rutina ajena puede traer `constructor`.
 
 ## Pendientes conocidos
-- El aviso diario solo le llega al dueño (sale de su GitHub); a los demás se les esconde. Para todos haría falta mandarlo desde Supabase.
 - "+ serie" tocado por error no se puede quitar.
 - Excel en bloques (título del día y encabezados repetidos, sin columna Día) no se separa por días.
 - Sin comprobar en un iPhone real: pantalla encendida, fotos HEIC, hoja de compartir.
