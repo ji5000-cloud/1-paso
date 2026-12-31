@@ -13,3 +13,8 @@ test('la app lleva solo la clave publicable, nunca una secreta',async()=>{
   const {CLOUD}=await import('../js/config.js');
   assert.match(CLOUD.key,/^(sb_publishable_\w+)?$/); assert.match(CLOUD.url,/^(https:\/\/[a-z]+\.supabase\.co)?$/);
 });
+test('la política de seguridad permite solo el script propio y el servidor de las cuentas',async()=>{
+  const {createHash}=await import('node:crypto'),{CLOUD}=await import('../js/config.js'),read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
+  const csp=JSON.parse(read('vercel.json')).headers[0].headers.find(h=>h.key==='Content-Security-Policy').value,own=[...read('index.html').matchAll(/<script>([^]*?)<\/script>/g)];
+  assert.equal(own.length,1); assert.ok(csp.includes(`'sha256-${createHash('sha256').update(own[0][1]).digest('base64')}'`)); assert.ok(csp.includes(`connect-src 'self' ${CLOUD.url};`)); assert.doesNotMatch(csp,/unsafe-eval|script-src[^;]*unsafe-inline|\*/);
+});

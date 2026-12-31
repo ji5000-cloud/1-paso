@@ -7,6 +7,8 @@ import * as sound from './sound.js';
 import * as push from './push.js';
 import * as cloud from './cloud.js';
 import {merge,forCloud} from './merge.js';
+import {TERMS,LEGAL} from './legal.js';
+import {TOUR} from './tour.js';
 import {weekGoals,medals,newMedals,records,streak,weekDays,reminders,notice,weekReport} from './goals.js';
 import {tipFor} from './tips.js';
 import {VERSION,DATE,NEWS} from './version.js';
@@ -55,6 +57,7 @@ const emptyRoutine=()=>`<div class="hero">${figureSvg('squat')}</div>
   <div class="stack"><button class="main" data-act="newDay">Crear mi rutina</button>
   <button class="wide" data-act="pickXlsx">Subir desde Excel</button>
   <button class="wide line" data-act="template">Descargar plantilla de Excel</button>
+  <button class="wide line" data-act="tour">Ver cómo se usa</button>
   <button class="wide bare" data-act="sample">Probar con una rutina de ejemplo</button></div>`;
 
 function todayView(){
@@ -74,7 +77,7 @@ function todayView(){
 function homeCards(now,day){
   const won=medals(state,now).filter(m=>m.level).sort((a,b)=>b.level-a.level).slice(0,3),run=streak(state.history,now).now,auto=reminders(state,now);
   const week=weekDays(state.history,now).map((d,i)=>`<li class="${d.done?'on':''}${d.today?' now':''}" aria-label="${DAYS[(i+1)%7]}${d.done?', entrenado':''}">${d.done?'✓':'LMXJVSD'[i]}</li>`).join('');
-  return `${mine?.days?`<div class="tip"><b>${esc(mine.name)} te mandó una rutina</b>${mine.note?`<p>${esc(mine.note)}</p>`:''}<button class="wide" data-act="openInbox" style="margin-top:10px">Ver la rutina</button></div>`:''}<div class="tip"><b>Consejo del día</b><p>${tipFor(day.exercises.map(e=>e.figure??matchFigure(e.name)),now)}</p></div>
+  return `${queue.length?`<div class="tip"><b>${plural(queue.length,'profe espera','profes esperan')} tu aprobación</b><button class="wide" data-act="goto" data-v="coach" style="margin-top:10px">Revisar</button></div>`:''}${mine?.days?`<div class="tip"><b>${esc(mine.name)} te mandó una rutina</b>${mine.note?`<p>${esc(mine.note)}</p>`:''}<button class="wide" data-act="openInbox" style="margin-top:10px">Ver la rutina</button></div>`:''}<div class="tip"><b>Consejo del día</b><p>${tipFor(day.exercises.map(e=>e.figure??matchFigure(e.name)),now)}</p></div>
   <h2>Recordatorios</h2><div class="panel notes">${auto.map(r=>`<div class="row"><p class="grow">${r.text}</p>${r.go?`<button data-act="goto" data-v="${r.go}">Ver</button>`:''}</div>`).join('')}${state.notes.map(n=>`<div class="row"><p class="grow">${esc(n.text)}</p><button data-act="doneNote" data-id="${esc(n.id)}" aria-label="Quitar: ${esc(n.text)}">✓</button></div>`).join('')}<button class="bare" data-act="addNote">+ Agregar recordatorio</button></div>
   <h2>Logros</h2><button class="panel wins" data-act="goto" data-v="desafios"><ul class="week">${week}</ul><span class="row">${won.length?won.map(m=>`<span class="mini">${disc(m)}<small>${m.label}</small></span>`).join(''):'<span class="dim">Tu primera medalla está a un entrenamiento.</span>'}</span>${run>1?`<span class="dim">Racha: ${run} semanas seguidas</span>`:''}</button>`;
 }
@@ -137,11 +140,11 @@ function historyView(){
 const GEAR=`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="6.6" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" stroke-width="2"/><path stroke-width="3.6" d="${[0,45,90,135,180,225,270,315].map(d=>{const a=d*Math.PI/180,p=r=>`${(12+r*Math.cos(a)).toFixed(2)} ${(12+r*Math.sin(a)).toFixed(2)}`;return `M${p(7.6)}L${p(10.6)}`}).join('')}"/></svg>`;
 const LABELS={volume:{alto:'Alto',medio:'Medio',bajo:'Bajo'},color:{rojo:'Rojo',azul:'Azul',verde:'Verde',naranja:'Naranja',morado:'Morado',rosa:'Rosa'},
   ground:{oscuro:'Oscuro',negro:'Negro',claro:'Claro'},text:{chica:'Chica',normal:'Normal',grande:'Grande',enorme:'Muy grande'}};
-const SECTIONS={cuenta:['Cuenta','Tus datos y copia de seguridad',accountView],sonido:['Sonido','Encender, apagar y volumen',soundView],diseno:['Diseño','Colores y tamaño de letra',lookView],alarmas:['Alarmas','Sonidos y notificaciones',alarmsView],acerca:['Acerca de',`Versión ${VERSION}`,aboutView]};
+const SECTIONS={cuenta:['Cuenta','Tus datos y copia de seguridad',accountView],sonido:['Sonido','Encender, apagar y volumen',soundView],diseno:['Diseño','Colores y tamaño de letra',lookView],alarmas:['Alarmas','Sonidos y notificaciones',alarmsView],ayuda:['Cómo se usa','Tutorial paso a paso',null],acerca:['Acerca de',`Versión ${VERSION}, términos y privacidad`,aboutView]};
 const options=(k,keys=Object.keys(LABELS[k]))=>`<div class="picks" role="group">${keys.map(v=>`<button data-act="set" data-k="${k}" data-v="${v}" aria-pressed="${state.settings[k]===v}">${k==='color'?`<i class="dot" data-color="${v}"></i>`:''}${LABELS[k][v]}</button>`).join('')}</div>`;
 function configView(){
   const x=SECTIONS[view.sub];
-  if(x) return `<button class="bare" data-act="sub" data-v="" style="margin-left:-10px">← Configuración</button><header class="top"><h1>${x[0]}</h1></header>${x[2]()}`;
+  if(x?.[2]) return `<button class="bare" data-act="sub" data-v="" style="margin-left:-10px">← Configuración</button><header class="top"><h1>${x[0]}</h1></header>${x[2]()}`;
   return `<header class="top"><h1>Configuración</h1></header><div class="panel menu">${Object.entries(SECTIONS).map(([k,[t,d]])=>`<button data-act="sub" data-v="${k}"><span><b>${t}</b><small>${k==='cuenta'&&state.profile.name?esc(state.profile.name):d}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>`;
 }
 /* ---------- cuentas ---------- */
@@ -171,6 +174,7 @@ function entryView(){
   <form id="entry" class="stack" novalidate>${m==='crear'?`<label>Nombre<input id="en-name" autocomplete="name" maxlength="60" value="${esc(state.profile.name)}"></label>`:''}
   ${m==='nueva'?'':'<label>Correo<input id="en-mail" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label>'}
   ${m==='entrar'?pass('en-pass','Contraseña','current-password'):m==='olvide'?'':pass('en-pass','Contraseña (8 caracteres o más)','new-password')}
+  ${m==='crear'?'<label class="check"><input type="checkbox" id="en-terms"><span>Leí y acepto los <button type="button" data-act="legal" data-v="terminos">Términos</button> y la <button type="button" data-act="legal" data-v="privacidad">Política de privacidad</button></span></label>':''}
   <p class="err" id="en-err" role="alert" hidden></p><button class="main" type="submit">${action}</button></form>
   <div class="links">${m==='entrar'?'<button class="bare" data-act="entry" data-v="crear">Crear cuenta</button><button class="bare" data-act="entry" data-v="olvide">Olvidé mi contraseña</button>':'<button class="bare" data-act="entry" data-v="entrar">Ya tengo cuenta</button>'}</div></div>`;
 }
@@ -182,23 +186,43 @@ async function submitEntry(){
   if(m==='crear'&&!val('#en-name').trim()) return fail('Escribe tu nombre.');
   if(m==='entrar'&&!pass) return fail('Escribe tu contraseña.');
   if((m==='crear'||m==='nueva')&&pass.length<8) return fail('La contraseña debe tener 8 caracteres o más.');
+  if(m==='crear'&&!$('#en-terms').checked) return fail('Para crear tu cuenta debes aceptar los términos.');
   b.disabled=true;
   try{
     if(m==='olvide'){await cloud.recover(mail);go({entry:'entrar'});return toast('Si ese correo tiene cuenta, te llegará un enlace.',6000)}
     if(m==='nueva'){await cloud.newPassword(recoveryToken,pass);recoveryToken=null;go({entry:'entrar'});return toast('Contraseña cambiada. Ahora entra con ella.',6000)}
-    const name=val('#en-name').trim(),u=m==='crear'?await cloud.signUp(mail,pass,name,view.profe?'profe':'alumno'):await cloud.signIn(mail,pass);
-    if(!u){go({entry:'entrar'});return toast('Te mandamos un correo para confirmar tu cuenta. Después entra aquí.',8000)}
+    const name=val('#en-name').trim(),u=m==='crear'?await cloud.signUp(mail,pass,name,view.profe?'profe':'alumno',TERMS):await cloud.signIn(mail,pass);
+    if(!u){go({entry:'entrar'});return ask('Confirma tu correo',`Te mandamos un mensaje a ${mail}. Toca el enlace y después vuelve aquí a entrar. Si no lo ves, revisa el correo no deseado.`,[]);return}
     if(state.owner&&state.owner!==u.id){state=core.emptyState();store.clearPhotos()} // otra persona usaba este teléfono
     if(m==='crear'&&!state.profile.name){state.profile.name=name.slice(0,60);save()}
     go({entry:null,tab:'hoy',sub:null});
     refreshCoach();
     try{await sync();render();toast(`Hola${state.profile.name?', '+state.profile.name:''}. Tus datos están en tu cuenta.`)}catch(x){toast(x.message,6000)}
-  }catch(x){b.disabled=false;fail(x.message)}
+    if(m==='crear') tour(); else checkTerms();
+  }catch(x){
+    b.disabled=false;fail(x.message);
+    if(x.code==='email_not_confirmed') ask('Falta confirmar tu correo',`Toca el enlace del mensaje que te mandamos a ${mail}.`,[{label:'Mandarlo de nuevo',run(){cloud.resend(mail).then(()=>toast('Correo enviado.')).catch(e=>toast(e.message))}}]);
+  }
+}
+// Quien ya tenía cuenta acepta los términos una vez.
+function checkTerms(){
+  const u=cloud.user(); if(!u||u.terms===TERMS||view.train||view.entry||dlg.open) return;
+  openDlg('<h2>Términos y privacidad</h2><p>Para seguir usando tu cuenta, revisa cómo funciona 1•paso y cómo cuidamos tus datos.</p><div class="stack" style="margin-top:14px"><button class="wide" data-dlg="t">Leer los términos</button><button class="wide" data-dlg="p">Leer la política de privacidad</button><button class="main" data-dlg="ok">Acepto</button><button class="wide bare" data-dlg="close">Ahora no</button></div>',
+    {t(){legal('terminos',checkTerms)},p(){legal('privacidad',checkTerms)},async ok(b){b.disabled=true;try{await cloud.acceptTerms(TERMS);closeDlg()}catch(x){b.disabled=false;toast(x.message)}}});
+}
+function legal(k,after){
+  const [title,parts]=LEGAL[k],[y,m,d]=TERMS.split('-').map(Number);
+  openDlg(`<h2>${title}</h2><p class="dim">Desde el ${new Date(y,m-1,d).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})}</p>${parts().map(([h,t])=>`<h3>${h}</h3><p>${esc(t)}</p>`).join('')}<button class="main" data-dlg="done" style="margin-top:16px">Listo</button>`,{done(){closeDlg();after?.()}});
+}
+function tour(i=0){
+  const [fig,title,text]=TOUR[i],end=i===TOUR.length-1;
+  openDlg(`<div class="tour"><div class="hero">${figureSvg(fig,!still.matches)}</div><h2>${title}</h2><p>${text}</p><div class="steps-dots" role="img" aria-label="Paso ${i+1} de ${TOUR.length}">${TOUR.map((_,k)=>`<i${k===i?' class="on"':''}></i>`).join('')}</div><button class="main" data-dlg="next">${end?'¡A entrenar!':'Siguiente'}</button><div class="row"><button class="bare grow" data-dlg="prev"${i?'':' hidden'}>← Anterior</button><button class="bare grow" data-dlg="skip"${end?' hidden':''}>Saltar</button></div></div>`,
+    {next(){if(end){closeDlg();checkTerms()}else tour(i+1)},prev(){tour(i-1)},skip(){closeDlg()}});
 }
 function sessionPanel(){
   if(!cloud.enabled) return '';
   const u=cloud.user();
-  return u?`<div class="panel stack" style="margin-bottom:16px"><div><b style="overflow-wrap:anywhere">${esc(u.email)}</b><br><span class="dim">${u.role==='profe'?'Cuenta de profe. ':''}${synced?`Guardado en tu cuenta a las ${synced}`:'Se guarda en tu cuenta cuando hay internet'}</span></div><button class="wide" data-act="role">${u.role==='profe'?'Volver a modo alumno':'Soy profe'}</button><button class="wide" data-act="logout">Cerrar sesión</button></div>`
+  return u?`<div class="panel stack" style="margin-bottom:16px"><div><b style="overflow-wrap:anywhere">${esc(u.email)}</b><br><span class="dim">${u.role==='profe'?'Cuenta de profe. ':''}${synced?`Guardado en tu cuenta a las ${synced}`:'Se guarda en tu cuenta cuando hay internet'}</span></div><button class="wide" data-act="role">${u.role==='profe'?'Volver a modo alumno':'Soy profe'}</button><button class="wide" data-act="logout">Cerrar sesión</button><button class="wide bare danger" data-act="deleteAccount">Eliminar mi cuenta</button></div>`
     :'<div class="panel stack" style="margin-bottom:16px"><p>Con una cuenta recuperas tus datos si cambias de teléfono.</p><button class="wide" data-act="entry" data-v="entrar">Entrar o crear cuenta</button></div>';
 }
 function accountView(){
@@ -209,7 +233,7 @@ function accountView(){
   <div class="stack"><label>Nombre<input id="pf-name" maxlength="60" autocomplete="name" value="${esc(p.name)}"></label>
   <div class="grid4"><label>Altura (cm)<input id="pf-height" inputmode="decimal" value="${p.height?num(p.height):''}" placeholder="170"></label><label>Peso (kg)<input id="pf-weight" inputmode="decimal" value="${p.weight?num(p.weight):''}" placeholder="70"></label>
   <label>Fecha de nacimiento<input id="pf-birth" type="date" value="${esc(p.birth)}"></label><label>Sexo<select id="pf-sex">${opt('','Sin indicar')}${opt('hombre','Hombre')}${opt('mujer','Mujer')}</select></label></div>
-  <p class="err" id="pf-err" role="alert" hidden></p><button class="main" data-act="saveProfile">Guardar</button>
+  <p class="err" id="pf-err" role="alert" hidden></p><p class="dim note">Altura, peso y basal son datos de salud y son opcionales. Al guardarlos aceptas que los usemos para tus cálculos${cloud.user()?' y los guardemos en tu cuenta':''}.</p><button class="main" data-act="saveProfile">Guardar</button>
   <p class="dim note">${b?'El basal es una estimación de lo que gasta tu cuerpo en reposo (fórmula de Mifflin-St Jeor).':age!==null&&age<18?'El basal se calcula desde los 18 años.':'Completa altura, peso, nacimiento y sexo para calcular tu basal.'} ${cloud.user()?who():'Tus datos se quedan en este teléfono.'}</p></div>
   <h2>Copia de seguridad</h2><div class="stack"><button class="wide" data-act="export">Guardar una copia</button><button class="wide line" data-act="pickBackup">Restaurar una copia</button><button class="wide bare danger" data-act="wipe">Borrar todos mis datos</button></div>`;
 }
@@ -237,6 +261,7 @@ function aboutView(){
   <p>1•paso te muestra los ejercicios del día, cuenta tus series y descansos y guarda tu historial.</p>
   <h2>Novedades</h2><ul class="news">${NEWS.map(n=>`<li>${n}</li>`).join('')}</ul>
   <h2>Privacidad</h2><p>${cloud.user()?'Tu rutina, tus entrenamientos y tus datos personales se guardan en este teléfono y en tu cuenta, para recuperarlos si cambias de teléfono. '+who()+' Tus fotos se quedan solo en este teléfono.':'Tu rutina, tus fotos, tus entrenamientos y tus datos personales se guardan solo en este teléfono. La app no los envía a ninguna parte.'}</p>
+  <div class="stack" style="margin-top:14px"><button class="wide" data-act="legal" data-v="terminos">Términos y condiciones</button><button class="wide" data-act="legal" data-v="privacidad">Política de privacidad</button></div>
   <h2>Créditos</h2><p class="dim note">Ilustraciones y logo propios. Letras: Barlow Condensed y Knewave (licencia OFL). Lectura de Excel: fflate (licencia MIT).</p>`;
 }
 function applyLook(){const d=document.documentElement.dataset,c=state.settings;d.color=c.color;d.ground=c.ground;d.text=c.text;$('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()}
@@ -255,7 +280,7 @@ function goalsView(){
 }
 /* ---------- profes y alumnos ---------- */
 // mine: lo que ve un alumno (su profe y la rutina que le mandó). team: lo que ve un profe.
-let mine=null,team=null,pupil=null;
+let mine=null,team=null,pupil=null,queue=[];
 const isTeacher=()=>cloud.user()?.role==='profe';
 // Lo que llega de otra persona se valida igual que una copia antes de mostrarlo.
 const clean=(o)=>core.checkBackup({state:{v:1,days:o.days??[],history:o.history??[],profile:o.profile??undefined}}).state;
@@ -268,9 +293,10 @@ async function loadMine(){
   if(JSON.stringify(next)!==JSON.stringify(mine)){mine=next;if(quiet()&&(view.tab==='coach'||view.tab==='hoy'))render()}
 }
 async function loadTeam(){
+  if(!cloud.user()) return;
+  cloud.toReview().then(q=>{if(JSON.stringify(q)!==JSON.stringify(queue)){queue=q;if(quiet()&&(view.tab==='coach'||view.tab==='hoy'))render()}}).catch(()=>{});
   if(!isTeacher()) return;
-  const name=(state.profile.name||cloud.user().name||'Profe').trim();
-  try{const [code,list]=await Promise.all([cloud.teacherCode(name),cloud.students()]);team={code,list}}catch(x){team={...(team??{list:[]}),error:x.message}}
+  try{const ask=await cloud.myRequest();team={ask,list:ask?.estado==='verificado'?await cloud.students():[]}}catch(x){team={...(team??{list:[]}),error:x.message}}
   if(view.tab==='coach'&&!view.pupil&&quiet()) render();
 }
 async function openPupil(id){
@@ -282,10 +308,16 @@ const ago=t=>{if(!t)return 'Todavía no entrena';const n=Math.round((new Date().
 const who=()=>mine?.id?`Tu profe ${esc(mine.name)} puede ver tu rutina y tus entrenamientos${mine.share?', y también tu altura, peso, edad y basal':''}. Nadie más.`:'En la app, solo tú puedes verlos.';
 function teamView(){
   if(!team) return '<p class="dim">Cargando tus alumnos…</p>';
+  if(!team.error&&team.ask?.estado!=='verificado') return requestView(team.ask);
   return `${team.error?`<p class="err">${esc(team.error)}</p><button class="wide" data-act="reloadTeam">Reintentar</button>`:''}
-  ${team.code?`<div class="panel code"><span class="dim">Tu código de profe</span><b>${esc(team.code)}</b><button class="wide" data-act="shareCode">Compartir con un alumno</button></div>`:''}
+  ${team.ask?.estado==='verificado'?`<div class="panel code"><span class="dim">✓ Profe verificado · Tu código</span><b>${esc(team.ask.codigo)}</b><button class="wide" data-act="shareCode">Compartir con un alumno</button></div>`:''}
   <h2>Mis alumnos</h2>${team.list.length?`<div class="panel menu">${team.list.map(a=>`<button data-act="pupil" data-id="${esc(a.alumno)}"><span><b>${esc(a.nombre)}</b><small>${ago(a.ultimo)}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>`:'<p class="dim">Comparte tu código. Cuando un alumno lo escriba en su pestaña Coach, aparecerá aquí.</p>'}`;
 }
+function requestView(r){
+  if(r?.estado==='pendiente') return `<div class="panel stack"><b>Tu solicitud está en revisión</b><p>Cuando la aprobemos aparecerá aquí tu código para sumar alumnos.</p><p class="dim">${esc(r.nombre)}<br>${esc(r.acredita)}</p><button class="wide" data-act="askTeacher">Corregir mi solicitud</button></div>`;
+  return `<div class="panel stack">${r?'<b>Tu solicitud no fue aprobada</b><p>Puedes corregirla y mandarla otra vez.</p>':'<b>Verifica que eres profe</b><p>Cuéntanos tu formación o certificaciones. La revisamos antes de que puedas recibir alumnos.</p>'}<button class="main" data-act="askTeacher">${r?'Corregir mi solicitud':'Pedir verificación'}</button></div>`;
+}
+const queueView=()=>queue.length?`<h2 style="margin-top:0">Profes por aprobar</h2>${queue.map(q=>`<div class="panel stack" style="margin-bottom:12px"><p><b>${esc(q.nombre)}</b><br><span class="dim" style="overflow-wrap:anywhere">${esc(q.correo)}</span></p><p>${esc(q.acredita)}</p><div class="row"><button class="grow" data-act="reviewTeacher" data-id="${esc(q.id)}" data-ok="1">Aprobar</button><button class="grow bare danger" data-act="reviewTeacher" data-id="${esc(q.id)}">Rechazar</button></div></div>`).join('')}`:'';
 function pupilView(){
   const back='<button class="bare" data-act="tab" data-v="coach" style="margin-left:-10px">← Mis alumnos</button>',p=pupil;
   if(!p) return `${back}<p class="dim">Cargando…</p>`;
@@ -304,13 +336,13 @@ function myTeacher(){
   if(!cloud.user()) return '<div class="panel stack"><p>¿Tu profe usa 1•paso? Entra con tu cuenta para unirte a él.</p><button class="wide" data-act="entry" data-v="entrar">Entrar o crear cuenta</button></div>';
   if(!mine) return '';
   if(!mine.id) return '<div class="panel stack"><p>¿Tu profe usa 1•paso? Pídele su código para que vea tus avances y te mande rutinas.</p><button class="wide" data-act="join">Unirme con un código</button></div>';
-  return `<div class="panel stack"><div><span class="dim">Tu profe en 1•paso</span><br><b style="font-size:20px">${esc(mine.name)}</b></div>${mine.days?`<div class="tip" style="margin:0"><b>Te mandó una rutina</b>${mine.note?`<p>${esc(mine.note)}</p>`:''}</div><button class="main" data-act="openInbox">Ver la rutina</button>`:'<p class="dim">Ve tu rutina y tus entrenamientos.</p>'}
+  return `<div class="panel stack"><div><span class="dim">Tu profe en 1•paso · ✓ Verificado</span><br><b style="font-size:20px">${esc(mine.name)}</b></div>${mine.days?`<div class="tip" style="margin:0"><b>Te mandó una rutina</b>${mine.note?`<p>${esc(mine.note)}</p>`:''}</div><button class="main" data-act="openInbox">Ver la rutina</button>`:'<p class="dim">Ve tu rutina y tus entrenamientos.</p>'}
   <label class="opt"><span>Compartir mis datos<small>Altura, peso, edad y basal</small></span><input type="checkbox" role="switch" id="set-share"${mine.share?' checked':''}></label><button class="wide bare danger" data-act="leave">Dejar a este profe</button></div>`;
 }
 function coachView(){
   if(isTeacher()&&view.pupil) return pupilView();
-  if(isTeacher()) return `<header class="top"><h1>Profe</h1></header>${teamView()}<details class="own"><summary>Mi propio coach</summary>${myTeacher()}${contactView()}</details>`;
-  return `<div class="stack">${contactView(myTeacher())}</div>`;
+  if(isTeacher()) return `<header class="top"><h1>Profe</h1></header>${queueView()}${teamView()}<details class="own"><summary>Mi propio coach</summary>${myTeacher()}${contactView()}</details>`;
+  return `<div class="stack">${contactView(queueView()+myTeacher())}</div>`;
 }
 function contactView(extra=''){
   const c=state.coach,head=`<header class="top"><h1>${c?esc(c.name):'Tu coach'}</h1></header>`;
@@ -331,7 +363,7 @@ let dlgActs={};
 function openDlg(html,acts={}){dlgActs=acts;dlg.innerHTML=html;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 const closeDlg=()=>dlg.close();
 function ask(title,text,buttons){
-  openDlg(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="stack" style="margin-top:16px">${buttons.map((b,i)=>`<button class="wide ${b.cls??''}" data-dlg="b${i}">${esc(b.label)}</button>`).join('')}<button class="wide bare" data-dlg="close">Cancelar</button></div>`,
+  openDlg(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="stack" style="margin-top:16px">${buttons.map((b,i)=>`<button class="wide ${b.cls??''}" data-dlg="b${i}">${esc(b.label)}</button>`).join('')}<button class="wide bare" data-dlg="close">${buttons.length?'Cancelar':'Entendido'}</button></div>`,
     Object.fromEntries(buttons.map((b,i)=>['b'+i,()=>{closeDlg();b.run()}])));
 }
 
@@ -472,6 +504,8 @@ function setValue(k,v){
 }
 // Mientras se escribe, el descanso en curso no cambia: "1" camino a "120" lo terminaría.
 function commitRest(){if(state.session){core.applyRest(state.session);save();paintClock()}}
+// Quita del teléfono todo lo de la cuenta.
+function forget(){clearTimeout(syncT);state=core.emptyState();store.save(state);push.mirror(state);store.clearPhotos();synced='';mine=team=pupil=null;queue=[];go({entry:'entrar',tab:'hoy',sub:null,editDay:null,pupil:null})}
 // Con cuenta, lo borrado se anota para que no vuelva desde otro teléfono.
 const bury=ids=>{state.gone=[...new Set([...(state.gone??[]),...ids])].slice(-2000)};
 function replaceAll(next){
@@ -486,7 +520,7 @@ const acts={
   async logout(){
     if(state.session) return toast('Primero termina tu entrenamiento.');
     let ok=true;try{await sync()}catch{ok=false}
-    ask('¿Cerrar sesión?',(ok?'Tus datos están guardados en tu cuenta y se quitarán de este teléfono.':'No hay conexión: los últimos cambios no se guardaron en tu cuenta y se perderán.')+(store.photos.size?' Tus fotos están solo aquí y se borrarán.':''),[{label:'Cerrar sesión',cls:'danger',async run(){clearTimeout(syncT);await cloud.signOut();state=core.emptyState();store.save(state);push.mirror(state);store.clearPhotos();synced='';mine=team=pupil=null;go({entry:'entrar',tab:'hoy',sub:null,editDay:null})}}]);
+    ask('¿Cerrar sesión?',(ok?'Tus datos están guardados en tu cuenta y se quitarán de este teléfono.':'No hay conexión: los últimos cambios no se guardaron en tu cuenta y se perderán.')+(store.photos.size?' Tus fotos están solo aquí y se borrarán.':''),[{label:'Cerrar sesión',cls:'danger',async run(){clearTimeout(syncT);await cloud.signOut();forget()}}]);
   },
   tab(b){go({tab:b.dataset.v,sub:null,editDay:null,dayId:null,pupil:null});if(b.dataset.v==='coach')refreshCoach()},
   chooseDay(b){view.dayId=b.dataset.id;const x=$('.chips').scrollLeft;render();$('.chips').scrollLeft=x},
@@ -523,8 +557,33 @@ const acts={
     openDlg(`<h2>${ok?'Código copiado':'Copia este código'}</h2><div class="stack">${ok?'':`<label>Tu código<input id="push-code" readonly value="${esc(c)}"></label>`}<ol class="news"><li>Abre los secretos de tu repositorio en GitHub.</li><li>Toca <b>New repository secret</b>.</li><li>En <b>Name</b> escribe <b>AVISOS</b>.</li><li>En <b>Secret</b> pega el código y guarda.</li></ol><p class="dim">No lo compartas: con él se pueden mandar avisos a tu teléfono.</p><a class="link" href="https://github.com/ji5000-cloud/1-paso/settings/secrets/actions" target="_blank" rel="noopener">Abrir GitHub</a><button class="wide bare" data-dlg="close">Cerrar</button></div>`);
   },
   goto(b){const v=b.dataset.v;if(v==='coach')refreshCoach();go(v==='cuenta'?{tab:'config',sub:v}:{tab:v,sub:null})},
+  tour(){tour()},
+  legal(b){
+    if(!view.entry) return legal(b.dataset.v);
+    legal(b.dataset.v); // el formulario sigue detrás con lo escrito
+  },
+  askTeacher(){
+    const r=team?.ask;
+    openDlg(`<h2>Verificación de profe</h2><div class="stack"><label>Tu nombre completo<input id="at-name" maxlength="60" autocomplete="name" value="${esc(r?.nombre??state.profile.name??'')}"></label><label>Título, institución, año o certificaciones<textarea id="at-proof" maxlength="500" rows="5" placeholder="Preparador físico, Instituto X, 2020. Instagram @…">${esc(r?.acredita??'')}</textarea></label><p class="dim">No pongas tu RUT ni números de documentos. Si hace falta algo más, te escribiremos a tu correo.</p><p class="err" id="at-err" role="alert" hidden></p><button class="main" data-dlg="save">Mandar</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{async save(b){
+      const name=$('#at-name').value.trim(),proof=$('#at-proof').value.trim(),fail=t=>{b.disabled=false;const e=$('#at-err');if(e){e.textContent=t;e.hidden=false}};
+      if(name.length<2) return fail('Escribe tu nombre.');
+      if(proof.length<10) return fail('Cuéntanos un poco más de tu formación.');
+      b.disabled=true;
+      try{await cloud.askTeacher(name,proof);closeDlg();await loadTeam();render();toast(team?.ask?.estado==='verificado'?'Listo, ya eres profe verificado.':'Solicitud enviada.')}catch(x){fail(x.message)}
+    }});
+  },
+  reviewTeacher(b){
+    const q=queue.find(x=>x.id===b.dataset.id),ok=!!b.dataset.ok;if(!q)return;
+    ask(ok?`¿Aprobar a ${q.nombre}?`:`¿Rechazar a ${q.nombre}?`,ok?'Podrá recibir alumnos y ver sus entrenamientos. Aprueba solo si comprobaste quién es.':'Verá que no fue aprobado y podrá corregir su solicitud.',[{label:ok?'Aprobar':'Rechazar',cls:ok?'main':'danger',async run(){try{await cloud.review(q.id,ok);queue=queue.filter(x=>x!==q);render();toast(ok?'Profe aprobado.':'Solicitud rechazada.')}catch(x){toast(x.message)}}}]);
+  },
+  deleteAccount(){
+    if(state.session) return toast('Primero termina tu entrenamiento.');
+    ask('¿Eliminar tu cuenta?',`Se borran para siempre tu cuenta y tus datos del servidor y de este teléfono.${isTeacher()?' Tus alumnos dejarán de estar contigo.':''} Si quieres conservarlos, guarda una copia antes.`,[{label:'Continuar',cls:'danger',run(){ask('Última confirmación','Esto no se puede deshacer.',[{label:'Eliminar mi cuenta para siempre',cls:'danger',async run(){
+      try{clearTimeout(syncT);await syncing?.catch(()=>{});await cloud.deleteAccount();forget();toast('Tu cuenta fue eliminada.')}catch(x){toast(x.message)}
+    }}])}}]);
+  },
   reloadTeam(){team=null;render();loadTeam()},
-  async shareCode(){const text=`Únete conmigo en 1•paso: abre https://1-paso.vercel.app, crea tu cuenta y en la pestaña Coach escribe el código ${team.code}`;try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);toast('Mensaje copiado.')}}catch(x){if(x?.name!=='AbortError')toast('No se pudo compartir.')}},
+  async shareCode(){const text=`Únete conmigo en 1•paso: abre https://1-paso.vercel.app, crea tu cuenta y en la pestaña Coach escribe el código ${team.ask.codigo}`;try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);toast('Mensaje copiado.')}}catch(x){if(x?.name!=='AbortError')toast('No se pudo compartir.')}},
   pupil(b){openPupil(b.dataset.id)},
   dropPupil(){const p=pupil;ask(`¿Dejar de ser profe de ${p.name}?`,'Ya no verás su rutina ni sus entrenamientos. Sus datos no se borran.',[{label:'Dejar de ser su profe',cls:'danger',async run(){try{await cloud.unlink(p.id);team=null;go({pupil:null});loadTeam()}catch(x){toast(x.message)}}}])},
   sendRoutine(){
@@ -563,7 +622,7 @@ const acts={
   async shareReport(){const text=weekReport(state,new Date());try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);toast('Progreso copiado. Pégalo donde quieras.')}}catch(x){if(x?.name!=='AbortError')toast('No se pudo compartir.')}},
   addNote(){openDlg(`<h2>Nuevo recordatorio</h2><div class="stack"><label>Qué quieres recordar<input id="note-text" maxlength="200" placeholder="Bajar lento en la sentadilla" autocomplete="off"></label><button class="main" data-dlg="save">Guardar</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{save(){const text=$('#note-text').value.trim();if(!text)return $('#note-text').focus();state.notes.push({id:core.uid(),text});save();closeDlg();render()}});$('#note-text').focus()},
   doneNote(b){state.notes=state.notes.filter(n=>n.id!==b.dataset.id);save();render()},
-  sub(b){sound.hush();checkPush();go({sub:b.dataset.v||null})},
+  sub(b){sound.hush();if(b.dataset.v==='ayuda')return tour();checkPush();go({sub:b.dataset.v||null})},
   set(b){state.settings[b.dataset.k]=b.dataset.v;save();render();if(b.dataset.k==='volume')acts.testSound({dataset:{k:'restAlarm'}})},
   setAlarm(b){state.settings[b.dataset.k]=b.dataset.v;save();render();acts.testSound(b)},
   testSound(b){sound.unlock();sound.ring(sound.ALARMS[state.settings[b.dataset.k]].notes,state.settings.volume)},
@@ -617,12 +676,14 @@ store.onOtherTab(()=>{state=store.load();if(dlg.open)dlg.addEventListener('close
 const cover=$('#cover');
 cover.addEventListener('click',()=>cover.remove());
 cover.addEventListener('animationend',ev=>{if(ev.target===cover)cover.remove()});
-recoveryToken=cloud.recovery();
-if(recoveryToken) view.entry='nueva';
+const mailLink=cloud.fromMail();
+if(mailLink?.kind==='nueva'){recoveryToken=mailLink.token;view.entry='nueva'}
 else if(cloud.enabled&&!cloud.user()&&!state.session){let skip=null;try{skip=localStorage.getItem('gym-sin-cuenta')}catch{}if(!skip)view.entry='entrar'}
 if(state.session){view.train=true;cover.remove()} // en pleno entrenamiento, directo al reloj
 render();
-push.mirror(state);checkPush();sync().catch(()=>{});refreshCoach();
+push.mirror(state);checkPush();sync().catch(()=>{}).then(()=>{if(quiet())checkTerms()});refreshCoach();
+if(mailLink?.kind==='confirmado') ask('¡Correo confirmado!','Tu cuenta está lista. Si instalaste 1•paso en tu teléfono, vuelve a la app y entra con tu correo.',[]);
+if(mailLink?.kind==='vencido') ask('El enlace venció','Pide uno nuevo desde la app.',[]);
 store.openPhotos(usedPhotos()).then(()=>{if(store.photos.size&&!dlg.open&&!document.activeElement?.matches('input,select'))render()});
 navigator.storage?.persist?.().catch(()=>{});
 // Se actualiza sola: busca versión nueva al abrir y cada vez que vuelves a la app. Recarga solo cuando no interrumpe nada.

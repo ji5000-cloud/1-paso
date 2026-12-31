@@ -1,0 +1,37 @@
+#!/bin/bash
+# Prueba las reglas de privacidad en una base local y desechable (requiere PostgreSQL y root).
+cd "$(dirname "$0")"; PG=$(ls -d /usr/lib/postgresql/*/bin | tail -1); D=$(mktemp -d); chown postgres $D
+su postgres -c "$PG/initdb -A trust -D $D/d >/dev/null 2>&1 && $PG/pg_ctl -D $D/d -o '-p 5499 -k $D' -w start >/dev/null"
+{ cat <<'E'
+\set QUIET on
+create role anon; create role authenticated; create schema auth; grant usage on schema auth to authenticated,anon; create table auth.users(id uuid primary key, email text);
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('x.uid',true),'')::uuid$$;
+insert into auth.users select ('00000000-0000-0000-0000-00000000000'||i)::uuid, i||'@x.cl' from generate_series(1,5) i;
+E
+cat tablas.sql profes.sql verificacion.sql verificacion.sql; cat <<'E'
+\set D '''00000000-0000-0000-0000-000000000005'''
+\set P '''00000000-0000-0000-0000-000000000001'''
+\set A '''00000000-0000-0000-0000-000000000002'''
+\set X '''00000000-0000-0000-0000-000000000003'''
+insert into admins values(:D); create function v(boolean, text) returns text language sql as $$select case when $1 then 'ok ' else 'MAL ' end||$2$$; grant execute on function v to anon, authenticated;
+create function falla(q text, n text) returns text language plpgsql as $$begin execute q; return 'MAL '||n; exception when others then return 'ok '||n; end$$; grant execute on function falla to anon, authenticated;
+set role authenticated;
+set x.uid=:A; insert into datos(estado) values('{"days":[{"n":1}],"history":[{"end":5}],"profile":{"weight":60},"notes":["privado"]}');
+set x.uid=:P; select falla($$select pedir_profe('Caro','x')$$,'exige acreditar'); select pedir_profe('Caro','Preparadora física, INACAP');
+select codigo as cod from profes \gset
+select v((select estado='pendiente' from profes),'parte pendiente'), v((select count(*)=0 from por_revisar()),'no ve solicitudes');
+select falla($$select resolver_profe(auth.uid(), true)$$,'no se aprueba solo'), falla($$update profes set estado='verificado'$$,'no cambia su estado'), falla($$insert into admins values(auth.uid())$$,'no se hace admin'), falla($$select * from admins$$,'no ve admins');
+set x.uid=:A; select v(unirme(:'cod','Ana',false) is null,'pendiente no recibe alumnos');
+set x.uid=:D; select v((select correo='1@x.cl' from por_revisar()),'el dueño la ve'); select resolver_profe(:P,true); select pedir_profe('Dueño','Soy el dueño');select v((select estado='verificado' from profes),'dueño verificado directo');
+set x.uid=:P; select pedir_profe('Otra Persona','Quiero cambiar mi nombre'); select v((select nombre='Caro' and estado='verificado' from profes),'verificada no cambia de nombre');
+set x.uid=:A; select v(unirme(lower(:'cod')||' ','Ana',null)='Caro','se une'); select falla($$insert into vinculos(alumno,profe,alumno_nombre,profe_nombre) values(auth.uid(),auth.uid(),'a','b')$$,'vinculo solo con codigo');
+set x.uid=:P; select v(ver_alumno(:A)->>'profile' is null and ver_alumno(:A)->'days' is not null and not ver_alumno(:A) ? 'notes','ve solo lo permitido'), v((select count(*)=1 from mis_alumnos()),'lista'), v((select count(*)=0 from datos),'no lee datos directo');
+insert into rutinas(alumno,dias) values(:A,'[]'); update vinculos set comparte_perfil=true; select v((select not comparte_perfil from vinculos),'no fuerza compartir'); select falla($$insert into rutinas(alumno,dias) values('00000000-0000-0000-0000-000000000003','[]')$$,'no manda a ajenos');
+set x.uid=:X; select v(ver_alumno(:A) is null and (select count(*)=0 from vinculos) and (select count(*)=0 from rutinas) and (select count(*)=0 from datos) and (select count(*)=0 from profes),'ajeno no ve nada');
+set x.uid=:D; select v(ver_alumno(:A) is null and (select count(*)=0 from datos),'el dueño tampoco ve entrenamientos'); select resolver_profe(:P,false);
+set x.uid=:P; select v(ver_alumno(:A) is null and (select count(*)=0 from mis_alumnos()),'al quitarle el permiso deja de ver'); select falla($$insert into rutinas(alumno,dias) values('00000000-0000-0000-0000-000000000002','[]') on conflict(profe,alumno) do update set nota='x'$$,'ni manda rutinas');
+set x.uid=:A; select eliminar_cuenta();
+set role authenticated; set x.uid=''; select eliminar_cuenta(); reset role; select v((select count(*)=4 from auth.users) and (select count(*)=0 from datos) and (select count(*)=0 from vinculos) and (select count(*)=0 from rutinas),'eliminar borra solo lo propio');
+set role anon; select falla('select mis_alumnos()','sin cuenta no lista'), falla('select eliminar_cuenta()','sin cuenta no elimina'), falla('select * from profes','sin cuenta no ve profes'), falla('select por_revisar()','sin cuenta no revisa');
+E
+} | su postgres -c "psql -h $D -p 5499 -qAt" 2>&1 | grep -E "ok |MAL|ERROR" | tr '|' '\n'; su postgres -c "$PG/pg_ctl -D $D/d stop -m fast >/dev/null"; rm -rf $D

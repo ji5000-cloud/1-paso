@@ -3,8 +3,9 @@ const {chromium,devices}=require('playwright');
 const assert=require('assert'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),{execFileSync}=require('child_process');
 const root=path.join(__dirname,'..'),out=process.env.SHOTS||fs.mkdtempSync(path.join(os.tmpdir(),'gym-'));
 const mime={html:'text/html',svg:'image/svg+xml',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json',woff2:'font/woff2'};
+const cab=Object.fromEntries(JSON.parse(fs.readFileSync(path.join(root,'vercel.json'))).headers[0].headers.map(h=>[h.key,h.value.replace(/https:\/\/\w+\.supabase\.co/,'https://demo.supabase.test')]));
 let nuevo=''; // simula que se publicó otra versión
-const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mime[f.split('.').pop()]||'text/plain'});r.end(f.endsWith('config.js')?"export const CLOUD={url:'',key:''};":f.endsWith('sw.js')?d+nuevo:d)})});
+const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{...cab,'content-type':mime[f.split('.').pop()]||'text/plain'});r.end(f.endsWith('config.js')?"export const CLOUD={url:'',key:''};":f.endsWith('sw.js')?d+nuevo:d)})});
 // Errores corregidos: cada caso parte de datos propios en un contexto nuevo.
 async function regresiones(b,url,xl){
   const ex=(id,o={})=>({id,name:id,sets:2,reps:10,target:'10',weight:20,rest:90,figure:null,photo:null,...o});
@@ -100,7 +101,7 @@ async function regresiones(b,url,xl){
     'diseño y alarmas se guardan; nada se desborda con letra muy grande':[[day('A',ex('Remo'),ex('Press inclinado con mancuernas'))],async p=>{
       const shot=n=>process.env.SHOTS&&p.screenshot({path:path.join(process.env.SHOTS,`c-${n}.png`)}),fits=async n=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desborde en '+n);
       const sub=async v=>{await p.click('[aria-label=Configuración]');await p.click(`[data-v=${v}]`)};
-      await p.click('[aria-label=Configuración]');assert.equal(await p.locator('.menu button').count(),5);await shot('menu');await sub('acerca');assert.match(await p.textContent('main'),/Versión \d+\.\d+/);await shot('acerca');
+      await p.click('[aria-label=Configuración]');assert.equal(await p.locator('.menu button').count(),6);await shot('menu');await sub('acerca');assert.match(await p.textContent('main'),/Versión \d+\.\d+/);await shot('acerca');
       await sub('alarmas');await p.click('[data-k=restAlarm][data-v=campana]');await shot('alarmas');await sub('sonido');await p.uncheck('#set-sound');await shot('sonido');
       await sub('diseno');await shot('diseno');await p.click('[data-v=verde]');await p.click('[data-v=claro]');await p.click('[data-v=enorme]');await shot('diseno-claro');
       await p.reload();assert.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(246, 241, 236)');
@@ -143,7 +144,7 @@ async function regresiones(b,url,xl){
     'cuentas: crear, sincronizar entre dos teléfonos, borrar, cerrar sesión y profes':[[day('Mia',ex('Remo',{sets:1}))],async(p,ctx)=>{
       const API='https://demo.supabase.test',db={users:{},rows:{}},json=(r,status,b)=>r.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},body:b===undefined?'':JSON.stringify(b)});
       const session=u=>({access_token:'t-'+u.id,refresh_token:'r',expires_in:3600,user:u});let off=false;
-      const server=async c=>{await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:`export const CLOUD={url:'${API}',key:'k'}`}));
+      const server=async c=>{await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',headers:cab,body:`export const CLOUD={url:'${API}',key:'k'}`}));
         await c.route(API+'/**',async r=>{const q=r.request(),u=new URL(q.url()),b=q.postDataJSON?.();if(q.method()==='OPTIONS')return json(r,200);if(off)return r.abort();
           if(u.pathname.endsWith('/signup')){if(db.users[b.email])return json(r,422,{error_code:'user_already_exists'});const x=db.users[b.email]={id:'id'+Object.keys(db.users).length,email:b.email,user_metadata:b.data,pass:b.password};return json(r,200,session(x))}
           if(u.pathname.endsWith('/token')){const x=db.users[b.email];return x&&x.pass===b.password?json(r,200,session(x)):json(r,400,{error_code:'invalid_credentials'})}
@@ -156,7 +157,7 @@ async function regresiones(b,url,xl){
       await a.fill('#en-mail','ana@x.cl');await a.fill('#en-pass','nada');await a.click('[type=submit]');await a.waitForSelector('text=no coinciden');
       await a.click('[aria-label="Más opciones"]');if(process.env.SHOTS)await a.screenshot({path:path.join(process.env.SHOTS,'puntitos.png')});await a.click('#dlg [data-dlg=close]');
       await a.click('text=Crear cuenta');await a.fill('#en-name','Ana <i>');await a.fill('#en-mail','ana@x.cl');await a.fill('#en-pass','corta');await a.click('[type=submit]');assert.ok(await a.isVisible('#en-err'));
-      await a.fill('#en-pass','claveLarga1');await a.click('[type=submit]');await a.waitForSelector('text=Tus datos están en tu cuenta');assert.equal(db.rows.id0.days[0].name,'Mia');assert.equal(db.rows.id0.profile.name,'Ana <i>');assert.ok(!('session' in db.rows.id0));
+      await a.fill('#en-pass','claveLarga1');await a.click('[type=submit]');await a.waitForSelector('text=debes aceptar los términos');await a.click('text=Política de privacidad');await a.waitForSelector('text=Quién cuida tus datos');await a.click('[data-dlg=done]');assert.equal(await a.inputValue('#en-mail'),'ana@x.cl');await a.check('#en-terms');if(process.env.SHOTS)await a.screenshot({path:path.join(process.env.SHOTS,'n-crear.png')});await a.click('[type=submit]');await a.waitForSelector('.tour');for(let i=0;i<7;i++)await a.click('[data-dlg=next]');await a.click('text=¡A entrenar!');assert.ok(db.users['ana@x.cl'].user_metadata.terms);assert.equal(db.rows.id0.days[0].name,'Mia');assert.equal(db.rows.id0.profile.name,'Ana <i>');assert.ok(!('session' in db.rows.id0));
       await a.click('text=Iniciar');await a.click('#clock');await a.click('text=Guardar entrenamiento');await a.click('text=¡Vamos!');await a.waitForTimeout(3600);assert.equal(db.rows.id0.history.length,1);
       // segundo teléfono, con una rutina propia hecha sin cuenta
       const c2=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,serviceWorkers:'block'});await server(c2);const q=await c2.newPage();await open(q);
@@ -167,7 +168,7 @@ async function regresiones(b,url,xl){
       // sin internet avisa antes de perder nada; con internet cierra y limpia el teléfono
       await a.click('[aria-label=Configuración]');await a.click('[data-v=cuenta]');off=true;await a.click('text=Cerrar sesión');await a.waitForSelector('#dlg >> text=No hay conexión');await a.click('#dlg [data-dlg=close]');off=false;
       await a.click('text=Cerrar sesión');await a.waitForSelector('#dlg >> text=guardados en tu cuenta');await a.click('#dlg [data-dlg=b0]');await a.waitForSelector('h1 >> text=Entrar');assert.equal((await saved(a)).days.length,0);assert.equal(db.rows.id0.days.length,4);
-      await a.click('[aria-label="Más opciones"]');await a.click('text=Soy profe');assert.ok(await a.isVisible('.badge'));await a.click('text=Crear cuenta');await a.fill('#en-name','Profe');await a.fill('#en-mail','p@x.cl');await a.fill('#en-pass','claveLarga1');await a.click('[type=submit]');await a.waitForSelector('text=Tus datos están en tu cuenta');assert.equal(db.users['p@x.cl'].user_metadata.role,'profe');assert.equal(db.rows.id1.days.length,0);
+      await a.click('[aria-label="Más opciones"]');await a.click('text=Soy profe');assert.ok(await a.isVisible('.badge'));await a.click('text=Crear cuenta');await a.fill('#en-name','Profe');await a.fill('#en-mail','p@x.cl');await a.fill('#en-pass','claveLarga1');await a.check('#en-terms');await a.click('[type=submit]');await a.click('text=Saltar');assert.equal(db.users['p@x.cl'].user_metadata.role,'profe');assert.equal(db.rows.id1.days.length,0);
       await c1.close();await c2.close();
       // sin servidor configurado, nada cambia
       await p.reload();assert.equal(await p.textContent('h1'),'Mia');
@@ -193,23 +194,30 @@ async function regresiones(b,url,xl){
     }],
     'profes: código, unirse, ver al alumno, mandar rutina y dejarlo':[[day('A',ex('Remo'))],async()=>{
       const API='https://demo.supabase.test',cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},db={users:{},datos:{},link:null,rut:null};
-      const setup=async c=>{await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:`export const CLOUD={url:'${API}',key:'k'}`}));
+      const setup=async c=>{await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',headers:cab,body:`export const CLOUD={url:'${API}',key:'k'}`}));
         await c.route(API+'/**',async r=>{const q=r.request(),u=new URL(q.url()),m=q.method(),end=u.pathname.split('/').pop(),j=(b,st=200)=>r.fulfill({status:st,contentType:'application/json',headers:cors,body:b===undefined?'':JSON.stringify(b)});if(m==='OPTIONS')return j({});
           const b=q.postData()?q.postDataJSON():null,id=(q.headers().authorization??'').slice(9),me=Object.values(db.users).find(x=>x.id===id),ses=x=>({access_token:'t-'+x.id,refresh_token:'r',expires_in:3600,user:x});
           if(end==='signup'){const x=db.users[b.email]={id:'u'+Object.keys(db.users).length,email:b.email,user_metadata:b.data};return j(ses(x))}
           if(end==='user'){Object.assign(me.user_metadata,b.data);return j(me)}
           if(end==='datos'){if(m==='GET')return j(db.datos[id]?[{estado:db.datos[id]}]:[]);db.datos[id]=b.estado;return j(undefined,201)}
-          if(end==='ser_profe'){db.prof={id,name:b.p_nombre};return j('ABC234')}
-          if(end==='unirme'){if(b.p_codigo!=='ABC234')return j(null);db.link={alumno:id,profe:db.prof.id,profe_nombre:db.prof.name,alumno_nombre:b.p_nombre,comparte_perfil:b.p_perfil};return j(db.prof.name)}
+          if(end==='pedir_profe'){db.prof={user_id:id,nombre:b.p_nombre,acredita:b.p_acredita,codigo:'ABC234',estado:'pendiente'};return j(undefined,204)}
+          if(end==='profes')return j(db.prof?.user_id===id?[db.prof]:[]);
+          if(end==='por_revisar')return j(me?.email==='d@x.cl'&&db.prof?.estado==='pendiente'?[{id:db.prof.user_id,nombre:db.prof.nombre,acredita:db.prof.acredita,correo:'c@x.cl'}]:[]);
+          if(end==='resolver_profe'){db.prof.estado=b.p_ok?'verificado':'rechazado';return j(undefined,204)}
+          if(end==='eliminar_cuenta'){delete db.users[me.email];delete db.datos[id];return j(undefined,204)}
+          if(end==='unirme'){if(b.p_codigo!=='ABC234'||db.prof?.estado!=='verificado')return j(null);db.link={alumno:id,profe:db.prof.user_id,profe_nombre:db.prof.nombre,alumno_nombre:b.p_nombre,comparte_perfil:b.p_perfil};return j(db.prof.nombre)}
           if(end==='mis_alumnos')return j(db.link?.profe===id?[{alumno:db.link.alumno,nombre:db.link.alumno_nombre,ultimo:db.datos[db.link.alumno]?.history.at(-1)?.end??null}]:[]);
           if(end==='ver_alumno'){const d=db.datos[db.link?.alumno]??{};return j(db.link?{nombre:db.link.alumno_nombre,days:d.days??[],history:d.history??[],profile:db.link.comparte_perfil?d.profile:null}:null)}
           if(end==='vinculos'){if(m==='GET')return j(db.link?.alumno===id?[db.link]:[]);if(m==='PATCH')Object.assign(db.link,b);if(m==='DELETE')db.link=db.rut=null;return j(undefined,204)}
           if(end==='rutinas'){if(m==='GET')return j(db.rut?.alumno===id?[db.rut]:[]);if(m==='POST')db.rut=b;if(m==='DELETE')db.rut=null;return j(undefined,201)}
           return j({})})};
       const nuevo1=async(name,mail,profe)=>{const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,serviceWorkers:'block'});await setup(c);const p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>mal.push('profes: '+e.message));await p.goto(url);await p.waitForSelector('#cover',{state:'detached'});
-        if(profe){await p.click('[aria-label="Más opciones"]');await p.click('text=Soy profe')}await p.click('text=Crear cuenta');await p.fill('#en-name',name);await p.fill('#en-mail',mail);await p.fill('#en-pass','claveLarga1');await p.click('[type=submit]');await p.waitForSelector('text=Tus datos están en tu cuenta');return p};
+        if(profe){await p.click('[aria-label="Más opciones"]');await p.click('text=Soy profe')}await p.click('text=Crear cuenta');await p.fill('#en-name',name);await p.fill('#en-mail',mail);await p.fill('#en-pass','claveLarga1');await p.check('#en-terms');await p.click('[type=submit]');await p.click('text=Saltar');return p};
       const shot=(p,n)=>process.env.SHOTS&&p.screenshot({path:path.join(process.env.SHOTS,`p-${n}.png`)}),fits=async p=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-      const profe=await nuevo1('Caro <i>','c@x.cl',true);await profe.click('nav [data-v=coach]');await profe.waitForSelector('text=ABC234');await shot(profe,'vacio');
+      const profe=await nuevo1('Caro <i>','c@x.cl',true);await profe.click('nav [data-v=coach]');await profe.click('text=Pedir verificación');await profe.fill('#at-proof','corto');await profe.click('[data-dlg=save]');assert.ok(await profe.isVisible('#at-err'));await profe.fill('#at-proof','Preparadora física <script>, INACAP 2020');await profe.click('[data-dlg=save]');await profe.waitForSelector('text=está en revisión');assert.doesNotMatch(await profe.textContent('main'),/ABC234/);await shot(profe,'revision');
+      const dueno=await nuevo1('Dueño','d@x.cl');await dueno.click('text=Probar con una rutina de ejemplo');await dueno.waitForSelector('text=1 profe espera tu aprobación');await dueno.click('text=Revisar');assert.match(await dueno.textContent('main'),/Caro <i>[^]*c@x\.cl[^]*<script>/);await shot(dueno,'aprobar');await dueno.click('text="Aprobar"');await dueno.click('#dlg [data-dlg=b0]');await dueno.waitForSelector('text=Profe aprobado');
+      await dueno.click('[aria-label=Configuración]');await dueno.click('[data-v=cuenta]');await dueno.click('text=Eliminar mi cuenta');await dueno.click('#dlg [data-dlg=b0]');await dueno.click('text=para siempre');await dueno.waitForSelector('text=Tu cuenta fue eliminada');assert.equal(db.users['d@x.cl'],undefined);assert.equal((await saved(dueno)).days.length,0);assert.equal(await dueno.textContent('h1'),'Entrar');await dueno.context().close();
+      await profe.click('nav [data-v=hoy]');await profe.click('nav [data-v=coach]');await profe.waitForSelector('text=ABC234');await shot(profe,'vacio');
       const al=await nuevo1('Ana <b>','a@x.cl');await al.click('text=Probar con una rutina de ejemplo');await al.click('text=Iniciar');await al.click('#clock');await al.click('text=Terminar');await al.click('#dlg >> text=Guardar entrenamiento');await al.click('text=¡Vamos!');
       await al.click('nav [data-v=coach]');await al.click('text=Unirme con un código');await al.fill('#jo-code','ZZZ999');await al.click('[data-dlg=save]');await al.waitForSelector('text=No encontré ese código');await al.fill('#jo-code','abc 234');await al.click('[data-dlg=save]');await al.waitForSelector('text=Tu profe en 1•paso');await shot(al,'alumno');
       await profe.click('nav [data-v=hoy]');await profe.click('nav [data-v=coach]');await profe.click('.menu >> text=Ana <b>');await profe.waitForSelector('text=Prefiere no compartir');assert.match(await profe.textContent('main'),/Entrenó hoy · 1 entrenamiento/);await shot(profe,'detalle');await fits(profe);
@@ -222,6 +230,12 @@ async function regresiones(b,url,xl){
       await al.click('[aria-label=Configuración]');await al.click('[data-v=cuenta]');assert.match(await al.textContent('main'),/Tu profe Caro <i> puede ver/);await al.click('nav [data-v=coach]');await al.click('text=Dejar a este profe');await al.click('#dlg [data-dlg=b0]');await al.waitForSelector('text=Unirme con un código');assert.equal(db.link,null);
       await profe.click('text=← Mis alumnos');await profe.waitForSelector('text=Comparte tu código');await profe.setViewportSize({width:320,height:568});await fits(profe);
       await al.click('[aria-label=Configuración]');await al.click('[data-v=cuenta]');await al.click('text=Soy profe');await al.waitForSelector('text=Ahora eres profe');await al.context().close();await profe.context().close();
+    }],
+    'tutorial, términos y enlaces de los correos':[[],async p=>{
+      await p.click('text=Ver cómo se usa');await p.setViewportSize({width:320,height:568});for(let i=0;i<8;i++){assert.ok(await p.evaluate(()=>{const d=document.querySelector('#dlg');return d.scrollWidth<=d.clientWidth+1}));if(i===3&&process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'n-tour.png')});await p.click('[data-dlg=next]')}assert.ok(!await p.isVisible('#dlg'));
+      await p.click('[aria-label=Configuración]');await p.click('text=Cómo se usa');await p.click('text=Saltar');await p.click('[data-v=acerca]');await p.click('text=Términos y condiciones');assert.match(await p.textContent('#dlg'),/no es un servicio médico/);if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'n-legal.png')});await p.click('[data-dlg=done]');
+      const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,serviceWorkers:'block'});await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const CLOUD={url:'https://demo.supabase.test',key:'k'}"}));
+      for(const [h,t] of [['#access_token=x&type=signup','¡Correo confirmado!'],['#error=access_denied&error_code=otp_expired','El enlace venció'],['#access_token=x&type=recovery','Nueva contraseña']]){const q=await c.newPage();q.setDefaultTimeout(5000);await q.goto(url+h);await q.waitForSelector(`text=${t}`);assert.equal(new URL(q.url()).hash,'');await q.close()}await c.close();
     }],
   };
   const mal=[];

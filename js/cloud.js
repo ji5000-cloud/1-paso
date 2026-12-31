@@ -14,11 +14,12 @@ async function call(path,{method='POST',body,token,headers={}}={}){
   if(!r.ok) throw Object.assign(new Error(SAY[d?.error_code]??'El servidor no respondió bien. Inténtalo de nuevo.'),{status:r.status,code:d?.error_code});
   return d;
 }
-const enter=s=>{keep({access:s.access_token,refresh:s.refresh_token,until:Date.now()+s.expires_in*1000,user:{id:s.user.id,email:s.user.email,name:s.user.user_metadata?.name??'',role:s.user.user_metadata?.role==='profe'?'profe':'alumno'}});return me.user};
+const enter=s=>{keep({access:s.access_token,refresh:s.refresh_token,until:Date.now()+s.expires_in*1000,user:{id:s.user.id,email:s.user.email,name:s.user.user_metadata?.name??'',role:s.user.user_metadata?.role==='profe'?'profe':'alumno',terms:String(s.user.user_metadata?.terms??'')}});return me.user};
 export const signIn=async(email,password)=>enter(await call('/auth/v1/token?grant_type=password',{body:{email,password}}));
 // null = la cuenta se creó, pero falta confirmar el correo
-export async function signUp(email,password,name,role){const s=await call('/auth/v1/signup',{body:{email,password,data:{name,role}}});return s.access_token?enter(s):null}
-export const recover=email=>call(`/auth/v1/recover?redirect_to=${encodeURIComponent(location.origin+location.pathname)}`,{body:{email}});
+const back=()=>`redirect_to=${encodeURIComponent(location.origin+location.pathname)}`;
+export async function signUp(email,password,name,role,terms){const s=await call('/auth/v1/signup?'+back(),{body:{email,password,data:{name,role,terms,terms_at:new Date().toISOString()}}});return s.access_token?enter(s):null}
+export const recover=email=>call('/auth/v1/recover?'+back(),{body:{email}});
 export async function signOut(){const t=me?.access;keep(null);if(t)try{await call('/auth/v1/logout?scope=local',{token:t})}catch{}}
 let renewing=null;
 async function token(){
@@ -27,8 +28,14 @@ async function token(){
   try{await renewing}catch(e){if(e.status>=400&&e.status<500&&e.status!==429)keep(null);throw e}
   return me.access;
 }
-// Enlace del correo de recuperación: #access_token=…&type=recovery
-export function recovery(){const h=new URLSearchParams(location.hash.slice(1));if(!enabled||h.get('type')!=='recovery'||!h.get('access_token'))return null;history.replaceState(null,'',location.pathname);return h.get('access_token')}
+export const resend=email=>call('/auth/v1/resend?'+back(),{body:{type:'signup',email}});
+// Enlaces de los correos: #access_token=…&type=recovery | signup, o #error_code=…
+export function fromMail(){
+  const h=new URLSearchParams(location.hash.slice(1)),type=h.get('type'),t=h.get('access_token');
+  if(!enabled||!(t||h.get('error_code'))) return null;
+  history.replaceState(null,'',location.pathname);
+  return !t?{kind:'vencido'}:type==='recovery'?{kind:'nueva',token:t}:{kind:'confirmado'};
+}
 export const newPassword=(t,password)=>call('/auth/v1/user',{method:'PUT',token:t,body:{password}});
 
 export async function pull(){const d=await call(`/rest/v1/datos?select=estado&user_id=eq.${me.user.id}`,{method:'GET',token:await token()});return d[0]?.estado??null}
@@ -37,8 +44,14 @@ export async function push(state){await call('/rest/v1/datos?on_conflict=user_id
 /* Profes y alumnos: reglas en supabase/profes.sql */
 const rest=async(path,o={})=>call('/rest/v1/'+path,{...o,token:await token()});
 const rpc=(name,body={})=>rest('rpc/'+name,{body});
-export async function setRole(role){const d=await call('/auth/v1/user',{method:'PUT',token:await token(),body:{data:{role}}});keep({...me,user:{...me.user,role:d.user_metadata?.role==='profe'?'profe':'alumno'}})}
-export const teacherCode=name=>rpc('ser_profe',{p_nombre:name});
+const setData=async(data,mine)=>{await call('/auth/v1/user',{method:'PUT',token:await token(),body:{data}});keep({...me,user:{...me.user,...mine}})};
+export const setRole=role=>setData({role},{role});
+export const acceptTerms=terms=>setData({terms,terms_at:new Date().toISOString()},{terms});
+export async function deleteAccount(){await rpc('eliminar_cuenta');keep(null)}
+export const askTeacher=(name,proof)=>rpc('pedir_profe',{p_nombre:name,p_acredita:proof});
+export const myRequest=async()=>(await rest(`profes?select=codigo,estado,nombre,acredita&user_id=eq.${me.user.id}`,{method:'GET'}))[0]??null;
+export const toReview=()=>rpc('por_revisar');
+export const review=(id,ok)=>rpc('resolver_profe',{p_id:id,p_ok:ok});
 export const students=()=>rpc('mis_alumnos');
 export const student=id=>rpc('ver_alumno',{p_alumno:id});
 export const join=(code,name,share)=>rpc('unirme',{p_codigo:code,p_nombre:name,p_perfil:share});
