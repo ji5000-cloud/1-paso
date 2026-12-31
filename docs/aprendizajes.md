@@ -11,12 +11,14 @@
 - Le gusta una barra inferior con íconos (mostró la de SHEIN). Pidió logo animado al abrir, desafíos y premios.
 - Quiere chat con profesores y amigos, y una sección para profes. Necesita servidor y cuentas: falta que decida.
 - En el inicio quiere ver consejos, logros, recordatorios y mensajes de los profes (esto último, cuando haya servidor).
+- Quiere notificaciones: "recuerda, hoy tienes entrenamiento" y "perderás tu racha". Se mandan con GitHub Actions (18:00 hora de Chile, supuesta por la hora de una captura y sin confirmar).
 - Idea de negocio, "en veremos" (no construir ni insistir): entrenamiento personalizado pagado; los profesores ven el perfil del alumno y cobran, y la app se queda con un 19 % para mantenerse. Necesita cuentas y servidor primero.
 
 ## Lo que aprendimos del iPhone
 - Safari: el audio que se mezcla con la música se calla con el modo silencio. El que suena en silencio (`playback`) corta la música. Se eligió no cortar la música.
 - Un botón no quita el foco de un campo de texto: no dependas de `blur`.
 - La alarma necesita un toque previo en la pantalla; tras recargar no suena hasta el siguiente toque.
+- Las notificaciones solo funcionan con la app instalada en la pantalla de inicio. Safari exige mostrar algo en cada aviso. Con el teléfono bloqueado la app se congela: la alarma del descanso no puede salir sola.
 
 ## Pendientes conocidos
 - "+ serie" tocado por error no se puede quitar.

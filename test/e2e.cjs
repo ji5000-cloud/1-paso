@@ -123,6 +123,16 @@ async function regresiones(b,url,xl){
       await p.click('.notes .row >> nth=1 >> text=Ver');assert.equal(await p.textContent('h1'),'Cuenta');await Promise.all([p.waitForEvent('download'),p.click('text=Guardar una copia')]);
       await p.click('nav [data-v=hoy]');assert.doesNotMatch(await p.textContent('main'),/Guarda una copia/);await p.click('.wins');assert.equal(await p.textContent('h1'),'Desafíos');
     }],
+    'notificaciones: se activan, dan el código y el aviso se escribe en el teléfono':[[day('Pierna',ex('Sentadilla'))],async(p,ctx)=>{
+      const origin=new URL(url).origin;await ctx.grantPermissions(['notifications','clipboard-read','clipboard-write'],{origin});
+      await p.evaluate(()=>{let sub=null;PushManager.prototype.subscribe=async o=>{window.llave=o.applicationServerKey.length;return sub={endpoint:'https://web.push.apple.com/x',unsubscribe:async()=>sub=null}};PushManager.prototype.getSubscription=async()=>sub;return navigator.serviceWorker.ready.then(()=>0)});
+      await p.click('[aria-label=Configuración]');await p.click('[data-v=alarmas]');await p.click('text=Activar notificaciones');await p.click('text=Copiar mi código');
+      const c=JSON.parse(Buffer.from(await p.evaluate(()=>navigator.clipboard.readText()),'base64url'));assert.equal(c.endpoint,'https://web.push.apple.com/x');assert.ok(c.key.d&&c.tz);assert.equal(await p.evaluate(()=>window.llave),65);
+      if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'avisos.png')});await p.click('#dlg [data-dlg=close]');
+      // Chromium sin ventana niega mostrar notificaciones: se lee lo que sw.js pediría mostrar.
+      const sw=ctx.serviceWorkers()[0];assert.deepEqual(await sw.evaluate(()=>new Promise((ok,no)=>{self.registration.showNotification=async(t,o)=>ok([t,o.body]);self.dispatchEvent(new PushEvent('push'));setTimeout(()=>no(new Error('sin aviso')),2000)})),['Recuerda: hoy tienes entrenamiento','Te toca Pierna.']);
+      await p.click('text=Desactivar');assert.ok(await p.isVisible('text=Activar notificaciones'));
+    }],
   };
   const mal=[];
   for(const [name,[days,fn]] of Object.entries(casos)){

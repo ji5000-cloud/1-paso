@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {weekGoals,medals,records,newMedals,streak,weekDays,reminders} from '../js/goals.js';
+import {weekGoals,medals,records,newMedals,streak,weekDays,reminders,notice} from '../js/goals.js';
 const at=(m,d,h=18)=>new Date(2026,m-1,d,h).getTime();
 const w=(t,...ex)=>({id:String(t),dayId:'a',dayName:'A',start:t,end:t+36e5,exercises:ex.map(([name,...done])=>({name,done:done.map(([reps,weight,unit])=>({reps,weight,at:t,...(unit?{unit}:{})}))}))});
 const st=(history,days=[])=>({days,history});
@@ -46,4 +46,15 @@ test('recordatorios: solo los que vienen al caso y máximo tres',()=>{
   const h=[21,22,23,28,29].map(d=>w(at(12,d),['A',[1,1]])),now=new Date(2026,11,30);
   assert.ok(ids(st(h),now).includes('copia')); assert.ok(!ids({...st(h),backupAt:at(12,20)},now).includes('copia'));
   assert.ok(ids(st(h),now).length<=3);
+});
+test('notificación: dice lo que corresponde al día',()=>{
+  const d=(id,weekday)=>({id,name:id,weekday,exercises:[{name:'Remo',sets:3}]}),thu=new Date(2026,11,31,18),fri=new Date(2027,0,1,18),sun=new Date(2027,0,3,18);
+  assert.match(notice(st([],[d('Pierna',4)]),thu).title,/^Recuerda: hoy tienes entrenamiento/); assert.match(notice(st([],[d('Pierna',4)]),thu).body,/Pierna/);
+  const old=[w(at(12,16),['A',[1,1]]),w(at(12,23),['A',[1,1]])];
+  assert.match(notice(st(old,[d('Pierna',4)]),fri).title,/perderás tu racha de 2 semanas/i);
+  assert.match(notice(st(old,[]),sun).body,/último día/i);
+  assert.match(notice(st([...old,w(at(12,31,9),['A',[1,1]])],[d('Pierna',4)]),thu).title,/Ya entrenaste hoy/);
+  assert.match(notice(st([w(at(12,29),['A',[1,1]])],[d('Pierna',2)]),thu).title,/descanso/i);
+  assert.match(notice(st([],[d('Empuje',null)]),thu).body,/Empuje/);
+  assert.ok(notice(st([]),thu).title);
 });

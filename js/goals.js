@@ -1,5 +1,5 @@
 // Desafíos y medallas. Todo se calcula desde el historial: no hay nada extra que guardar.
-import {norm} from './core.js';
+import {norm,pickDay} from './core.js';
 const monday=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7)};
 const dayKey=t=>new Date(t).toDateString();
 const sets=h=>h.reduce((a,w)=>a+w.exercises.reduce((b,e)=>b+e.done.length,0),0);
@@ -68,4 +68,16 @@ export function reminders(state,now){
   const m=medals(state,now)[0],need=m.next-m.have;
   if(m.next>1&&need<=2) out.push({id:'medalla',text:`Estás a ${need===1?'1 entrenamiento':`${need} entrenamientos`} de tu próxima medalla.`,go:'desafios'});
   return out.slice(0,3);
+}
+
+// Texto de la notificación diaria. Lo usa sw.js dentro del teléfono.
+export function notice(state,now){
+  const h=state.history,days=state.days.filter(d=>d.exercises.length),run=streak(h,now).now,weeks=run===1?'1 semana':`${run} semanas`;
+  const thisWeek=h.some(w=>w.start>=monday(now).getTime()),wd=now.getDay();
+  if(h.some(w=>dayKey(w.start)===dayKey(now))) return {title:'¡Ya entrenaste hoy!',body:run?`Tu racha va en ${weeks}. A descansar.`:'A descansar.'};
+  if(run&&!thisWeek&&[5,6,0].includes(wd)) return {title:`¡Perderás tu racha de ${weeks}!`,body:wd===0?'Hoy es el último día para salvarla. Un entrenamiento corto basta.':'Entrena antes del domingo para salvarla.'};
+  const fixed=days.some(d=>d.weekday!==null),day=days.length?pickDay({days,history:h},now):null;
+  if(!day) return {title:'¿Entrenas hoy?',body:'Crea tu rutina en 1•paso y empieza.'};
+  if(fixed&&day.weekday!==wd) return {title:'Hoy es día de descanso',body:`Lo próximo es ${day.name}.`};
+  return {title:'Recuerda: hoy tienes entrenamiento',body:`Te toca ${day.name}.${run>1?` Llevas ${weeks} de racha.`:''}`};
 }

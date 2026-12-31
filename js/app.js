@@ -4,7 +4,8 @@ import {readXlsx,makeTemplate,SAMPLE} from './xlsx.js';
 import {FIGURES,figureSvg,matchFigure,defaultUnit} from './figures.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
-import {weekGoals,medals,newMedals,records,streak,weekDays,reminders} from './goals.js';
+import * as push from './push.js';
+import {weekGoals,medals,newMedals,records,streak,weekDays,reminders,notice} from './goals.js';
 import {tipFor} from './tips.js';
 import {VERSION,DATE,NEWS} from './version.js';
 
@@ -24,7 +25,7 @@ let view={tab:'hoy',train:false,dayId:null,editDay:null,sub:null,shown:30};
 let endUntil=0;
 
 let failed=false;
-function save(){failed=!store.save(state);if(failed)toast('No se pudo guardar: el teléfono no tiene espacio o la navegación es privada.',6000)}
+function save(){failed=!store.save(state);push.mirror(state);if(failed)toast('No se pudo guardar: el teléfono no tiene espacio o la navegación es privada.',6000)}
 let toastT;
 function toast(t,ms=3200){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
 const okToast=t=>{if(!failed)toast(t)}; // no tapa el aviso de que no se guardó
@@ -133,7 +134,7 @@ function historyView(){
 const GEAR=`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="6.6" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" stroke-width="2"/><path stroke-width="3.6" d="${[0,45,90,135,180,225,270,315].map(d=>{const a=d*Math.PI/180,p=r=>`${(12+r*Math.cos(a)).toFixed(2)} ${(12+r*Math.sin(a)).toFixed(2)}`;return `M${p(7.6)}L${p(10.6)}`}).join('')}"/></svg>`;
 const LABELS={volume:{alto:'Alto',medio:'Medio',bajo:'Bajo'},color:{rojo:'Rojo',azul:'Azul',verde:'Verde',naranja:'Naranja',morado:'Morado',rosa:'Rosa'},
   ground:{oscuro:'Oscuro',negro:'Negro',claro:'Claro'},text:{chica:'Chica',normal:'Normal',grande:'Grande',enorme:'Muy grande'}};
-const SECTIONS={cuenta:['Cuenta','Tus datos y copia de seguridad',accountView],sonido:['Sonido','Encender, apagar y volumen',soundView],diseno:['Diseño','Colores y tamaño de letra',lookView],alarmas:['Alarmas','Elige cómo suenan',alarmsView],acerca:['Acerca de',`Versión ${VERSION}`,aboutView]};
+const SECTIONS={cuenta:['Cuenta','Tus datos y copia de seguridad',accountView],sonido:['Sonido','Encender, apagar y volumen',soundView],diseno:['Diseño','Colores y tamaño de letra',lookView],alarmas:['Alarmas','Sonidos y notificaciones',alarmsView],acerca:['Acerca de',`Versión ${VERSION}`,aboutView]};
 const options=(k,keys=Object.keys(LABELS[k]))=>`<div class="picks" role="group">${keys.map(v=>`<button data-act="set" data-k="${k}" data-v="${v}" aria-pressed="${state.settings[k]===v}">${k==='color'?`<i class="dot" data-color="${v}"></i>`:''}${LABELS[k][v]}</button>`).join('')}</div>`;
 function configView(){
   const x=SECTIONS[view.sub];
@@ -157,9 +158,17 @@ function soundView(){
   <h2>Volumen de la alarma</h2>${options('volume')}<button class="wide" data-act="testSound" data-k="restAlarm">Probar el sonido</button>
   <p class="dim note">También depende del volumen del iPhone: súbelo mientras suena. Con el teléfono en silencio puede no oírse.</p>`;
 }
+let pushOn=false;
+const checkPush=async()=>{const on=await push.active();if(on!==pushOn){pushOn=on;if(view.sub==='alarmas'&&!dlg.open)render()}};
+function pushView(){
+  const body=!push.supported()?'<p>Para activarlas, abre 1•paso desde el ícono de tu pantalla de inicio. En el enlace de prueba no funcionan.</p>'
+    :pushOn?'<p><b>Activadas en este teléfono.</b> Para que lleguen cada día a las 18:00, pega tu código en GitHub.</p><button class="wide" data-act="pushCode">Copiar mi código</button><button class="wide" data-act="pushTest">Probar una notificación</button><button class="wide bare danger" data-act="pushOff">Desactivar</button>'
+    :'<p>Te avisan si hoy tienes entrenamiento o si vas a perder tu racha.</p><button class="main" data-act="pushOn">Activar notificaciones</button>';
+  return `<h2>Notificaciones</h2><div class="panel stack">${body}</div>`;
+}
 function alarmsView(){
   const list=(k,t)=>`<h2>${t}</h2><div class="panel menu" role="group" aria-label="${t}">${Object.entries(sound.ALARMS).map(([v,a])=>`<button data-act="setAlarm" data-k="${k}" data-v="${v}" aria-pressed="${state.settings[k]===v}"><b>${a.label}</b><i aria-hidden="true">${state.settings[k]===v?'✓':''}</i></button>`).join('')}</div>`;
-  return `<p class="dim">Toca una para escucharla y elegirla.${state.settings.sound?'':' Los sonidos están apagados: solo sonarán aquí.'}</p>${list('restAlarm','Fin del descanso')}${list('workAlarm','Fin del contrarreloj')}`;
+  return `${pushView()}<h2>Sonidos</h2><p class="dim">Toca uno para escucharlo y elegirlo.${state.settings.sound?'':' Los sonidos están apagados: solo sonarán aquí.'}</p>${list('restAlarm','Fin del descanso')}${list('workAlarm','Fin del contrarreloj')}`;
 }
 function lookView(){return `<h2>Color</h2>${options('color')}<h2>Fondo</h2>${options('ground')}<h2>Tamaño de letra</h2>${options('text')}`}
 function aboutView(){
@@ -293,14 +302,15 @@ async function wake(){
   if((lock&&!lock.released)||document.visibilityState!=='visible') return;
   try{const l=await navigator.wakeLock?.request('screen');if(l){if(view.train&&(!lock||lock.released))lock=l;else l.release()}}catch{}
 }
+const behind=(title,body)=>{if(document.visibilityState==='hidden')push.show({title,body},'alarma')}; // si la app quedó detrás de otra pero sigue viva
 const alarm=notes=>{if(state.settings.sound)sound.ring(notes,state.settings.volume)};
 setInterval(()=>{
   const s=state.session; if(!s) return;
   const i=s.index,go=s.work&&Date.now()>=s.work.start;
   if(go&&!holding) alarm(sound.START); // empieza la cuenta
   holding=!!go;
-  if(core.finishWork(s,Date.now())){holding=false;save();alarm(sound.ALARMS[state.settings.workAlarm].notes);if(view.train)refreshTrain(s.index!==i||core.isComplete(s));else toast('¡Tiempo! Serie guardada.')}
-  else if(core.finishRest(s,Date.now())){endUntil=Date.now()+3500;save();alarm(sound.ALARMS[state.settings.restAlarm].notes);if(view.train)refreshTrain(s.index!==i);else toast('Terminó el descanso.')}
+  if(core.finishWork(s,Date.now())){holding=false;save();alarm(sound.ALARMS[state.settings.workAlarm].notes);behind('¡Tiempo!','Serie guardada. Empieza el descanso.');if(view.train)refreshTrain(s.index!==i||core.isComplete(s));else toast('¡Tiempo! Serie guardada.')}
+  else if(core.finishRest(s,Date.now())){endUntil=Date.now()+3500;save();alarm(sound.ALARMS[state.settings.restAlarm].notes);behind('Terminó el descanso','A la siguiente serie.');if(view.train)refreshTrain(s.index!==i);else toast('Terminó el descanso.')}
   else if(view.train) paintClock();
 },250);
 // Si está escribiendo un número, no se lo borramos al terminar el descanso, salvo que toque otro ejercicio.
@@ -347,10 +357,17 @@ const acts={
   delDay(){const d=dayBy(view.editDay);ask(`¿Borrar "${d.name}"?`,'Se borra el día con sus ejercicios. Tu historial se conserva.',[{label:'Borrar día',cls:'danger',run(){state.days=state.days.filter(x=>x.id!==d.id);save();go({editDay:null})}}])},
   delWorkout(b){ask('¿Borrar este entrenamiento?','No se puede deshacer.',[{label:'Borrar',cls:'danger',run(){state.history=state.history.filter(w=>w.id!==b.dataset.id);save();render()}}])},
   wipe(){ask('¿Borrar todos tus datos?','Se borran tu rutina, tu historial, tus fotos y tu configuración. No se puede deshacer. Si dudas, guarda una copia antes.',[{label:'Borrar todo',cls:'danger',run(){state=core.emptyState();save();store.clearPhotos();go({tab:'hoy',sub:null,editDay:null,dayId:null});okToast('Se borró todo.')}}])},
+  async pushOn(){try{await push.enable();pushOn=true;render();toast('Notificaciones activadas.')}catch(x){toast(x.message||'No se pudieron activar.',6000)}},
+  async pushOff(){await push.disable();pushOn=false;render();toast('Notificaciones desactivadas.')},
+  async pushTest(){if(!await push.show(notice(state,new Date())))toast('No se pudo mostrar la notificación.')},
+  async pushCode(){
+    const c=await push.code();let ok=false;try{await navigator.clipboard.writeText(c);ok=true}catch{}
+    openDlg(`<h2>${ok?'Código copiado':'Copia este código'}</h2><div class="stack">${ok?'':`<label>Tu código<input id="push-code" readonly value="${esc(c)}"></label>`}<ol class="news"><li>Abre los secretos de tu repositorio en GitHub.</li><li>Toca <b>New repository secret</b>.</li><li>En <b>Name</b> escribe <b>AVISOS</b>.</li><li>En <b>Secret</b> pega el código y guarda.</li></ol><p class="dim">No lo compartas: con él se pueden mandar avisos a tu teléfono.</p><a class="link" href="https://github.com/ji5000-cloud/1-paso/settings/secrets/actions" target="_blank" rel="noopener">Abrir GitHub</a><button class="wide bare" data-dlg="close">Cerrar</button></div>`);
+  },
   goto(b){const v=b.dataset.v;go(v==='cuenta'?{tab:'config',sub:v}:{tab:v,sub:null})},
   addNote(){openDlg(`<h2>Nuevo recordatorio</h2><div class="stack"><label>Qué quieres recordar<input id="note-text" maxlength="200" placeholder="Bajar lento en la sentadilla" autocomplete="off"></label><button class="main" data-dlg="save">Guardar</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{save(){const text=$('#note-text').value.trim();if(!text)return $('#note-text').focus();state.notes.push({id:core.uid(),text});save();closeDlg();render()}});$('#note-text').focus()},
   doneNote(b){state.notes=state.notes.filter(n=>n.id!==b.dataset.id);save();render()},
-  sub(b){sound.hush();go({sub:b.dataset.v||null})},
+  sub(b){sound.hush();checkPush();go({sub:b.dataset.v||null})},
   set(b){state.settings[b.dataset.k]=b.dataset.v;save();render();if(b.dataset.k==='volume')acts.testSound({dataset:{k:'restAlarm'}})},
   setAlarm(b){state.settings[b.dataset.k]=b.dataset.v;save();render();acts.testSound(b)},
   testSound(b){sound.unlock();sound.ring(sound.ALARMS[state.settings[b.dataset.k]].notes,state.settings.volume)},
@@ -403,6 +420,7 @@ cover.addEventListener('click',()=>cover.remove());
 cover.addEventListener('animationend',ev=>{if(ev.target===cover)cover.remove()});
 if(state.session){view.train=true;cover.remove()} // en pleno entrenamiento, directo al reloj
 render();
+push.mirror(state);checkPush();
 store.openPhotos(usedPhotos()).then(()=>{if(store.photos.size&&!dlg.open&&!document.activeElement?.matches('input,select'))render()});
 navigator.storage?.persist?.().catch(()=>{});
-if('serviceWorker' in navigator&&window.top===window) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&window.top===window) navigator.serviceWorker.register('sw.js',{type:'module'}).catch(()=>{});

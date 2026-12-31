@@ -1,0 +1,18 @@
+name: Aviso diario
+on:
+  schedule: # 18:07 en Chile: 21 UTC en verano, 22 UTC en invierno
+    - cron: '7 21 * * *'
+    - cron: '7 22 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node .github/avisos.mjs
+        env:
+          AVISOS: ${{ secrets.AVISOS }}
+          CRON: ${{ github.event.schedule }}
