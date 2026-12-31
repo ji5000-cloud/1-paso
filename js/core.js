@@ -1,7 +1,15 @@
 // Lógica de entrenamiento, sin pantalla ni almacenamiento.
 export const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 export const norm=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-export const emptyState=()=>({v:1,days:[],history:[],session:null});
+// Configuración: cada valor admitido; lo que no calce vuelve al valor por defecto.
+export const SETTINGS={rest:90,prep:5,step:2.5,alarm:true,awake:true,move:true};
+export const CHOICES={rest:[30,45,60,90,120,150,180,240,300],prep:[3,5,10,15],step:[.5,1,1.25,2.5,5,10]};
+export function readSettings(x){
+  const out={...SETTINGS};
+  for(const k in out){const v=x?.[k];if(typeof out[k]==='boolean'?typeof v==='boolean':CHOICES[k].includes(v)) out[k]=v}
+  return out;
+}
+export const emptyState=()=>({v:1,days:[],history:[],session:null,settings:{...SETTINGS}});
 
 export function parseNum(t){
   if(typeof t==='number') return t;
@@ -51,15 +59,14 @@ function advance(s){
 }
 
 const DOUBLE_TAP=800;
-export const PREP=5000; // para ponerse en posición
-export function tapClock(s,now){
+export function tapClock(s,now,prep=SETTINGS.prep){ // prep: segundos para ponerse en posición
   if(now-s.lastTap<DOUBLE_TAP&&s.lastTap) return 'ignored';
   if(s.restEnd!==null){s.lastTap=now;advance(s);return 'skipped'}
   const e=s.exercises[s.index];
   if(!pending(e)) return 'ignored';
   s.lastTap=now;
   if(e.unit!=='secs') return addSet(s,now,{reps:e.reps,weight:e.weight,at:now});
-  if(!s.work){s.work={start:now+PREP,end:now+PREP+e.reps*1000,secs:e.reps};return 'started'}
+  if(!s.work){const start=now+prep*1000;s.work={start,end:start+e.reps*1000,secs:e.reps};return 'started'}
   const held=Math.min(s.work.secs,Math.floor((now-s.work.start)/1000));
   s.work=null;
   return held<1?'cancelled':addSet(s,now,{reps:held,weight:e.weight,at:now,unit:'secs'});
@@ -128,7 +135,7 @@ export function checkBackup(o){
     if(!/^[\w-]{1,64}$/.test(k)||typeof v!=='string'||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)) bad();
     photos[k]=v;
   }
-  return {state:{v:1,days,history,session:null},photos};
+  return {state:{v:1,days,history,session:null,settings:readSettings(st.settings)},photos};
 }
 
 export function removeSet(s,x,i){

@@ -25,7 +25,7 @@ function save(){failed=!store.save(state);if(failed)toast('No se pudo guardar: e
 let toastT;
 function toast(t,ms=3200){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
 const okToast=t=>{if(!failed)toast(t)}; // no tapa el aviso de que no se guardó
-const pic=(e,move=false)=>e.photo&&store.photos.has(e.photo)?`<img src="${store.photos.get(e.photo)}" alt="${esc(e.name)}">`:figureSvg(e.figure??matchFigure(e.name),move&&!still.matches);
+const pic=(e,move=false)=>e.photo&&store.photos.has(e.photo)?`<img src="${store.photos.get(e.photo)}" alt="${esc(e.name)}">`:figureSvg(e.figure??matchFigure(e.name),move&&state.settings.move&&!still.matches);
 const plan=e=>`${goal(e)} · ${kg(e.weight)} · descanso ${mmss(e.rest)}`;
 const usedPhotos=()=>new Set([...state.days.flatMap(d=>d.exercises),...(state.session?.exercises??[])].map(e=>e.photo).filter(Boolean));
 
@@ -35,7 +35,7 @@ function render(){
   if(view.train&&!s) view.train=false;
   app.className=view.train?'full':''; $('#nav').hidden=view.train;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  app.innerHTML=view.train?trainView(s):'<img class="logo" src="icons/logo.svg" alt="1•paso">'+(view.tab==='hoy'?todayView():view.tab==='rutina'?(view.editDay&&dayBy(view.editDay)?dayView(dayBy(view.editDay)):routineView()):historyView());
+  app.innerHTML=view.train?trainView(s):`<div class="bar"><img class="logo" src="icons/logo.svg" alt="1•paso"><button class="bare" data-act="tab" data-v="config" aria-label="Configuración"${view.tab==='config'?' aria-current="page"':''}>${GEAR}</button></div>`+(view.tab==='config'?configView():view.tab==='hoy'?todayView():view.tab==='rutina'?(view.editDay&&dayBy(view.editDay)?dayView(dayBy(view.editDay)):routineView()):historyView());
   if(view.train) paintClock();
   wake();
 }
@@ -115,11 +115,19 @@ function historyView(){
   return `<header class="top"><h1>Historial</h1></header>
   ${list.length?`<ul class="stack">${list.slice(0,view.shown).map(w=>`<li class="panel"><details><summary><b>${esc(w.dayName)}</b><br><span class="dim">${new Date(w.start).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} · ${plural(w.exercises.reduce((a,e)=>a+e.done.length,0),'serie','series')} · ${Math.max(1,Math.round((w.end-w.start)/60000))} min</span></summary>
   ${w.exercises.map(e=>`<p><b>${esc(e.name)}</b><br><span class="dim">${e.done.map(setText).join(' · ')}</span></p>`).join('')}<button class="bare danger" data-act="delWorkout" data-id="${esc(w.id)}">Borrar</button></details></li>`).join('')}</ul>${list.length>view.shown?'<button class="wide" data-act="more" style="margin-top:12px">Ver más</button>':''}`
-  :`<div class="hero">${figureSvg('deadlift')}</div><p>Aquí verás tus entrenamientos cuando termines el primero.</p>`}
-  <h2>Sonido del aviso</h2><p class="dim">Mientras suena, súbelo con los botones de volumen del iPhone. Con el teléfono en silencio puede no oírse.</p>
-  <button class="wide" data-act="testSound">Probar el sonido</button>
+  :`<div class="hero">${figureSvg('deadlift')}</div><p>Aquí verás tus entrenamientos cuando termines el primero.</p>`}`;
+}
+
+const GEAR=`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="6.6" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" stroke-width="2"/><path stroke-width="3.6" d="${[0,45,90,135,180,225,270,315].map(d=>{const a=d*Math.PI/180,p=r=>`${(12+r*Math.cos(a)).toFixed(2)} ${(12+r*Math.sin(a)).toFixed(2)}`;return `M${p(7.6)}L${p(10.6)}`}).join('')}"/></svg>`;
+function configView(){
+  const c=state.settings;
+  const pick=(k,label,fmt)=>`<label class="opt"><span>${label}</span><select data-set="${k}">${core.CHOICES[k].map(v=>`<option value="${v}"${v===c[k]?' selected':''}>${fmt(v)}</option>`).join('')}</select></label>`;
+  const flag=(k,label,note)=>`<label class="opt"><span>${label}<small>${note}</small></span><input type="checkbox" role="switch" data-set="${k}"${c[k]?' checked':''}></label>`;
+  return `<header class="top"><h1>Configuración</h1></header>
+  <h2>Entrenamiento</h2><div class="panel opts">${pick('rest','Descanso de los ejercicios nuevos',mmss)}${pick('prep','Preparación del contrarreloj',v=>`${v} s`)}${pick('step','Botones + y − del peso',v=>`${num(v)} kg`)}${flag('move','Dibujos animados','Al entrenar')}${flag('awake','Pantalla encendida','Al entrenar. Si se apaga, la alarma puede no sonar')}</div>
+  <h2>Sonido</h2><div class="panel opts">${flag('alarm','Alarma','Al terminar el descanso y el contrarreloj')}<button class="wide" data-act="testSound">Probar el sonido</button><p class="dim">Mientras suena, súbelo con los botones de volumen del iPhone. Con el teléfono en silencio puede no oírse.</p></div>
   <h2>Copia de seguridad</h2><p class="dim">Tus datos están solo en este teléfono. Guarda una copia de vez en cuando.</p>
-  <div class="stack"><button class="wide" data-act="export">Guardar una copia</button><button class="wide line" data-act="pickBackup">Restaurar una copia</button></div>`;
+  <div class="stack"><button class="wide" data-act="export">Guardar una copia</button><button class="wide line" data-act="pickBackup">Restaurar una copia</button><button class="wide bare danger" data-act="wipe">Borrar todos mis datos</button></div>`;
 }
 
 /* ---------- diálogos ---------- */
@@ -133,7 +141,7 @@ function ask(title,text,buttons){
 
 let draft=null;
 function editExercise(day,i){
-  const e=i<0?{id:core.uid(),name:'',sets:3,reps:10,target:'10',unit:'reps',weight:0,rest:90,figure:null,photo:null}:day.exercises[i];
+  const e=i<0?{id:core.uid(),name:'',sets:3,reps:10,target:'10',unit:'reps',weight:0,rest:state.settings.rest,figure:null,photo:null}:day.exercises[i];
   draft={figure:e.figure,photo:e.photo,newPhoto:null};
   const list=()=>dayBy(day.id)?.exercises??[]; // otra pestaña pudo cambiar la rutina
   openDlg(`<h2>${i<0?'Nuevo ejercicio':'Editar ejercicio'}</h2><div class="stack">
@@ -223,17 +231,18 @@ async function importBackup(file){
 /* ---------- aviso y pantalla encendida ---------- */
 let lock=null,holding=false;
 async function wake(){
-  if(!view.train){lock?.release().catch(()=>{});lock=null;return}
+  if(!view.train||!state.settings.awake){lock?.release().catch(()=>{});lock=null;return}
   if((lock&&!lock.released)||document.visibilityState!=='visible') return;
   try{const l=await navigator.wakeLock?.request('screen');if(l){if(view.train&&(!lock||lock.released))lock=l;else l.release()}}catch{}
 }
+const alarm=notes=>{if(state.settings.alarm)sound.ring(notes)};
 setInterval(()=>{
   const s=state.session; if(!s) return;
   const i=s.index,go=s.work&&Date.now()>=s.work.start;
-  if(go&&!holding) sound.ring(sound.START); // empieza la cuenta
+  if(go&&!holding) alarm(sound.START); // empieza la cuenta
   holding=!!go;
-  if(core.finishWork(s,Date.now())){holding=false;save();sound.ring();if(view.train)refreshTrain(s.index!==i||core.isComplete(s));else toast('¡Tiempo! Serie guardada.')}
-  else if(core.finishRest(s,Date.now())){endUntil=Date.now()+3500;save();sound.ring();if(view.train)refreshTrain(s.index!==i);else toast('Terminó el descanso.')}
+  if(core.finishWork(s,Date.now())){holding=false;save();alarm();if(view.train)refreshTrain(s.index!==i||core.isComplete(s));else toast('¡Tiempo! Serie guardada.')}
+  else if(core.finishRest(s,Date.now())){endUntil=Date.now()+3500;save();alarm();if(view.train)refreshTrain(s.index!==i);else toast('Terminó el descanso.')}
   else if(view.train) paintClock();
 },250);
 // Si está escribiendo un número, no se lo borramos al terminar el descanso, salvo que toque otro ejercicio.
@@ -259,12 +268,12 @@ const acts={
   resume(){sound.unlock();go({train:true})},
   minimize(){go({train:false,tab:'hoy'})},
   // Un toque para saltar que llega justo cuando el descanso terminó no es una serie.
-  clock(){if(endUntil-Date.now()>2700)return;sound.unlock();const r=core.tapClock(state.session,Date.now());if(r==='ignored')return;sound.hush();endUntil=0;navigator.vibrate?.(40);save();render()},
+  clock(){if(endUntil-Date.now()>2700)return;sound.unlock();const r=core.tapClock(state.session,Date.now(),state.settings.prep);if(r==='ignored')return;sound.hush();endUntil=0;navigator.vibrate?.(40);save();render()},
   undo(){if(core.undoSet(state.session)){save();render();okToast('Quitaste la última serie.')}},
   addSet(){state.session.exercises[state.session.index].sets++;save();render()},
   nav(b){const s=state.session;core.stopWork(s);s.index=Math.min(s.exercises.length-1,Math.max(0,s.index+ +b.dataset.d));save();go({})},
   editSet(b){editSet(+b.dataset.i)},
-  step(b){const k=b.dataset.k,[lo,hi,by]=LIMIT[k],s=state.session,e=s.exercises[s.index],v=Math.min(hi,Math.max(lo,e[k]+(k==='reps'&&e.unit==='secs'?5:by)*b.dataset.d));setValue(k,v);const i=$('#in-'+k);i.value=num(v);if(k==='rest')commitRest()},
+  step(b){const k=b.dataset.k,[lo,hi]=LIMIT[k],by=k==='weight'?state.settings.step:LIMIT[k][2],s=state.session,e=s.exercises[s.index],v=Math.min(hi,Math.max(lo,e[k]+(k==='reps'&&e.unit==='secs'?5:by)*b.dataset.d));setValue(k,v);const i=$('#in-'+k);i.value=num(v);if(k==='rest')commitRest()},
   finish(){
     const n=state.session.order.length;
     if(!n) return ask('Salir sin guardar','Todavía no marcaste ninguna serie.',[{label:'Cancelar entrenamiento',cls:'danger',run(){state.session=null;save();go({train:false})}}]);
@@ -279,6 +288,7 @@ const acts={
   editEx(b){editExercise(dayBy(view.editDay),+b.dataset.i)},
   delDay(){const d=dayBy(view.editDay);ask(`¿Borrar "${d.name}"?`,'Se borra el día con sus ejercicios. Tu historial se conserva.',[{label:'Borrar día',cls:'danger',run(){state.days=state.days.filter(x=>x.id!==d.id);save();go({editDay:null})}}])},
   delWorkout(b){ask('¿Borrar este entrenamiento?','No se puede deshacer.',[{label:'Borrar',cls:'danger',run(){state.history=state.history.filter(w=>w.id!==b.dataset.id);save();render()}}])},
+  wipe(){ask('¿Borrar todos tus datos?','Se borran tu rutina, tu historial, tus fotos y tu configuración. No se puede deshacer. Si dudas, guarda una copia antes.',[{label:'Borrar todo',cls:'danger',run(){state=core.emptyState();save();store.clearPhotos();go({tab:'hoy',editDay:null,dayId:null});okToast('Se borró todo.')}}])},
   testSound(){sound.unlock();sound.ring()},
   more(){view.shown+=30;render()},
   pickXlsx(){$('#f-xlsx').click()},
@@ -301,7 +311,9 @@ document.addEventListener('input',ev=>{
   if(d&&t.id==='day-name'&&t.value.trim()){d.name=t.value.trim();save()}
   if(d&&t.id==='day-week'){d.weekday=t.value===''?null:+t.value;save()}
 });
-document.addEventListener('change',ev=>{if(ev.target.id==='in-rest')commitRest()});
+document.addEventListener('change',ev=>{
+  const k=ev.target.dataset?.set;if(k){state.settings[k]=ev.target.type==='checkbox'?ev.target.checked:+ev.target.value;save();return}
+  if(ev.target.id==='in-rest')commitRest()});
 document.addEventListener('focusin',ev=>{if(ev.target.dataset?.in)ev.target.select()});
 document.addEventListener('focusout',ev=>{
   const k=ev.target.dataset?.in; if(!k||!state.session) return;

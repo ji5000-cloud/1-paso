@@ -84,7 +84,16 @@ async function regresiones(b,url,xl){
       await p.evaluate(()=>{window.cortes=0;const d=GainNode.prototype.disconnect;GainNode.prototype.disconnect=function(){window.cortes++;return d.call(this)}});
       await p.click('text=Iniciar');await p.click('#clock');
       await p.evaluate(async()=>(await import('./js/sound.js')).ring());await p.waitForTimeout(850);await p.click('#clock');assert.equal(await p.evaluate(()=>window.cortes),1);
-      await p.click('text=← Salir');await p.click('nav >> text=Historial');await p.click('text=Probar el sonido');
+      await p.click('text=← Salir');await p.click('[aria-label=Configuración]');await p.click('text=Probar el sonido');
+    }],
+    'la configuración se guarda y se aplica; borrar todo pide confirmar':[[day('A',ex('Plancha',{unit:'secs',reps:20,target:'20'}))],async p=>{
+      await p.click('[aria-label=Configuración]');await p.selectOption('[data-set=prep]','10');await p.selectOption('[data-set=step]','1.25');await p.selectOption('[data-set=rest]','45');await p.uncheck('[data-set=move]');
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'config.png'),fullPage:true});
+      await p.reload();await p.click('text=Iniciar');assert.equal(await p.$('.hero animate'),null);await p.click('[data-k=weight][data-d="1"]');assert.equal(await p.inputValue('#in-weight'),'21,25');
+      await p.click('#clock');assert.match(await p.textContent('#c-main'),/^(10|9)$/);await p.click('text=← Salir');
+      await p.click('nav >> text=Rutina');await p.click('[data-act=openDay]');await p.click('text=Agregar ejercicio');assert.equal(await p.inputValue('#ex-rest'),'45');await p.click('#dlg [data-dlg=close]');
+      await p.click('[aria-label=Configuración]');await p.click('text=Borrar todos mis datos');await p.click('#dlg [data-dlg=close]');assert.equal((await saved(p)).days.length,1);
+      await p.click('text=Borrar todos mis datos');await p.click('#dlg [data-dlg=b0]');assert.ok(await p.isVisible('text=Crear mi rutina'));assert.equal((await saved(p)).settings.prep,5);
     }],
   };
   const mal=[];
@@ -138,7 +147,7 @@ s.merge_cells('A2:A3');w.save(r'${xl}')`]);
   await p.click('#clock');assert.match(await p.textContent('h1'),/Curl/);await p.waitForTimeout(850);await p.click('#clock');
   await shot('completo');await p.click('text=Guardar entrenamiento');await p.click('summary');assert.match(await p.textContent('main'),/3 series/);await shot('historial');
   // copia
-  const [d2]=await Promise.all([p.waitForEvent('download'),p.click('text=Guardar una copia')]);const bk=path.join(out,'copia.json');await d2.saveAs(bk);
+  const [d2]=await Promise.all([p.waitForEvent('download'),p.click('[aria-label=Configuración]').then(()=>p.click('text=Guardar una copia'))]);const bk=path.join(out,'copia.json');await d2.saveAs(bk);
   assert.equal(Object.keys(JSON.parse(fs.readFileSync(bk)).photos).length,1);
   await p.evaluate(()=>localStorage.clear());await p.reload();assert.ok(await p.isVisible('text=Crear mi rutina'));
   await p.click('nav >> text=Historial');await p.setInputFiles('#f-backup',bk);await p.click('text=Reemplazar todo');await p.click('.chips >> text=Pecho');await p.waitForSelector('.exs img');

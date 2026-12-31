@@ -115,3 +115,11 @@ test('la copia conserva las series por tiempo',()=>{
   assert.equal(b.days[0].exercises[0].unit,'secs'); assert.equal(b.history[0].exercises[0].done[0].unit,'secs');
   delete st.days[0].exercises[0].unit; assert.equal(c.checkBackup({state:st}).state.days[0].exercises[0].unit,null);
 });
+test('configuración: valores por defecto, copia validada y preparación propia',()=>{
+  assert.deepEqual(c.readSettings(undefined),c.SETTINGS);
+  assert.deepEqual(c.readSettings({rest:120,prep:10,step:1.25,alarm:false,awake:false,move:false,raro:'<b>'}),{rest:120,prep:10,step:1.25,alarm:false,awake:false,move:false});
+  assert.deepEqual(c.readSettings({rest:'x',prep:-1,step:0,alarm:'no',move:null}),c.SETTINGS);
+  assert.equal(c.checkBackup({state:{...mk(),settings:{rest:45}}}).state.settings.rest,45);
+  assert.equal(c.checkBackup({state:mk()}).state.settings.rest,90);
+  const s=c.startSession(timed(),'p',0); c.tapClock(s,1000,10); assert.equal(s.work.start,11000);
+});

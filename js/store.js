@@ -1,10 +1,10 @@
 // Estado en localStorage, fotos en IndexedDB. Todo queda en este teléfono.
-import {emptyState} from './core.js';
+import {emptyState,readSettings} from './core.js';
 import {defaultUnit} from './figures.js';
 const KEY='gym-registro-v1';
 export let readable=true; // falso si había datos y no se pudieron leer
 // Rutinas guardadas antes de que existieran los ejercicios por tiempo.
-export function upgrade(state){for(const d of state.days)for(const e of d.exercises)e.unit??=defaultUnit(e.name);return state}
+export function upgrade(state){for(const d of state.days)for(const e of d.exercises)e.unit??=defaultUnit(e.name);state.settings=readSettings(state.settings);return state}
 export function load(){
   readable=true;
   let raw=null;
@@ -31,6 +31,7 @@ export async function openPhotos(used){
     keys.forEach((k,i)=>{if(used.has(k))photos.set(k,vals[i]);else if(readable)store('readwrite').delete(k)});
   }catch{db=null}
 }
+export function clearPhotos(){photos.clear();try{store('readwrite').clear()}catch{}}
 export async function putPhoto(id,dataUrl){
   if(!db) throw new Error('Este navegador no permite guardar fotos.');
   await done(store('readwrite').put(dataUrl,id)); photos.set(id,dataUrl);
