@@ -526,4 +526,13 @@ render();
 push.mirror(state);checkPush();sync().catch(()=>{});
 store.openPhotos(usedPhotos()).then(()=>{if(store.photos.size&&!dlg.open&&!document.activeElement?.matches('input,select'))render()});
 navigator.storage?.persist?.().catch(()=>{});
-if('serviceWorker' in navigator&&window.top===window) navigator.serviceWorker.register('sw.js',{type:'module'}).catch(()=>{});
+// Se actualiza sola: busca versión nueva al abrir y cada vez que vuelves a la app. Recarga solo cuando no interrumpe nada.
+if('serviceWorker' in navigator&&window.top===window){
+  const sw=navigator.serviceWorker;let had=!!sw.controller,fresh=false,last=0;
+  const look=()=>{if(document.visibilityState==='visible'&&Date.now()-last>1000){last=Date.now();sw.getRegistration().then(r=>r?.update()).catch(()=>{})}};
+  sw.addEventListener('controllerchange',()=>{if(had)fresh=true;had=true});
+  sw.register('sw.js',{type:'module'}).catch(()=>{});
+  document.addEventListener('visibilitychange',look);setInterval(look,30*60000);
+  setInterval(()=>{if(fresh&&!state.session&&!dlg.open&&!view.entry&&!syncing&&!document.activeElement?.matches('input,select')){fresh=false;location.reload()}},700);
+}
+try{const v=localStorage.getItem('gym-version');if(v&&v!==VERSION)toast(`1•paso se actualizó a la versión ${VERSION}.`);localStorage.setItem('gym-version',VERSION)}catch{}

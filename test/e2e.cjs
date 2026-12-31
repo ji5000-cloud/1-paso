@@ -3,7 +3,8 @@ const {chromium,devices}=require('playwright');
 const assert=require('assert'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),{execFileSync}=require('child_process');
 const root=path.join(__dirname,'..'),out=process.env.SHOTS||fs.mkdtempSync(path.join(os.tmpdir(),'gym-'));
 const mime={html:'text/html',svg:'image/svg+xml',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json',woff2:'font/woff2'};
-const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mime[f.split('.').pop()]||'text/plain'});r.end(d)})});
+let nuevo=''; // simula que se publicó otra versión
+const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mime[f.split('.').pop()]||'text/plain'});r.end(f.endsWith('sw.js')?d+nuevo:d)})});
 // Errores corregidos: cada caso parte de datos propios en un contexto nuevo.
 async function regresiones(b,url,xl){
   const ex=(id,o={})=>({id,name:id,sets:2,reps:10,target:'10',weight:20,rest:90,figure:null,photo:null,...o});
@@ -178,6 +179,17 @@ async function regresiones(b,url,xl){
       assert.match(decodeURIComponent(await p.getAttribute('a >> text=Mandar mi progreso','href')),/Remo: 10 × 20 kg/);if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'coach.png')});
       await p.reload();await p.click('nav [data-v=coach]');await p.click('text=Editar datos');assert.equal(await p.inputValue('#co-phone'),'+56912345678');await p.click('[data-dlg=save]');assert.equal((await saved(p)).coach.phone,'56912345678');
       await p.click('text=Editar datos');await p.click('text=Quitar coach');if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'coach0.png')});assert.ok(await p.isVisible('text=Agregar a mi coach'));
+    }],
+    'se actualiza sola, pero nunca en pleno entrenamiento':[[day('A',ex('Remo',{sets:1}))],async p=>{
+      await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>navigator.serviceWorker.controller);await p.reload();
+      const mark=()=>p.evaluate(()=>{window.vieja=1}),old=()=>p.evaluate(()=>window.vieja===1),look=()=>p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+      await mark();await look();await p.waitForTimeout(1500);assert.ok(await old(),'recargó sin haber versión nueva');
+      try{
+        await p.click('text=Iniciar');nuevo='\n//2';await look();await p.waitForTimeout(2500);assert.ok(await old(),'recargó entrenando');
+        await p.click('#clock');await p.click('text=Guardar entrenamiento');await p.waitForTimeout(1500);assert.ok(await old(),'recargó con el aviso abierto');
+        await p.click('text=¡Vamos!');await p.waitForFunction(()=>window.vieja===undefined,null,{timeout:5000});assert.equal((await saved(p)).history.length,1);
+        await p.evaluate(()=>localStorage.setItem('gym-version','0.1'));await p.reload();await p.waitForSelector('#toast >> text=se actualizó');
+      }finally{nuevo=''}
     }],
   };
   const mal=[];
