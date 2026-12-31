@@ -25,6 +25,10 @@
 - Inicio (1.22.0): consejo del día, primeros pasos y noticias también sin rutina; dos columnas desde 900 px. Las noticias las escribe el dueño desde la app (supabase/noticias.sql).
 - Al rehacer una pantalla, compara los botones de antes y después: se perdió "Ver cómo se usa" y lo detectó la prueba.
 
+- Colores (1.23.0): "Grafiti", el degradado del logo, es el de fábrica. Usa `--fill` y `--on` para superficies de color, nunca `--red` con letra blanca.
+- La primera pestaña se llama Inicio (en el código sigue siendo `hoy`).
+- "Mantener mi cuenta activa": sin marcar, la sesión vive en sessionStorage y al abrir se pide la clave sin borrar datos; en pleno entrenamiento no se pide.
+
 ## Lo que aprendimos del iPhone
 - Safari: el audio que se mezcla con la música se calla con el modo silencio. El que suena en silencio (`playback`) corta la música. Se eligió no cortar la música.
 - Un botón no quita el foco de un campo de texto: no dependas de `blur`.

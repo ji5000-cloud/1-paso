@@ -39,7 +39,7 @@ async function regresiones(b,url,xl){
       await p.click('.chips >> text=B');await p.click('text=Iniciar');await p.click('#clock');await p.click('text=← Salir');
       await p.reload();await p.click('text=← Salir');assert.equal(await p.textContent('h1'),'B');assert.match(await p.textContent('.exs'),/Curl/);
       for(const d of ['A','B']){await p.click('nav >> text=Rutina');await p.click(`[data-act=openDay] >> text="${d}"`);await p.click('text=Borrar este día');await p.click('#dlg >> text=Borrar día')}
-      await p.click('nav >> text=Hoy');await p.click('text=Continuar');assert.equal(await p.textContent('h1'),'Curl');
+      await p.click('nav >> text=Inicio');await p.click('text=Continuar');assert.equal(await p.textContent('h1'),'Curl');
     }],
     'sin espacio no dice que guardó':[[day('A',ex('Remo',{sets:1}))],async p=>{
       await p.click('text=Iniciar');await p.click('#clock');await full(p);await p.click('text=Guardar entrenamiento');
@@ -49,7 +49,7 @@ async function regresiones(b,url,xl){
     'el peso cambiado en la rutina se usa al entrenar':[[day('A',ex('Remo',{sets:1}))],async p=>{
       await p.click('text=Iniciar');await p.click('#clock');await p.click('text=Guardar entrenamiento');await p.click('text=¡Vamos!');
       await p.click('nav >> text=Rutina');await p.click('[data-act=openDay]');await p.click('.grow[data-act=editEx]');await p.fill('#ex-weight','35');await p.click('[data-dlg=save]');
-      await p.click('nav >> text=Hoy');await p.click('text=Iniciar');assert.equal(await p.inputValue('#in-weight'),'35');
+      await p.click('nav >> text=Inicio');await p.click('text=Iniciar');assert.equal(await p.inputValue('#in-weight'),'35');
     }],
     'editar con otra pestaña abierta no pierde el cambio':[[day('A',ex('Remo')),day('B',ex('Curl'))],async(p,ctx)=>{
       await p.click('nav >> text=Rutina');await p.click('[data-act=openDay] >> text="A"');await p.click('.grow[data-act=editEx]');await p.fill('#ex-name','Remo nuevo');
@@ -66,7 +66,7 @@ async function regresiones(b,url,xl){
       await p.setViewportSize({width:320,height:568});
       await p.click('nav >> text=Rutina');await p.click('[data-act=openDay]');await p.fill('#day-name','Superextraordinarísimodíasinespacios');await p.click('.grow[data-act=editEx]');await p.click('text=Elegir dibujo');
       assert.deepEqual(await p.$$eval('.figs button',bs=>bs.filter(x=>x.scrollHeight>x.clientHeight+1||x.scrollWidth>x.clientWidth+1).map(x=>x.textContent)),[]);
-      await p.click('[data-dlg=close]');await p.click('nav >> text=Hoy');await p.click('text=Iniciar');await p.click('#clock');await p.click('text=Guardar entrenamiento');await p.click('text=¡Vamos!');
+      await p.click('[data-dlg=close]');await p.click('nav >> text=Inicio');await p.click('text=Iniciar');await p.click('#clock');await p.click('text=Guardar entrenamiento');await p.click('text=¡Vamos!');
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desborde en historial');
     }],
     'plancha contrarreloj: prepara, cuenta, guarda sola y descansa; la imagen se mueve':[[day('A',ex('Plancha',{reps:2,target:'2',weight:0,unit:undefined}),ex('Curl'))],async p=>{
@@ -293,6 +293,26 @@ async function regresiones(b,url,xl){
       await p.setViewportSize({width:390,height:844});assert.ok(!await side());await fits();if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'h-iphone.png'),fullPage:true});await p.setViewportSize({width:320,height:568});await fits();
       const order=await p.evaluate(()=>['.first','.side','.rest-of'].map(x=>document.querySelector(x).getBoundingClientRect().top));assert.deepEqual(order,[...order].sort((a,b)=>a-b));await c.close();
     }],
+    'cuenta activa: marcada sigue abierta; sin marcar pide la clave al volver y no pierde nada':[[],async()=>{
+      const API='https://demo.supabase.test',cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};let row=null;
+      const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,serviceWorkers:'block'});
+      await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',headers:cab,body:`export const CLOUD={url:'${API}',key:'k'}`}));
+      await c.route(API+'/**',r=>{const q=r.request(),e=new URL(q.url()).pathname.split('/').pop(),j=x=>r.fulfill({status:200,contentType:'application/json',headers:cors,body:JSON.stringify(x)});if(q.method()==='OPTIONS')return j({});
+        if(e==='token')return j({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u',email:'a@x.cl',user_metadata:{terms:'2026-12-31'}}});if(e==='datos'){if(q.method()==='GET')return j(row?[{estado:row}]:[]);row=q.postDataJSON().estado;return j(null)}return j([])});
+      // una pestaña nueva equivale a abrir la app de nuevo: no hereda sessionStorage
+      const open=async()=>{const q=await c.newPage();q.setDefaultTimeout(5000);q.on('pageerror',e=>mal.push('activa: '+e.message));await q.goto(url);await q.waitForSelector('#cover',{state:'detached'});return q};
+      const enter=async(q,stay)=>{await q.fill('#en-mail','a@x.cl');await q.fill('#en-pass','clave');await q.setChecked('#en-stay',stay);await q.click('[type=submit]');await q.waitForSelector('#en-mail',{state:'detached'})};
+      let q=await open();assert.ok(await q.isChecked('#en-stay'));if(process.env.SHOTS)await q.screenshot({path:path.join(process.env.SHOTS,'activa.png'),fullPage:true});
+      await enter(q,true);await q.click('text=Probar con una rutina de ejemplo');await q.close();q=await open();assert.ok(!await q.isVisible('#en-mail'),'marcada: sigue abierta');
+      await q.click('[aria-label=Configuración]');await q.click('[data-v=cuenta]');await q.click('text=Cerrar sesión');await q.click('#dlg [data-dlg=b0]');await enter(q,false);
+      const days=()=>q.evaluate(k=>JSON.parse(localStorage.getItem(k)).days.length,KEY),n=await days();assert.ok(n);
+      await q.reload();assert.ok(!await q.isVisible('#en-mail'),'recargar no la cierra');assert.equal(await q.evaluate(()=>localStorage.getItem('gym-cuenta')),null);
+      await q.click('nav [data-v=hoy]');await q.click('text=Iniciar');await q.close();q=await open();assert.ok(await q.isVisible('#clock'),'en pleno entrenamiento no pide la clave');
+      await q.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));s.session=null;localStorage.setItem(k,JSON.stringify(s))},KEY);await q.close();q=await open();
+      assert.ok(await q.isVisible('#en-mail'),'pide la clave');assert.ok(!await q.isVisible('nav'));assert.ok(!await q.isChecked('#en-stay'));assert.equal(await days(),n,'no borra nada');
+      await enter(q,false);assert.equal(await days(),n);await q.close();q=await open();
+      await q.click('[aria-label="Más opciones"]');await q.click('text=Seguir sin cuenta');assert.equal(await days(),n,'antes de borrar pregunta');await q.click('#dlg [data-dlg=b0]');await q.waitForSelector('text=Crear mi rutina');assert.equal(await days(),0);await c.close();
+    }],
   };
   const mal=[];
   const todos=Object.entries(casos),mios=todos.filter((_,i)=>i%(PARTES-1)===parte-1);
@@ -342,7 +362,7 @@ s.merge_cells('A2:A3');w.save(r'${xl}')`]);
   assert.match(execFileSync('python3',['-c',`import openpyxl;s=openpyxl.load_workbook(r'${tp}').active;print(s.max_row,s['B2'].value)`]).toString(),/11 Press de banca/);
   await p.setInputFiles('#f-xlsx',tp);await p.waitForSelector('text=3 días, 10 ejercicios');await p.click('#dlg [data-dlg=close]');
   // entrenar
-  await p.click('nav >> text=Hoy');await p.click('.chips >> text=Martes');await shot('hoy');await p.click('text=Iniciar');
+  await p.click('nav >> text=Inicio');await p.click('.chips >> text=Martes');await shot('hoy');await p.click('text=Iniciar');
   await p.fill('#in-reps','9');await p.fill('#in-weight','65,5');await shot('serie');await p.click('#clock');await p.click('#clock');
   assert.equal(await p.textContent('.sets button'),'1. 9 × 65,5 kg');assert.equal(await p.locator('[data-act=editSet]').count(),1);
   await p.waitForFunction(()=>document.querySelector('#c-main').textContent==='2/2');

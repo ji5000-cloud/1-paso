@@ -118,7 +118,7 @@ test('la copia conserva las series por tiempo',()=>{
 test('configuración: solo valores conocidos; conserva la alarma apagada de antes',()=>{
   assert.deepEqual(c.readSettings(undefined),c.SETTINGS);
   const o={sound:false,volume:'medio',restAlarm:'campana',workAlarm:'silbato',color:'verde',ground:'claro',text:'grande'};
-  assert.deepEqual(c.readSettings({...o,raro:'<b>',rest:45}),o);
+  assert.deepEqual(c.readSettings({...o,raro:'<b>',rest:45}),{...o,look:2});
   assert.deepEqual(c.readSettings({volume:'x',color:'"><b>',ground:1,sound:'no'}),c.SETTINGS);
   assert.equal(c.readSettings({alarm:false}).sound,false);
 });
@@ -150,4 +150,9 @@ test('coach: teléfono chileno o internacional, y solo links seguros',()=>{
   const k={name:'Caro',phone:'56912345678',link:'https://mpago.la/abc',price:'$30.000 al mes'};
   assert.deepEqual(c.readCoach(k),k); assert.equal(c.readCoach({name:' '}),null); assert.equal(c.readCoach({...k,link:'javascript:1'}).link,'');
   assert.deepEqual(c.checkBackup({state:{...mk(),coach:k}}).state.coach,k); assert.equal(c.checkBackup({state:mk()}).state.coach,null);
+});
+
+test('el rojo de fábrica pasa a grafiti una sola vez y se respeta lo que se elija',()=>{
+  assert.equal(c.readSettings({color:'rojo'}).color,'grafiti'); assert.equal(c.readSettings({color:'azul'}).color,'azul'); assert.equal(c.readSettings({}).color,'grafiti');
+  const s=c.readSettings({color:'rojo'}); s.color='rojo'; assert.equal(c.readSettings(s).color,'rojo');
 });

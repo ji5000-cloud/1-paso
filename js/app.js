@@ -170,7 +170,7 @@ function historyView(){
 }
 
 const GEAR=`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="6.6" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" stroke-width="2"/><path stroke-width="3.6" d="${[0,45,90,135,180,225,270,315].map(d=>{const a=d*Math.PI/180,p=r=>`${(12+r*Math.cos(a)).toFixed(2)} ${(12+r*Math.sin(a)).toFixed(2)}`;return `M${p(7.6)}L${p(10.6)}`}).join('')}"/></svg>`;
-const LABELS={volume:{alto:'Alto',medio:'Medio',bajo:'Bajo'},color:{rojo:'Rojo',azul:'Azul',verde:'Verde',naranja:'Naranja',morado:'Morado',rosa:'Rosa'},
+const LABELS={volume:{alto:'Alto',medio:'Medio',bajo:'Bajo'},color:{grafiti:'Grafiti',rojo:'Rojo',azul:'Azul',verde:'Verde',naranja:'Naranja',morado:'Morado',rosa:'Rosa'},
   ground:{oscuro:'Oscuro',negro:'Negro',claro:'Claro'},text:{chica:'Chica',normal:'Normal',grande:'Grande',enorme:'Muy grande'}};
 const SECTIONS={cuenta:['Cuenta','Tus datos y copia de seguridad',accountView],sonido:['Sonido','Encender, apagar y volumen',soundView],diseno:['Diseño','Colores y tamaño de letra',lookView],alarmas:['Alarmas','Sonidos y notificaciones',alarmsView],ayuda:['Cómo se usa','Tutorial paso a paso',null],acerca:['Acerca de',`Versión ${VERSION}, términos y privacidad`,aboutView]};
 const options=(k,keys=Object.keys(LABELS[k]))=>`<div class="picks" role="group">${keys.map(v=>`<button data-act="set" data-k="${k}" data-v="${v}" aria-pressed="${state.settings[k]===v}">${k==='color'?`<i class="dot" data-color="${v}"></i>`:''}${LABELS[k][v]}</button>`).join('')}</div>`;
@@ -210,6 +210,7 @@ function entryView(){
   ${m==='nueva'?'':'<label>Correo<input id="en-mail" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label>'}
   ${m==='entrar'?pass('en-pass','Contraseña','current-password'):m==='olvide'?'':pass('en-pass','Contraseña (8 caracteres o más)','new-password')}
   ${m==='crear'?'<label class="check"><input type="checkbox" id="en-terms"><span>Leí y acepto los <button type="button" data-act="legal" data-v="terminos">Términos</button> y la <button type="button" data-act="legal" data-v="privacidad">Política de privacidad</button></span></label>':''}
+  ${m==='entrar'?`<label class="check"><input type="checkbox" id="en-stay"${cloud.locked()?'':' checked'}><span>Mantener mi cuenta activa<small>Si la quitas, te pediremos la contraseña cada vez que abras la app, y necesitarás internet para entrar.</small></span></label>`:''}
   <p class="err" id="en-err" role="alert" hidden></p><button class="main" type="submit">${action}</button></form>
   <div class="links">${m==='entrar'?'<button class="bare" data-act="entry" data-v="crear">Crear cuenta</button><button class="bare" data-act="entry" data-v="olvide">Olvidé mi contraseña</button>':'<button class="bare" data-act="entry" data-v="entrar">Ya tengo cuenta</button>'}</div></div>`;
 }
@@ -226,7 +227,7 @@ async function submitEntry(){
   try{
     if(m==='olvide'){await cloud.recover(mail);go({entry:'entrar'});return toast('Si ese correo tiene cuenta, te llegará un enlace.',6000)}
     if(m==='nueva'){await cloud.newPassword(recoveryToken,pass);recoveryToken=null;go({entry:'entrar'});return toast('Contraseña cambiada. Ahora entra con ella.',6000)}
-    const name=val('#en-name').trim(),u=m==='crear'?await cloud.signUp(mail,pass,name,view.profe?'profe':'alumno',TERMS):await cloud.signIn(mail,pass);
+    const name=val('#en-name').trim(),u=m==='crear'?await cloud.signUp(mail,pass,name,view.profe?'profe':'alumno',TERMS):await cloud.signIn(mail,pass,$('#en-stay').checked);
     if(!u){go({entry:'entrar'});return ask('Confirma tu correo',`Te mandamos un mensaje a ${mail}. Toca el enlace y después vuelve aquí a entrar. Si no lo ves, revisa el correo no deseado.`,[]);return}
     if(state.owner&&state.owner!==u.id){state=core.emptyState();store.save(state);push.mirror(state);store.clearPhotos();forgetPeople()} // otra persona usaba este teléfono
     if(m==='crear'&&!state.profile.name){state.profile.name=name.slice(0,60);save()}
@@ -560,7 +561,9 @@ function replaceAll(next){
 }
 const acts={
   entry(b){go({entry:b.dataset.v})},
-  entryMenu(){openDlg(`<h2>Más opciones</h2><div class="stack"><button class="wide" data-dlg="role">${view.profe?'Soy alumno':'Soy profe'}</button><button class="wide" data-dlg="skip">Seguir sin cuenta</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{role(){closeDlg();go({profe:!view.profe})},skip(){closeDlg();try{localStorage.setItem('gym-sin-cuenta','1')}catch{}go({entry:null})}})},
+  entryMenu(){openDlg(`<h2>Más opciones</h2><div class="stack"><button class="wide" data-dlg="role">${view.profe?'Soy alumno':'Soy profe'}</button><button class="wide" data-dlg="skip">Seguir sin cuenta</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{role(){closeDlg();go({profe:!view.profe})},skip(){closeDlg();const free=()=>{try{localStorage.setItem('gym-sin-cuenta','1')}catch{}go({entry:null})};
+    if(!cloud.locked()) return free();
+    ask('¿Seguir sin cuenta?','Se quitarán de este teléfono la rutina y los entrenamientos de la cuenta anterior. Lo que ya se guardó en esa cuenta no se pierde.',[{label:'Quitar los datos y seguir',cls:'danger',async run(){await push.disable();pushOn=false;await cloud.signOut();forget();free()}}])}})},
   async logout(){
     if(state.session) return toast('Primero termina tu entrenamiento.');
     let ok=true;try{await sync()}catch{ok=false}
@@ -741,6 +744,7 @@ cover.addEventListener('click',()=>cover.remove());
 cover.addEventListener('animationend',ev=>{if(ev.target===cover)cover.remove()});
 const mailLink=cloud.fromMail();
 if(mailLink?.kind==='nueva'){recoveryToken=mailLink.token;view.entry='nueva'}
+else if(cloud.locked()&&!state.session) view.entry='entrar';
 else if(cloud.enabled&&!cloud.user()&&!state.session){let skip=null;try{skip=localStorage.getItem('gym-sin-cuenta')}catch{}if(!skip)view.entry='entrar'}
 if(state.session){view.train=true;cover.remove()} // en pleno entrenamiento, directo al reloj
 render();

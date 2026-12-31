@@ -2,9 +2,13 @@
 import {CLOUD} from './config.js';
 const KEY='gym-cuenta';
 export const enabled=!!(CLOUD.url&&CLOUD.key);
-let me=null; try{me=JSON.parse(localStorage.getItem(KEY))}catch{}
-const keep=s=>{me=s;try{s?localStorage.setItem(KEY,JSON.stringify(s)):localStorage.removeItem(KEY)}catch{}};
-addEventListener('storage',e=>{if(e.key===KEY)try{me=JSON.parse(e.newValue)}catch{}}); // otra pestaña entró, salió o renovó
+// Sin "Mantener mi cuenta activa", la sesión vive en sessionStorage: se pierde al cerrar la app, y BRIEF recuerda que hay que pedir la clave.
+const BRIEF='gym-cuenta-corta';
+let me=null,brief=false; try{brief=!!localStorage.getItem(BRIEF);me=JSON.parse((brief?sessionStorage:localStorage).getItem(KEY))}catch{}
+const keep=s=>{me=s;try{const [on,other]=brief?[sessionStorage,localStorage]:[localStorage,sessionStorage];other.removeItem(KEY);s?on.setItem(KEY,JSON.stringify(s)):on.removeItem(KEY)}catch{}};
+const remember=yes=>{brief=!yes;try{yes?localStorage.removeItem(BRIEF):localStorage.setItem(BRIEF,'1')}catch{}};
+export const locked=()=>enabled&&brief&&!me; // hay datos de una cuenta que pidió no quedar abierta
+addEventListener('storage',e=>{if(e.key===KEY&&!brief)try{me=JSON.parse(e.newValue)}catch{}}); // otra pestaña entró, salió o renovó
 export const user=()=>enabled&&me?.user?me.user:null;
 const SAY={invalid_credentials:'El correo o la contraseña no coinciden.',user_already_exists:'Ese correo ya tiene cuenta. Toca Entrar.',email_exists:'Ese correo ya tiene cuenta. Toca Entrar.',email_not_confirmed:'Falta confirmar tu correo: abre el mensaje que te llegó.',weak_password:'Usa una contraseña más larga o menos común.',email_address_invalid:'Revisa el correo.',validation_failed:'Revisa el correo.',over_email_send_rate_limit:'Se enviaron muchos correos. Espera un rato.',over_request_rate_limit:'Muchos intentos. Espera un minuto.',same_password:'Elige una contraseña distinta a la anterior.'};
 async function call(path,{method='POST',body,token,headers={}}={}){
@@ -16,12 +20,12 @@ async function call(path,{method='POST',body,token,headers={}}={}){
   return d;
 }
 const enter=s=>{keep({access:s.access_token,refresh:s.refresh_token,until:Date.now()+s.expires_in*1000,user:{id:s.user.id,email:s.user.email,name:s.user.user_metadata?.name??'',role:s.user.user_metadata?.role==='profe'?'profe':'alumno',terms:String(s.user.user_metadata?.terms??'')}});return me.user};
-export const signIn=async(email,password)=>enter(await call('/auth/v1/token?grant_type=password',{body:{email,password}}));
+export async function signIn(email,password,stay=true){const s=await call('/auth/v1/token?grant_type=password',{body:{email,password}});remember(stay);return enter(s)}
 // null = la cuenta se creó, pero falta confirmar el correo
 const back=()=>`redirect_to=${encodeURIComponent(location.origin+location.pathname)}`;
-export async function signUp(email,password,name,role,terms){const s=await call('/auth/v1/signup?'+back(),{body:{email,password,data:{name,role,terms,terms_at:new Date().toISOString()}}});return s.access_token?enter(s):null}
+export async function signUp(email,password,name,role,terms){const s=await call('/auth/v1/signup?'+back(),{body:{email,password,data:{name,role,terms,terms_at:new Date().toISOString()}}});if(!s.access_token) return null;remember(true);return enter(s)}
 export const recover=email=>call('/auth/v1/recover?'+back(),{body:{email}});
-export async function signOut(){const t=me?.access;keep(null);if(t)try{await call('/auth/v1/logout?scope=local',{token:t})}catch{}}
+export async function signOut(){const t=me?.access;keep(null);remember(true);if(t)try{await call('/auth/v1/logout?scope=local',{token:t})}catch{}}
 let renewing=null;
 async function token(){
   if(me.until-Date.now()>60000) return me.access;
@@ -50,7 +54,7 @@ const rpc=(name,body={})=>rest('rpc/'+name,{body});
 const setData=async(data,mine)=>{await call('/auth/v1/user',{method:'PUT',token:await token(),body:{data}});keep({...me,user:{...me.user,...mine}})};
 export const setRole=role=>setData({role},{role});
 export const acceptTerms=terms=>setData({terms,terms_at:new Date().toISOString()},{terms});
-export async function deleteAccount(){await rpc('eliminar_cuenta');keep(null)}
+export async function deleteAccount(){await rpc('eliminar_cuenta');keep(null);remember(true)}
 export const askTeacher=(name,proof)=>rpc('pedir_profe',{p_nombre:name,p_acredita:proof});
 export const myRequest=async()=>(await rest(`profes?select=codigo,estado,nombre,acredita&user_id=eq.${me.user.id}`,{method:'GET'}))[0]??null;
 export const toReview=()=>rpc('por_revisar');

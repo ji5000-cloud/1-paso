@@ -6,12 +6,13 @@ export const duration=s=>s<120?`${s} s`:`${Math.floor(s/60)}${s%60?':'+String(s%
 export const norm=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 // Configuración: lo que no calce con las opciones vuelve al valor por defecto (el primero).
 export const CHOICES={volume:['alto','medio','bajo'],restAlarm:['fuerte','campana','silbato','bocina','sirena','digital'],
-  color:['rojo','azul','verde','naranja','morado','rosa'],ground:['oscuro','negro','claro'],text:['normal','chica','grande','enorme']};
+  color:['grafiti','rojo','azul','verde','naranja','morado','rosa'],ground:['oscuro','negro','claro'],text:['normal','chica','grande','enorme']};
 CHOICES.workAlarm=CHOICES.restAlarm;
-export const SETTINGS={sound:true,volume:'alto',restAlarm:'fuerte',workAlarm:'fuerte',color:'rojo',ground:'oscuro',text:'normal'};
+export const SETTINGS={sound:true,volume:'alto',restAlarm:'fuerte',workAlarm:'fuerte',color:'grafiti',ground:'oscuro',text:'normal',look:2};
 export function readSettings(x){
   const out={...SETTINGS,sound:(x?.sound??x?.alarm)!==false};
   for(const k in CHOICES) if(CHOICES[k].includes(x?.[k])) out[k]=x[k];
+  if(x?.look!==2&&out.color==='rojo') out.color='grafiti'; // rojo era el color de fábrica hasta la 1.22: se cambia una sola vez
   return out;
 }
 
