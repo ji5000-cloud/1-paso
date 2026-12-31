@@ -41,7 +41,7 @@ const usedPhotos=()=>new Set([...state.days.flatMap(d=>d.exercises),...(state.se
 function render(){
   const s=state.session;
   if(view.train&&!s) view.train=false;
-  app.className=view.train?'full':''; $('#nav').hidden=view.train;
+  app.className=view.train?'full':view.tab==='hoy'?'wide':''; $('#nav').hidden=view.train;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   applyLook();
   if(view.entry){app.className='full';$('#nav').hidden=true;app.innerHTML=entryView();wake();return}
@@ -59,34 +59,59 @@ const installTip=()=>canInstall()&&!hidden()?`<div class="tip install"><b>Instal
 const canInstall=()=>!gone&&window.top===window&&!installed()&&(ios||android||!!installer);
 const go=(o)=>{if(!failed)$('#toast').hidden=true;view={...view,...o};render();scrollTo(0,0)};
 
-const emptyRoutine=()=>`<div class="hero">${figureSvg('squat')}</div>
-  <p>Todavía no tienes una rutina. Créala aquí o súbela desde un Excel.</p>
+const routineStart=()=>`<p>Todavía no tienes una rutina. Créala aquí o súbela desde un Excel.</p>
   <div class="stack"><button class="main" data-act="newDay">Crear mi rutina</button>
   <button class="wide" data-act="pickXlsx">Subir desde Excel</button>
   <button class="wide line" data-act="template">Descargar plantilla de Excel</button>
   <button class="wide line" data-act="tour">Ver cómo se usa</button>
   <button class="wide bare" data-act="sample">Probar con una rutina de ejemplo</button></div>`;
+const emptyRoutine=()=>`<div class="hero">${figureSvg('squat')}</div>${routineStart()}`;
+const firstName=n=>{const f=String(n).trim().split(/\s+/)[0]??'';return f&&f[0].toLocaleUpperCase('es')+f.slice(1)};
 
+// En pantallas anchas, .side va al lado; en el teléfono, entre el botón principal y los ejercicios.
 function todayView(){
-  const now=new Date(), date=now.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
-  const s=state.session;
-  if(!state.days.length&&!s) return `<header class="top"><div><h1>Hola${state.profile.name?', '+esc(state.profile.name):''}</h1><p class="dim">${date}</p></div></header>${emptyRoutine()}`;
+  const now=new Date(), date=now.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'}), s=state.session;
+  if(!state.days.length&&!s) return `<div class="home"><section class="first"><header class="top"><div><h1>Hola${state.profile.name?', '+esc(firstName(state.profile.name)):''}</h1><p class="dim">${date}</p></div></header><div class="hero">${figureSvg('squat',!still.matches)}</div>${routineStart()}</section><aside class="side">${alerts()}${tipCard([],now)}${firstSteps()}${newsCard()}</aside></div>`;
   const day=s?{id:s.dayId,name:s.dayName,exercises:s.exercises}:dayBy(view.dayId)??core.pickDay(state,now);
   const doneToday=state.history.some(w=>w.dayId===day.id&&new Date(w.end).toDateString()===now.toDateString());
   const go=s?`<div class="panel stack"><b>Entrenamiento en curso: ${esc(s.dayName)}</b><button class="main" data-act="resume">Continuar</button></div>`
     :day.exercises.length?`<button class="main" data-act="start" data-id="${esc(day.id)}">Iniciar</button>`
     :`<button class="wide" data-act="openDay" data-id="${esc(day.id)}">Agregar ejercicios a este día</button>`;
-  return `<header class="top"><div><h1>${esc(day.name)}</h1><p class="dim">${date}${doneToday?' · ya lo entrenaste hoy':''}</p></div></header>
+  return `<div class="home"><section class="first"><header class="top"><div><h1>${esc(day.name)}</h1><p class="dim">${date}${doneToday?' · ya lo entrenaste hoy':''}</p></div></header>
   ${state.days.length>1&&!s?`<div class="chips" role="group" aria-label="Elegir día">${state.days.map(d=>`<button data-act="chooseDay" data-id="${esc(d.id)}" aria-pressed="${d===day}">${esc(d.name)}</button>`).join('')}</div>`:''}
-  ${go}${s?'':homeCards(now,day)}<h2>Ejercicios</h2><ul class="exs">${day.exercises.map(e=>`<li><div class="pic">${pic(e)}</div><div class="grow"><b>${esc(e.name)}</b><span class="dim">${plan(e)}</span></div></li>`).join('')}</ul>`;
+  ${go}</section>${s?'':`<aside class="side">${homeCards(now,day)}</aside>`}<section class="rest-of"><h2>Ejercicios</h2><ul class="exs">${day.exercises.map(e=>`<li><div class="pic">${pic(e)}</div><div class="grow"><b>${esc(e.name)}</b><span class="dim">${plan(e)}</span></div></li>`).join('')}</ul></section></div>`;
+}
+
+// Lo que pide atención: instalar la app, profes por aprobar, rutina recibida.
+const alerts=()=>`${installTip()}${queue.length?`<div class="tip"><b>${plural(queue.length,'profe espera','profes esperan')} tu aprobación</b><button class="wide" data-act="goto" data-v="coach" style="margin-top:10px">Revisar</button></div>`:''}${mine?.days?`<div class="tip"><b>${esc(mine.name)} te mandó una rutina</b>${mine.note?`<p>${esc(mine.note)}</p>`:''}<button class="wide" data-act="openInbox" style="margin-top:10px">Ver la rutina</button></div>`:''}`;
+const tipCard=(figures,now)=>`<div class="tip"><b>Consejo del día</b><p>${tipFor(figures,now)}</p></div>`;
+function firstSteps(){
+  const p=state.profile,steps=[...(cloud.enabled?[['Crea tu cuenta',!!cloud.user(),'entry','entrar']]:[]),['Completa tus datos',!!(p.height&&p.weight),'goto','cuenta'],['Arma tu rutina',!!state.days.length,'goto','rutina'],...(cloud.enabled&&push.supported()?[['Activa el aviso diario',pushOn,'goto','alarmas']]:[]),['Termina tu primer entrenamiento',!!state.history.length,'','']];
+  const left=steps.filter(x=>!x[1]).length;
+  return left?`<h2>Primeros pasos</h2><div class="panel menu steps-list">${steps.map(([t,ok,act,v])=>ok||!act?`<div class="${ok?'ok':''}"><span class="tick">${ok?'✓':''}</span><b>${t}</b></div>`:`<button data-act="${act}" data-v="${v}"><span class="tick"></span><b>${t}</b><i aria-hidden="true">›</i></button>`).join('')}</div>`:'';
+}
+// Noticias que escribe el dueño, y lo nuevo de la app. Se guardan para verlas sin internet.
+let news=[],owner=false;
+try{news=cleanNews(JSON.parse(localStorage.getItem('gym-noticias')))}catch{}
+function cleanNews(x){return (Array.isArray(x)?x:[]).filter(n=>typeof n?.titulo==='string'&&typeof n.texto==='string'&&typeof n.id==='string').slice(0,5).map(({id,titulo,texto,creado})=>({id,titulo:titulo.slice(0,80),texto:texto.slice(0,600),creado:String(creado)}))}
+async function loadNews(){
+  if(!cloud.enabled) return;
+  const next=cleanNews(await cloud.news()),mine=cloud.user()?await cloud.isOwner().catch(()=>owner)===true:false;
+  if(JSON.stringify(next)===JSON.stringify(news)&&mine===owner) return;
+  news=next;owner=mine;try{localStorage.setItem('gym-noticias',JSON.stringify(news))}catch{}
+  if(quiet()&&view.tab==='hoy') render();
+}
+function newsCard(){
+  const when=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('es',{day:'numeric',month:'long'})};
+  return `<h2>Noticias</h2><div class="panel news-list">${news.map(n=>`<article><b>${esc(n.titulo)}</b><p>${esc(n.texto)}</p><div class="row"><small class="dim grow">${when(n.creado)}</small>${owner?`<button class="bare danger" data-act="dropNews" data-id="${esc(n.id)}">Borrar</button>`:''}</div></article>`).join('')}<article><b>Nuevo en 1•paso ${VERSION}</b><p>${NEWS.slice(0,3).join('. ')}.</p></article>${owner?'<button class="wide" data-act="postNews">Publicar una noticia</button>':''}</div>`;
 }
 
 function homeCards(now,day){
   const won=medals(state,now).filter(m=>m.level).sort((a,b)=>b.level-a.level).slice(0,3),run=streak(state.history,now).now,auto=reminders(state,now);
   const week=weekDays(state.history,now).map((d,i)=>`<li class="${d.done?'on':''}${d.today?' now':''}" aria-label="${DAYS[(i+1)%7]}${d.done?', entrenado':''}">${d.done?'✓':'LMXJVSD'[i]}</li>`).join('');
-  return `${installTip()}${queue.length?`<div class="tip"><b>${plural(queue.length,'profe espera','profes esperan')} tu aprobación</b><button class="wide" data-act="goto" data-v="coach" style="margin-top:10px">Revisar</button></div>`:''}${mine?.days?`<div class="tip"><b>${esc(mine.name)} te mandó una rutina</b>${mine.note?`<p>${esc(mine.note)}</p>`:''}<button class="wide" data-act="openInbox" style="margin-top:10px">Ver la rutina</button></div>`:''}<div class="tip"><b>Consejo del día</b><p>${tipFor(day.exercises.map(e=>e.figure??matchFigure(e.name)),now)}</p></div>
+  return `${alerts()}${tipCard(day.exercises.map(e=>e.figure??matchFigure(e.name)),now)}${state.history.length?'':firstSteps()}
   <h2>Recordatorios</h2><div class="panel notes">${auto.map(r=>`<div class="row"><p class="grow">${r.text}</p>${r.go?`<button data-act="goto" data-v="${r.go}">Ver</button>`:''}</div>`).join('')}${state.notes.map(n=>`<div class="row"><p class="grow">${esc(n.text)}</p><button data-act="doneNote" data-id="${esc(n.id)}" aria-label="Quitar: ${esc(n.text)}">✓</button></div>`).join('')}<button class="bare" data-act="addNote">+ Agregar recordatorio</button></div>
-  <h2>Logros</h2><button class="panel wins" data-act="goto" data-v="desafios"><ul class="week">${week}</ul><span class="row">${won.length?won.map(m=>`<span class="mini">${disc(m)}<small>${m.label}</small></span>`).join(''):'<span class="dim">Tu primera medalla está a un entrenamiento.</span>'}</span>${run>1?`<span class="dim">Racha: ${run} semanas seguidas</span>`:''}</button>`;
+  <h2>Logros</h2><button class="panel wins" data-act="goto" data-v="desafios"><ul class="week">${week}</ul><span class="row">${won.length?won.map(m=>`<span class="mini">${disc(m)}<small>${m.label}</small></span>`).join(''):'<span class="dim">Tu primera medalla está a un entrenamiento.</span>'}</span>${run>1?`<span class="dim">Racha: ${run} semanas seguidas</span>`:''}</button>${newsCard()}`;
 }
 
 function routineView(){
@@ -207,7 +232,7 @@ async function submitEntry(){
     if(m==='crear'&&!state.profile.name){state.profile.name=name.slice(0,60);save()}
     go({entry:null,tab:'hoy',sub:null});
     refreshCoach();registerPush().catch(()=>{});
-    try{await sync();render();toast(`Hola${state.profile.name?', '+state.profile.name:''}. Tus datos están en tu cuenta.`)}catch(x){toast(x.message,6000)}
+    try{await sync();render();toast(`Hola${state.profile.name?', '+firstName(state.profile.name):''}. Tus datos están en tu cuenta.`)}catch(x){toast(x.message,6000)}
     if(m==='crear') tour(); else checkTerms();
   }catch(x){
     b.disabled=false;fail(x.message);
@@ -295,7 +320,7 @@ function goalsView(){
 /* ---------- profes y alumnos ---------- */
 // mine: lo que ve un alumno (su profe y la rutina que le mandó). team: lo que ve un profe.
 let mine=null,team=null,pupil=null,queue=[];
-const forgetPeople=()=>{mine=team=pupil=null;queue=[]};
+const forgetPeople=()=>{mine=team=pupil=null;queue=[];owner=false};
 const isTeacher=()=>cloud.user()?.role==='profe';
 // Lo que llega de otra persona se valida igual que una copia antes de mostrarlo.
 const clean=(o)=>{const p=o.profile??{},n=k=>typeof p[k]==='number'&&Number.isFinite(p[k])?p[k]:null;return {...core.checkBackup({state:{v:1,days:o.days??[],history:o.history??[]}}).state,profile:{height:n('height'),weight:n('weight'),age:n('age'),basal:n('basal')}}};
@@ -447,7 +472,7 @@ async function saveFile(name,blob){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true;
   }catch(x){if(x?.name!=='AbortError'&&x?.code!=='declined')toast('No se pudo guardar el archivo.')}
 }
-const refreshCoach=()=>{loadMine().catch(()=>{});loadTeam()};
+const refreshCoach=()=>{loadMine().catch(()=>{});loadTeam();loadNews().catch(()=>{})};
 const preview=days=>days.map(d=>`<h2>${esc(d.name)}</h2><ul class="exs">${d.exercises.map(e=>`<li><div class="pic">${pic(e)}</div><div class="grow"><b>${esc(e.name)}</b><span class="dim">${plan(e)}</span></div></li>`).join('')}</ul>`).join('');
 function putRoutine(days,replace){
   // Conserva la imagen que ya habías elegido para el mismo ejercicio.
@@ -571,7 +596,13 @@ const acts={
   async pushOn(){try{await push.enable();try{await registerPush()}catch(x){await push.disable();throw x}pushOn=true;render();toast(`Listo. Te avisaré cada día cerca de las ${push.hour()}:00.`,5000)}catch(x){toast(x.message||'No se pudieron activar.',6000)}},
   async pushOff(){await stopPush();render();toast('Notificaciones desactivadas.')},
   async pushTest(){if(!await push.show(notice(state,new Date())))toast('No se pudo mostrar la notificación.')},
-  goto(b){const v=b.dataset.v;if(v==='coach')refreshCoach();go(v==='cuenta'?{tab:'config',sub:v}:{tab:v,sub:null})},
+  goto(b){const v=b.dataset.v;if(v==='coach')refreshCoach();go(SECTIONS[v]?{tab:'config',sub:v}:{tab:v,sub:null})},
+  postNews(){openDlg(`<h2>Publicar una noticia</h2><p class="dim">La verán todos en su inicio.</p><div class="stack" style="margin-top:12px"><label>Título<input id="nw-title" maxlength="80" autocomplete="off"></label><label>Texto<textarea id="nw-text" maxlength="600" rows="5"></textarea></label><p class="err" id="nw-err" role="alert" hidden></p><button class="main" data-dlg="save">Publicar para todos</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{async save(b){
+    const title=$('#nw-title').value.trim(),text=$('#nw-text').value.trim(),fail=t=>{b.disabled=false;const e=$('#nw-err');if(e){e.textContent=t;e.hidden=false}};
+    if(!title||!text) return fail('Escribe el título y el texto.');
+    b.disabled=true;try{await cloud.postNews(title,text);closeDlg();await loadNews();render();toast('Noticia publicada.')}catch(x){fail(x.message)}
+  }})},
+  dropNews(b){ask('¿Borrar esta noticia?','Dejará de verse para todos.',[{label:'Borrar',cls:'danger',async run(){try{await cloud.dropNews(b.dataset.id);await loadNews();render()}catch(x){toast(x.message)}}}])},
   tour(){tour()},
   async install(){
     if(!installer) return openDlg(`<h2>Instalar en tu ${device}</h2><ol class="news how">${(ios?['Abre esta página en <b>Safari</b>, si estás en otro navegador.',`Toca <b>Compartir</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 6.5L12 2.7l4 3.8M7 10H5v11h14V10h-2"/></svg>`,'Elige <b>Agregar a pantalla de inicio</b> y luego <b>Agregar</b>.','Ábrela siempre desde el ícono nuevo.']:['Toca el menú <b>⋮</b> del navegador, arriba o abajo a la derecha.','Elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.','Confirma y ábrela desde el ícono nuevo.']).map(t=>`<li>${t}</li>`).join('')}</ol><p class="dim">Así ocupa toda la pantalla y funciona sin internet.</p><button class="main" data-dlg="close">Entendido</button>`);

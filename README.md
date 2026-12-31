@@ -13,3 +13,4 @@ App web para iPhone y Android: crea o importa tu rutina, toca el reloj al termin
 - `admidas/` es otra app (AdMidas), publicada en /admidas/. Se genera desde el repositorio privado `Midasadmin`: no se edita a mano, y su regla en `vercel.json` va última.
 
 Incluye fflate (MIT) y Barlow Condensed (OFL). Las ilustraciones y el logo son propios; las letras del logo parten de Knewave (OFL).
+- Noticias del inicio: `supabase/noticias.sql`, después de `verificacion.sql`.

@@ -68,3 +68,9 @@ export const clearInbox=()=>rest(`rutinas?alumno=eq.${me.user.id}`,{method:'DELE
 /* Aviso diario: supabase/avisos.sql */
 export const saveNotice=({endpoint,key,tz},hour)=>rpc('guardar_aviso',{p_endpoint:endpoint,p_llave:key,p_tz:tz,p_hora:hour});
 export const dropNotice=endpoint=>rpc('quitar_aviso',{p_endpoint:endpoint});
+
+/* Noticias del inicio: supabase/noticias.sql */
+export const news=()=>call('/rest/v1/noticias?select=id,titulo,texto,creado&order=creado.desc&limit=5',{method:'GET'});
+export const isOwner=()=>rpc('soy_dueno');
+export const postNews=(title,text)=>rpc('publicar_noticia',{p_titulo:title,p_texto:text});
+export const dropNews=id=>rpc('borrar_noticia',{p_id:id});

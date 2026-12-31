@@ -1,6 +1,8 @@
 // Recorrido completo en tamaño iPhone. Uso: npm run e2e
 const {chromium,devices}=require('playwright');
-const assert=require('assert'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),{execFileSync}=require('child_process');
+const assert=require('assert'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),{execFileSync,spawn}=require('child_process');
+// Tres partes a la vez, cada una en su proceso: 0 es el recorrido principal; las demás se reparten los casos.
+const PARTES=3,parte=process.env.PARTE===undefined?null:+process.env.PARTE;
 const root=path.join(__dirname,'..'),out=process.env.SHOTS||fs.mkdtempSync(path.join(os.tmpdir(),'gym-'));
 const mime={html:'text/html',svg:'image/svg+xml',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json',woff2:'font/woff2'};
 const cab=Object.fromEntries(JSON.parse(fs.readFileSync(path.join(root,'vercel.json'))).headers[0].headers.map(h=>[h.key,h.value.replace(/https:\/\/\w+\.supabase\.co/,'https://demo.supabase.test')]));
@@ -275,25 +277,49 @@ async function regresiones(b,url,xl){
       const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,serviceWorkers:'block'});await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const CLOUD={url:'https://demo.supabase.test',key:'k'}"}));
       for(const [h,t] of [['#access_token=x&type=signup','¡Correo confirmado!'],['#error=access_denied&error_code=otp_expired','El enlace venció'],['#access_token=x&type=recovery','Nueva contraseña']]){const q=await c.newPage();q.setDefaultTimeout(5000);await q.goto(url+h);await q.waitForSelector(`text=${t}`);assert.equal(new URL(q.url()).hash,'');await q.close()}await c.close();
     }],
+    'inicio: saludo corto, primeros pasos, dos columnas y noticias del dueño':[[],async()=>{
+      const API='https://demo.supabase.test',cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};let list=[{id:'n1',titulo:'Vieja <b>',texto:'Hola <i>todos</i>',creado:'2026-12-30T12:00:00Z'}],dueno=false;
+      const c=await b.newContext({viewport:{width:1194,height:834},serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>mal.push('inicio: '+e.message));
+      await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',headers:cab,body:`export const CLOUD={url:'${API}',key:'k'}`}));
+      await c.route(API+'/**',r=>{const q=r.request(),e=new URL(q.url()).pathname.split('/').pop(),j=x=>r.fulfill({status:200,contentType:'application/json',headers:cors,body:JSON.stringify(x)});if(q.method()==='OPTIONS')return j({});const d=q.postData()?q.postDataJSON():null;
+        if(e==='noticias')return j(list);if(e==='soy_dueno')return j(dueno);if(e==='publicar_noticia'){list=[{id:'n2',titulo:d.p_titulo,texto:d.p_texto,creado:new Date().toISOString()},...list];return j(null)}if(e==='borrar_noticia'){list=list.filter(n=>n.id!==d.p_id);return j(null)}
+        if(e==='token')return j({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u',email:'a@x.cl',user_metadata:{terms:'2026-12-31',name:'x'}}});return j([])});
+      const shot=n=>process.env.SHOTS&&p.screenshot({path:path.join(process.env.SHOTS,`h-${n}.png`)}),side=()=>p.evaluate(()=>{const a=document.querySelector('.first').getBoundingClientRect(),b=document.querySelector('.side').getBoundingClientRect();return b.left>=a.right&&Math.abs(b.top-a.top)<30}),fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await p.goto(url);await p.waitForSelector('#cover',{state:'detached'});await p.evaluate(k=>localStorage.setItem(k,JSON.stringify({v:1,days:[],history:[],session:null,profile:{name:'benjamin enrique rubio'}})),KEY);await p.reload();
+      await p.click('[aria-label="Más opciones"]');await p.click('text=Seguir sin cuenta');await p.waitForSelector('text=Vieja <b>');assert.equal(await p.textContent('h1'),'Hola, Benjamin');assert.ok(await side());assert.match(await p.textContent('.side'),/Consejo del día[^]*Primeros pasos[^]*Crea tu cuenta[^]*Hola <i>todos<\/i>[^]*Nuevo en 1•paso/);assert.ok(!await p.isVisible('text=Publicar una noticia'));await shot('vacio-ipad');
+      dueno=true;await p.click('.steps-list >> text=Crea tu cuenta');await p.fill('#en-mail','a@x.cl');await p.fill('#en-pass','clave');await p.click('[type=submit]');await p.click('text=Publicar una noticia');await p.click('[data-dlg=save]');assert.ok(await p.isVisible('#nw-err'));await p.fill('#nw-title','¡Feliz 2027!');await p.fill('#nw-text','A entrenar\ncon todo');await p.click('[data-dlg=save]');await p.waitForSelector('article >> text=¡Feliz 2027!');
+      await p.click('.news-list [data-id=n1]');await p.click('#dlg [data-dlg=b0]');await p.waitForSelector('text=Vieja <b>',{state:'detached'});
+      await p.click('.steps-list >> text=Completa tus datos');assert.equal(await p.textContent('h1'),'Cuenta');await p.click('nav [data-v=hoy]');await p.click('text=Probar con una rutina de ejemplo');assert.ok(await side());await shot('rutina-ipad');await fits();
+      await p.setViewportSize({width:390,height:844});assert.ok(!await side());await fits();if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'h-iphone.png'),fullPage:true});await p.setViewportSize({width:320,height:568});await fits();
+      const order=await p.evaluate(()=>['.first','.side','.rest-of'].map(x=>document.querySelector(x).getBoundingClientRect().top));assert.deepEqual(order,[...order].sort((a,b)=>a-b));await c.close();
+    }],
   };
   const mal=[];
-  for(const [name,[days,fn]] of Object.entries(casos)){
+  const todos=Object.entries(casos),mios=todos.filter((_,i)=>i%(PARTES-1)===parte-1);
+  for(const [name,[days,fn]] of mios){
     const ctx=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined}),p=await ctx.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>mal.push(`${name}: ${e.message}`));
     await p.goto(url);await p.evaluate(([k,days])=>localStorage.setItem(k,JSON.stringify({v:1,days,history:[],session:null})),[KEY,days]);await p.reload();
     try{await fn(p,ctx)}catch(e){mal.push(`${name}: ${e.message.split('\n').slice(0,4).join(' ')}`)}
     await ctx.close();
   }
-  assert.equal(mal.join('\n'),'');
+  assert.equal(mal.join('\n'),'');console.log(`parte ${parte} OK · ${mios.length} de ${todos.length} casos`);
 }
 (async()=>{
+  if(parte===null){
+    const codes=await Promise.all(Array.from({length:PARTES},(_,i)=>new Promise(ok=>spawn(process.execPath,[__filename],{stdio:'inherit',env:{...process.env,SHOTS:out,PARTE:i}}).on('exit',c=>ok(c??1)))));
+    if(codes.some(c=>c)) process.exit(1);
+    return console.log('e2e OK · pantallas en',out);
+  }
   await new Promise(r=>srv.listen(0,r)); const url=`http://localhost:${srv.address().port}/`;
-  const xl=path.join(out,'rutina.xlsx');
+  const xl=path.join(out,`rutina-${parte}.xlsx`);
   execFileSync('python3',['-c',`
 import openpyxl,datetime
 w=openpyxl.Workbook();s=w.active;s.title='Mi rutina'
 for r in [['Día','Ejercicio','Series','Reps','Peso','Descanso'],['Martes <b>','Sentadilla',2,'8-12',62.5,1],[None,'Curl de bíceps',1,10,'12,5',datetime.time(0,1,30)],['Jueves','Remo',3,datetime.date(2026,8,12),40,60]]: s.append(r)
 s.merge_cells('A2:A3');w.save(r'${xl}')`]);
-  const b=await chromium.launch(),ctx=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,acceptDownloads:true}),p=await ctx.newPage(),errs=[];
+  const b=await chromium.launch();
+  if(parte){await regresiones(b,url,xl);await b.close();srv.closeAllConnections();srv.close();return}
+  const ctx=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,acceptDownloads:true}),p=await ctx.newPage(),errs=[];
   p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
   let n=0;const shot=async s=>{assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desborde en '+s);await p.screenshot({path:path.join(out,`${++n}-${s}.png`)})};
   await p.goto(url);assert.ok(await p.isVisible('#cover svg'));await p.waitForTimeout(500);await shot('portada-inicio');await p.waitForTimeout(1300);await shot('portada');
@@ -331,9 +357,8 @@ s.merge_cells('A2:A3');w.save(r'${xl}')`]);
   assert.equal(Object.keys(JSON.parse(fs.readFileSync(bk)).photos).length,1);
   await p.evaluate(()=>localStorage.clear());await p.reload();assert.ok(await p.isVisible('text=Crear mi rutina'));
   await p.click('nav >> text=Historial');await p.setInputFiles('#f-backup',bk);await p.click('text=Reemplazar todo');await p.click('.chips >> text=Pecho');await p.waitForSelector('.exs img');
-  await regresiones(b,url,xl);
   // sin conexión
   await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForTimeout(500);srv.closeAllConnections();srv.close();
   await p.reload();await p.waitForSelector('h1');assert.ok(await p.isVisible('nav'));
-  assert.deepEqual(errs,[]);console.log('e2e OK ·',n,'pantallas en',out);await b.close();
+  assert.deepEqual(errs,[]);console.log('parte 0 OK ·',n,'pantallas');await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});
