@@ -3,6 +3,7 @@
 App web de registro de gym para iPhone y Android, con cuentas de alumnos y profes. Habla con la persona dueña en español, corto y sin tecnicismos. README.md explica cómo correrla; el diseño está en `docs/superpowers/specs/`.
 
 ## Reglas
+- **Este repositorio es público por decisión del dueño** (lo necesita la otra app). No escribas aquí datos personales, planes de negocio, claves ni nada de sus usuarios: eso se dice solo en el chat.
 - La carpeta `admidas/` es otra app del dueño, que mantiene otra sesión, con su propio Supabase y su bloque en `vercel.json`. No la toques. Haz `git pull` antes de trabajar y de subir.
 - Lee `docs/aprendizajes.md` antes de cambiar algo y anota ahí lo nuevo que aprendas.
 - Nunca pierdas datos guardados: conserva las claves de almacenamiento y convierte los formatos viejos (`upgrade` en `js/store.js`).

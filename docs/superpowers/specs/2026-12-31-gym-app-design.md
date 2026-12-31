@@ -12,7 +12,7 @@
 - **Datos:** en el teléfono, sin cuenta; exportar e importar copia.
 
 ## Fuera de esta versión
-App en el Xiaomi Watch S4, notificaciones en la muñeca, cuentas, sincronización, App Store.
+App en un reloj de pulsera, notificaciones en la muñeca, cuentas, sincronización, App Store.
 
 ## Restricciones
 - iPhone sin Mac ni cuenta de Apple. Con la pantalla bloqueada el aviso puede no sonar: se mantiene encendida.
@@ -23,7 +23,7 @@ App en el Xiaomi Watch S4, notificaciones en la muñeca, cuentas, sincronizació
 ## Enfoques
 1. **App web instalable (elegido por el usuario):** sin Mac ni pagos; avisos limitados con pantalla bloqueada.
 2. App nativa: mejores avisos, pero exige Mac con Xcode.
-3. App para el Watch S4: guía no pública y conexión con iPhone sin confirmar.
+3. App para el reloj: guía no pública y conexión con iPhone sin confirmar.
 
 ## Decisiones del constructor
 - HTML, CSS y JavaScript sin framework; lector de Excel incluido en la app; datos en localStorage.
