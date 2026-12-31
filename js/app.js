@@ -7,7 +7,7 @@ import * as sound from './sound.js';
 import * as push from './push.js';
 import * as cloud from './cloud.js';
 import {merge,forCloud} from './merge.js';
-import {TERMS,LEGAL} from './legal.js';
+import {TERMS,LEGAL,OWNER} from './legal.js';
 import {TOUR} from './tour.js';
 import {weekGoals,medals,newMedals,records,streak,weekDays,reminders,notice,weekReport} from './goals.js';
 import {tipFor} from './tips.js';
@@ -50,6 +50,7 @@ function render(){
   wake();
 }
 const dayBy=id=>state.days.find(d=>d.id===id);
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 const go=(o)=>{if(!failed)$('#toast').hidden=true;view={...view,...o};render();scrollTo(0,0)};
 
 const emptyRoutine=()=>`<div class="hero">${figureSvg('squat')}</div>
@@ -145,7 +146,7 @@ const options=(k,keys=Object.keys(LABELS[k]))=>`<div class="picks" role="group">
 function configView(){
   const x=SECTIONS[view.sub];
   if(x?.[2]) return `<button class="bare" data-act="sub" data-v="" style="margin-left:-10px">← Configuración</button><header class="top"><h1>${x[0]}</h1></header>${x[2]()}`;
-  return `<header class="top"><h1>Configuración</h1></header><div class="panel menu">${Object.entries(SECTIONS).map(([k,[t,d]])=>`<button data-act="sub" data-v="${k}"><span><b>${t}</b><small>${k==='cuenta'&&state.profile.name?esc(state.profile.name):d}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>`;
+  return `<header class="top"><h1>Configuración</h1></header>${installer?'<button class="main" data-act="install" style="margin-bottom:14px">Instalar en este teléfono</button>':''}<div class="panel menu">${Object.entries(SECTIONS).map(([k,[t,d]])=>`<button data-act="sub" data-v="${k}"><span><b>${t}</b><small>${k==='cuenta'&&state.profile.name?esc(state.profile.name):d}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>`;
 }
 /* ---------- cuentas ---------- */
 let syncing=null,syncT,synced='';
@@ -218,8 +219,8 @@ function legal(k,after){
   openDlg(`<h2>${title}</h2><p class="dim">Desde el ${new Date(y,m-1,d).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})}</p>${parts().map(([h,t])=>`<h3>${h}</h3><p>${esc(t)}</p>`).join('')}<button class="main" data-dlg="done" style="margin-top:16px">Listo</button>`,{done(){closeDlg();after?.()}});
 }
 function tour(i=0){
-  const [fig,title,text]=TOUR[i],end=i===TOUR.length-1;
-  openDlg(`<div class="tour"><div class="hero">${figureSvg(fig,!still.matches)}</div><h2>${title}</h2><p>${text}</p><div class="steps-dots" role="img" aria-label="Paso ${i+1} de ${TOUR.length}">${TOUR.map((_,k)=>`<i${k===i?' class="on"':''}></i>`).join('')}</div><button class="main" data-dlg="next">${end?'¡A entrenar!':'Siguiente'}</button><div class="row"><button class="bare grow" data-dlg="prev"${i?'':' hidden'}>← Anterior</button><button class="bare grow" data-dlg="skip"${end?' hidden':''}>Saltar</button></div></div>`,
+  const [fig,title,text,android]=TOUR[i],end=i===TOUR.length-1;
+  openDlg(`<div class="tour"><div class="hero">${figureSvg(fig,!still.matches)}</div><h2>${title}</h2><p>${ios?text:android??text}</p><div class="steps-dots" role="img" aria-label="Paso ${i+1} de ${TOUR.length}">${TOUR.map((_,k)=>`<i${k===i?' class="on"':''}></i>`).join('')}</div><button class="main" data-dlg="next">${end?'¡A entrenar!':'Siguiente'}</button><div class="row"><button class="bare grow" data-dlg="prev"${i?'':' hidden'}>← Anterior</button><button class="bare grow" data-dlg="skip"${end?' hidden':''}>Saltar</button></div></div>`,
     {next(){if(end){closeDlg();checkTerms()}else tour(i+1)},prev(){tour(i-1)},skip(){closeDlg()}});
 }
 function sessionPanel(){
@@ -243,7 +244,7 @@ function accountView(){
 function soundView(){
   return `<div class="panel opts"><label class="opt"><span>Sonidos de la app<small>Alarmas del descanso y del contrarreloj</small></span><input type="checkbox" role="switch" id="set-sound"${state.settings.sound?' checked':''}></label></div>
   <h2>Volumen de la alarma</h2>${options('volume')}<button class="wide" data-act="testSound" data-k="restAlarm">Probar el sonido</button>
-  <p class="dim note">También depende del volumen del iPhone: súbelo mientras suena. Con el teléfono en silencio puede no oírse.</p>`;
+  <p class="dim note">También depende del volumen del ${ios?'iPhone':'teléfono'}: súbelo mientras suena. Con el teléfono en silencio puede no oírse.</p>`;
 }
 let pushOn=false;
 const checkPush=async()=>{const on=await push.active();if(on!==pushOn){pushOn=on;if(view.sub==='alarmas'&&!dlg.open)render()}};
@@ -255,7 +256,8 @@ function pushView(){
 }
 function alarmsView(){
   const list=(k,t)=>`<h2>${t}</h2><div class="panel menu" role="group" aria-label="${t}">${Object.entries(sound.ALARMS).map(([v,a])=>`<button data-act="setAlarm" data-k="${k}" data-v="${v}" aria-pressed="${state.settings[k]===v}"><b>${a.label}</b><i aria-hidden="true">${state.settings[k]===v?'✓':''}</i></button>`).join('')}</div>`;
-  return `${pushView()}<h2>Sonidos</h2><p class="dim">Toca uno para escucharlo y elegirlo.${state.settings.sound?'':' Los sonidos están apagados: solo sonarán aquí.'}</p>${list('restAlarm','Fin del descanso')}${list('workAlarm','Fin del contrarreloj')}`;
+  // El aviso diario se manda desde el GitHub del dueño: a los demás no les sirve todavía.
+  return `${!cloud.enabled||cloud.user()?.email===OWNER.mail?pushView():''}<h2>Sonidos</h2><p class="dim">Toca uno para escucharlo y elegirlo.${state.settings.sound?'':' Los sonidos están apagados: solo sonarán aquí.'}</p>${list('restAlarm','Fin del descanso')}${list('workAlarm','Fin del contrarreloj')}`;
 }
 function lookView(){return `<h2>Color</h2>${options('color')}<h2>Fondo</h2>${options('ground')}<h2>Tamaño de letra</h2>${options('text')}`}
 function aboutView(){
@@ -566,6 +568,7 @@ const acts={
   },
   goto(b){const v=b.dataset.v;if(v==='coach')refreshCoach();go(v==='cuenta'?{tab:'config',sub:v}:{tab:v,sub:null})},
   tour(){tour()},
+  async install(){const p=installer;installer=null;try{await p.prompt();await p.userChoice}catch{}render()},
   legal(b){
     if(!view.entry) return legal(b.dataset.v);
     legal(b.dataset.v); // el formulario sigue detrás con lo escrito
@@ -681,6 +684,18 @@ document.addEventListener('submit',ev=>{ev.preventDefault();if(ev.target.id==='e
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){sync().catch(()=>{});refreshCoach()}if(document.visibilityState==='visible'){if(view.train){wake();paintClock()}else if(view.tab==='hoy'&&!dlg.open)render()}});
 store.onOtherTab(()=>{state=store.load();if(dlg.open)dlg.addEventListener('close',render,{once:true});else render()});
 
+// Android ofrece instalar la app con un botón propio.
+let installer=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;if(view.tab==='config'&&!view.sub&&!dlg.open)render()});
+addEventListener('appinstalled',()=>{installer=null});
+// Botón atrás de Android: cierra lo que está encima; en el inicio, sale de la app. Cada nivel abierto es una entrada del historial.
+if(!ios){
+  let pushed=history.state?.n??0;
+  const depth=()=>(dlg.open?1:0)+(view.entry?(view.entry==='entrar'?0:1):view.train?1:(view.tab==='hoy'?0:1)+(view.sub||view.editDay||view.pupil?1:0));
+  const up=()=>dlg.open?closeDlg():view.entry?go({entry:'entrar'}):view.train?acts.minimize():view.sub||view.editDay||view.pupil?go({sub:null,editDay:null,pupil:null}):go({tab:'hoy'});
+  document.addEventListener('click',()=>setTimeout(()=>{while(pushed<depth())history.pushState({n:++pushed},'')},0));
+  addEventListener('popstate',e=>{pushed=e.state?.n??0;if(depth()>pushed)up();else history.back()});
+}
 const cover=$('#cover');
 cover.addEventListener('click',()=>cover.remove());
 cover.addEventListener('animationend',ev=>{if(ev.target===cover)cover.remove()});

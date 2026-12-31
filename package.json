@@ -1,1 +1,1 @@
-{"name":"gym-app","private":true,"type":"module","scripts":{"test":"node --test test/*.test.js","e2e":"node test/e2e.cjs","start":"python3 -m http.server 8080"}}
+{"name":"gym-app","private":true,"type":"module","scripts":{"test":"node --test test/*.test.js","e2e":"node test/e2e.cjs && node test/android.cjs","start":"python3 -m http.server 8080"}}

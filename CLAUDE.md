@@ -1,6 +1,6 @@
 # 1•paso
 
-App web de registro de gym para el iPhone de una sola persona. Habla con ella en español, corto y sin tecnicismos. README.md explica cómo correrla; el diseño está en `docs/superpowers/specs/`.
+App web de registro de gym para iPhone y Android, con cuentas de alumnos y profes. Habla con la persona dueña en español, corto y sin tecnicismos. README.md explica cómo correrla; el diseño está en `docs/superpowers/specs/`.
 
 ## Reglas
 - Lee `docs/aprendizajes.md` antes de cambiar algo y anota ahí lo nuevo que aprendas.

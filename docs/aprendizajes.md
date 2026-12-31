@@ -21,6 +21,7 @@
 - Correos de las cuentas: funcionan con su Gmail personal por SMTP y la verificación está encendida (31-12-2026). Los mensajes siguen en inglés; textos en español en supabase/correos/. Si falla con "535", la contraseña de aplicación se cambió: el iPad la rellena solo al guardar. Mientras falle, nadie puede crear cuenta.
 - Para probar contra el servidor real: cuentas `prueba-…@example.com`, y borrarlas al terminar.
 - Usa también iPad (la app no está adaptada a pantalla grande). Quiere que la app se actualice sola y que sus datos estén en la nube.
+- La app es para iPhone y Android a la vez: sus amigos profes la prueban en Android. Prueba siempre los dos (test/e2e.cjs y test/android.cjs).
 - Pago del coach: pidió su propia pestaña. Hoy es un contacto con WhatsApp, informe semanal, carga de rutina y link de pago del coach. Quiere que la app se quede con 19 % del pago; el cobro automático necesita servidor y que decida precio y proveedor.
 
 ## Lo que aprendimos del iPhone
@@ -37,6 +38,7 @@
 - Al buscar un dibujo por su clave usa `Object.hasOwn`: una rutina ajena puede traer `constructor`.
 
 ## Pendientes conocidos
+- El aviso diario solo le llega al dueño (sale de su GitHub); a los demás se les esconde. Para todos haría falta mandarlo desde Supabase.
 - "+ serie" tocado por error no se puede quitar.
 - Excel en bloques (título del día y encabezados repetidos, sin columna Día) no se separa por días.
 - Sin comprobar en un iPhone real: pantalla encendida, fotos HEIC, hoja de compartir.
