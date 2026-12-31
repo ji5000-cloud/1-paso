@@ -77,6 +77,15 @@ async function regresiones(b,url,xl){
       assert.match(await p.textContent('.exs'),/3 × 30 s/);
       await p.click('text=Agregar ejercicio');await p.selectOption('#ex-unit','secs');await p.fill('#ex-name','Remo');assert.equal(await p.inputValue('#ex-unit'),'secs');
     }],
+    'la alarma suena fuerte y se calla al tocar el reloj':[[day('A',ex('Remo'))],async p=>{
+      const r=await p.evaluate(async()=>{const m=await import('./js/sound.js'),c=new OfflineAudioContext(1,44100*3,44100);m.schedule(c,m.ALARM);const d=(await c.startRendering()).getChannelData(0);
+        let e=0,top=0,on=0;for(const x of d){e+=x*x;top=Math.max(top,Math.abs(x));if(Math.abs(x)>.5)on++}return {rms:Math.sqrt(e/d.length),top,s:on/44100}});
+      assert.ok(r.top<=1.1&&r.rms>.4&&r.s>1,JSON.stringify(r));
+      await p.evaluate(()=>{window.cortes=0;const d=GainNode.prototype.disconnect;GainNode.prototype.disconnect=function(){window.cortes++;return d.call(this)}});
+      await p.click('text=Iniciar');await p.click('#clock');
+      await p.evaluate(async()=>(await import('./js/sound.js')).ring());await p.waitForTimeout(850);await p.click('#clock');assert.equal(await p.evaluate(()=>window.cortes),1);
+      await p.click('text=← Salir');await p.click('nav >> text=Historial');await p.click('text=Probar el sonido');
+    }],
   };
   const mal=[];
   for(const [name,[days,fn]] of Object.entries(casos)){

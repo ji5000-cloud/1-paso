@@ -1,0 +1,18 @@
+# 1•paso
+
+App web de registro de gym para el iPhone de una sola persona. Habla con ella en español, corto y sin tecnicismos. README.md explica cómo correrla; el diseño está en `docs/superpowers/specs/`.
+
+## Reglas
+- Lee `docs/aprendizajes.md` antes de cambiar algo y anota ahí lo nuevo que aprendas.
+- Nunca pierdas datos guardados: conserva las claves de almacenamiento y convierte los formatos viejos (`upgrade` en `js/store.js`).
+- Todo texto del usuario o del Excel se escapa antes de entrar al HTML.
+- Sin dependencias nuevas ni compilación. Sube `VERSION` en `sw.js` en cada cambio que llegue al teléfono.
+- Antes de subir: `npm test` y `npm run e2e` pasan, y cada error corregido tiene una prueba que falló antes.
+
+## Revisión automática semanal
+1. Actualiza la rama `main` y corre todas las pruebas.
+2. Lee los aprendizajes y los comentarios nuevos de la persona. Elige una zona distinta a la de la revisión anterior y úsala de verdad en un navegador tamaño iPhone.
+3. **Errores comprobados:** corrígelos con su prueba y súbelos a `main`.
+4. **Mejoras, cambios de diseño o de comportamiento:** no los hagas. Propón como máximo tres, y espera su respuesta.
+5. Anota en `docs/aprendizajes.md` la fecha, la zona revisada y lo aprendido.
+6. Informa en pocas líneas. Si no hubo nada, dilo en una sola línea; no inventes trabajo.

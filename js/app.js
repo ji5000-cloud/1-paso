@@ -3,6 +3,7 @@ import {parseSheets,parseRest,parseReps} from './rows.js';
 import {readXlsx,makeTemplate,SAMPLE} from './xlsx.js';
 import {FIGURES,figureSvg,matchFigure,defaultUnit} from './figures.js';
 import * as store from './store.js';
+import * as sound from './sound.js';
 
 const $=s=>document.querySelector(s), app=$('#app'), dlg=$('#dlg');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -115,6 +116,8 @@ function historyView(){
   ${list.length?`<ul class="stack">${list.slice(0,view.shown).map(w=>`<li class="panel"><details><summary><b>${esc(w.dayName)}</b><br><span class="dim">${new Date(w.start).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} · ${plural(w.exercises.reduce((a,e)=>a+e.done.length,0),'serie','series')} · ${Math.max(1,Math.round((w.end-w.start)/60000))} min</span></summary>
   ${w.exercises.map(e=>`<p><b>${esc(e.name)}</b><br><span class="dim">${e.done.map(setText).join(' · ')}</span></p>`).join('')}<button class="bare danger" data-act="delWorkout" data-id="${esc(w.id)}">Borrar</button></details></li>`).join('')}</ul>${list.length>view.shown?'<button class="wide" data-act="more" style="margin-top:12px">Ver más</button>':''}`
   :`<div class="hero">${figureSvg('deadlift')}</div><p>Aquí verás tus entrenamientos cuando termines el primero.</p>`}
+  <h2>Sonido del aviso</h2><p class="dim">Mientras suena, súbelo con los botones de volumen del iPhone. Con el teléfono en silencio puede no oírse.</p>
+  <button class="wide" data-act="testSound">Probar el sonido</button>
   <h2>Copia de seguridad</h2><p class="dim">Tus datos están solo en este teléfono. Guarda una copia de vez en cuando.</p>
   <div class="stack"><button class="wide" data-act="export">Guardar una copia</button><button class="wide line" data-act="pickBackup">Restaurar una copia</button></div>`;
 }
@@ -218,14 +221,7 @@ async function importBackup(file){
 }
 
 /* ---------- aviso y pantalla encendida ---------- */
-let audio=null,lock=null;
-function unlockAudio(){try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume()}catch{}}
-let holding=false;
-function beep(tones=[880,880,1320]){
-  navigator.vibrate?.([200,100,200]);
-  if(!audio) return;
-  try{tones.forEach((hz,i)=>{const o=audio.createOscillator(),g=audio.createGain(),a=audio.currentTime+i*.25;o.frequency.value=hz;g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(.5,a+.02);g.gain.exponentialRampToValueAtTime(.0001,a+.2);o.connect(g).connect(audio.destination);o.start(a);o.stop(a+.22)})}catch{}
-}
+let lock=null,holding=false;
 async function wake(){
   if(!view.train){lock?.release().catch(()=>{});lock=null;return}
   if((lock&&!lock.released)||document.visibilityState!=='visible') return;
@@ -234,10 +230,10 @@ async function wake(){
 setInterval(()=>{
   const s=state.session; if(!s) return;
   const i=s.index,go=s.work&&Date.now()>=s.work.start;
-  if(go&&!holding) beep([660]); // empieza la cuenta
+  if(go&&!holding) sound.ring(sound.START); // empieza la cuenta
   holding=!!go;
-  if(core.finishWork(s,Date.now())){holding=false;save();beep();if(view.train)refreshTrain(s.index!==i||core.isComplete(s));else toast('¡Tiempo! Serie guardada.')}
-  else if(core.finishRest(s,Date.now())){endUntil=Date.now()+3500;save();beep();if(view.train)refreshTrain(s.index!==i);else toast('Terminó el descanso.')}
+  if(core.finishWork(s,Date.now())){holding=false;save();sound.ring();if(view.train)refreshTrain(s.index!==i||core.isComplete(s));else toast('¡Tiempo! Serie guardada.')}
+  else if(core.finishRest(s,Date.now())){endUntil=Date.now()+3500;save();sound.ring();if(view.train)refreshTrain(s.index!==i);else toast('Terminó el descanso.')}
   else if(view.train) paintClock();
 },250);
 // Si está escribiendo un número, no se lo borramos al terminar el descanso, salvo que toque otro ejercicio.
@@ -259,11 +255,11 @@ function commitRest(){if(state.session){core.applyRest(state.session);save();pai
 const acts={
   tab(b){go({tab:b.dataset.v,editDay:null,dayId:null})},
   chooseDay(b){view.dayId=b.dataset.id;const x=$('.chips').scrollLeft;render();$('.chips').scrollLeft=x},
-  start(b){if(state.session)return acts.resume();if(!dayBy(b.dataset.id)?.exercises.length)return;unlockAudio();core.startSession(state,b.dataset.id,Date.now());save();go({train:true})},
-  resume(){unlockAudio();go({train:true})},
+  start(b){if(state.session)return acts.resume();if(!dayBy(b.dataset.id)?.exercises.length)return;sound.unlock();core.startSession(state,b.dataset.id,Date.now());save();go({train:true})},
+  resume(){sound.unlock();go({train:true})},
   minimize(){go({train:false,tab:'hoy'})},
   // Un toque para saltar que llega justo cuando el descanso terminó no es una serie.
-  clock(){if(endUntil-Date.now()>2700)return;unlockAudio();const r=core.tapClock(state.session,Date.now());if(r==='ignored')return;endUntil=0;navigator.vibrate?.(40);save();render()},
+  clock(){if(endUntil-Date.now()>2700)return;sound.unlock();const r=core.tapClock(state.session,Date.now());if(r==='ignored')return;sound.hush();endUntil=0;navigator.vibrate?.(40);save();render()},
   undo(){if(core.undoSet(state.session)){save();render();okToast('Quitaste la última serie.')}},
   addSet(){state.session.exercises[state.session.index].sets++;save();render()},
   nav(b){const s=state.session;core.stopWork(s);s.index=Math.min(s.exercises.length-1,Math.max(0,s.index+ +b.dataset.d));save();go({})},
@@ -283,6 +279,7 @@ const acts={
   editEx(b){editExercise(dayBy(view.editDay),+b.dataset.i)},
   delDay(){const d=dayBy(view.editDay);ask(`¿Borrar "${d.name}"?`,'Se borra el día con sus ejercicios. Tu historial se conserva.',[{label:'Borrar día',cls:'danger',run(){state.days=state.days.filter(x=>x.id!==d.id);save();go({editDay:null})}}])},
   delWorkout(b){ask('¿Borrar este entrenamiento?','No se puede deshacer.',[{label:'Borrar',cls:'danger',run(){state.history=state.history.filter(w=>w.id!==b.dataset.id);save();render()}}])},
+  testSound(){sound.unlock();sound.ring()},
   more(){view.shown+=30;render()},
   pickXlsx(){$('#f-xlsx').click()},
   pickBackup(){$('#f-backup').click()},

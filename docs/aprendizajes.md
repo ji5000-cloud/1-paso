@@ -1,0 +1,20 @@
+# Aprendizajes
+
+## Lo que pidió o contó la persona
+- Entrena con iPhone y un Xiaomi Watch S4. El reloj no sirve para marcar series; se usa el de la pantalla.
+- Quiere que cada ejercicio tenga su imagen, y animada al entrenar.
+- Las planchas se hacen a contrarreloj.
+- El primer aviso (tono suave de 880 Hz) casi no se oía. Se cambió por una alarma de onda cuadrada de 2,2-2,9 kHz. Falta que confirme si ahora se oye bien.
+
+## Lo que aprendimos del iPhone
+- Safari: el audio que se mezcla con la música se calla con el modo silencio. El que suena en silencio (`playback`) corta la música. Se eligió no cortar la música.
+- Un botón no quita el foco de un campo de texto: no dependas de `blur`.
+- La alarma necesita un toque previo en la pantalla; tras recargar no suena hasta el siguiente toque.
+
+## Pendientes conocidos
+- "+ serie" tocado por error no se puede quitar.
+- Excel en bloques (título del día y encabezados repetidos, sin columna Día) no se separa por días.
+- Sin comprobar en un iPhone real: pantalla encendida, fotos HEIC, hoja de compartir.
+
+## Revisiones
+- 2026-12-31: revisión completa inicial, 19 errores corregidos (entrenar, datos, Excel, dibujos).
