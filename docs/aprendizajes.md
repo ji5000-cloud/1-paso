@@ -15,6 +15,7 @@
 - Su rutina es de 7 días (5 de gimnasio y 2 suaves). En su planilla, "10*6" son 10 repeticiones por 6 series (respondió "claro").
 - Quiere notificaciones: "recuerda, hoy tienes entrenamiento" y "perderás tu racha". Se mandan con GitHub Actions (18:00 hora de Chile; confirmó el país, no pidió otra hora).
 - Pidió ingreso de usuarios con "tres puntitos" para profes. Encendido desde la 1.16.0 con su proyecto de Supabase (gratis, en Canadá). Tal vez lo pase al servidor de su mejor amigo. Sin confirmación de correo hasta tener correo propio.
+- Profes (1.17.0): código de 6 letras, el alumno se une él mismo y elige si comparte altura, peso, edad y basal. El profe manda rutinas en Excel o la suya. Falta: chat y cobro. Preguntó por patentar o registrar la app en Chile.
 - Para probar contra el servidor real: cuentas `prueba-…@example.com`, y borrarlas al terminar.
 - Usa también iPad (la app no está adaptada a pantalla grande). Quiere que la app se actualice sola y que sus datos estén en la nube.
 - Pago del coach: pidió su propia pestaña. Hoy es un contacto con WhatsApp, informe semanal, carga de rutina y link de pago del coach. Quiere que la app se quede con 19 % del pago; el cobro automático necesita servidor y que decida precio y proveedor.

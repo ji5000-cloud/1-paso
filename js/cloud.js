@@ -33,3 +33,18 @@ export const newPassword=(t,password)=>call('/auth/v1/user',{method:'PUT',token:
 
 export async function pull(){const d=await call(`/rest/v1/datos?select=estado&user_id=eq.${me.user.id}`,{method:'GET',token:await token()});return d[0]?.estado??null}
 export async function push(state){await call('/rest/v1/datos?on_conflict=user_id',{token:await token(),headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:{user_id:me.user.id,estado:state,actualizado:new Date().toISOString()}})}
+
+/* Profes y alumnos: reglas en supabase/profes.sql */
+const rest=async(path,o={})=>call('/rest/v1/'+path,{...o,token:await token()});
+const rpc=(name,body={})=>rest('rpc/'+name,{body});
+export async function setRole(role){const d=await call('/auth/v1/user',{method:'PUT',token:await token(),body:{data:{role}}});keep({...me,user:{...me.user,role:d.user_metadata?.role==='profe'?'profe':'alumno'}})}
+export const teacherCode=name=>rpc('ser_profe',{p_nombre:name});
+export const students=()=>rpc('mis_alumnos');
+export const student=id=>rpc('ver_alumno',{p_alumno:id});
+export const join=(code,name,share)=>rpc('unirme',{p_codigo:code,p_nombre:name,p_perfil:share});
+export const teacher=async()=>(await rest(`vinculos?select=profe,profe_nombre,comparte_perfil&alumno=eq.${me.user.id}`,{method:'GET'}))[0]??null;
+export const share=on=>rest(`vinculos?alumno=eq.${me.user.id}`,{method:'PATCH',body:{comparte_perfil:on},headers:{Prefer:'return=minimal'}});
+export const unlink=(id=me.user.id)=>rest(`vinculos?alumno=eq.${id}`,{method:'DELETE'});
+export const sendRoutine=(alumno,dias,nota)=>rest('rutinas?on_conflict=profe,alumno',{body:{profe:me.user.id,alumno,dias,nota,creado:new Date().toISOString()},headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
+export const inbox=async()=>(await rest(`rutinas?select=dias,nota&alumno=eq.${me.user.id}`,{method:'GET'}))[0]??null;
+export const clearInbox=()=>rest(`rutinas?alumno=eq.${me.user.id}`,{method:'DELETE'});

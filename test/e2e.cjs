@@ -191,6 +191,38 @@ async function regresiones(b,url,xl){
         await p.evaluate(()=>localStorage.setItem('gym-version','0.1'));await p.reload();await p.waitForSelector('#toast >> text=se actualizó');
       }finally{nuevo=''}
     }],
+    'profes: código, unirse, ver al alumno, mandar rutina y dejarlo':[[day('A',ex('Remo'))],async()=>{
+      const API='https://demo.supabase.test',cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},db={users:{},datos:{},link:null,rut:null};
+      const setup=async c=>{await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:`export const CLOUD={url:'${API}',key:'k'}`}));
+        await c.route(API+'/**',async r=>{const q=r.request(),u=new URL(q.url()),m=q.method(),end=u.pathname.split('/').pop(),j=(b,st=200)=>r.fulfill({status:st,contentType:'application/json',headers:cors,body:b===undefined?'':JSON.stringify(b)});if(m==='OPTIONS')return j({});
+          const b=q.postData()?q.postDataJSON():null,id=(q.headers().authorization??'').slice(9),me=Object.values(db.users).find(x=>x.id===id),ses=x=>({access_token:'t-'+x.id,refresh_token:'r',expires_in:3600,user:x});
+          if(end==='signup'){const x=db.users[b.email]={id:'u'+Object.keys(db.users).length,email:b.email,user_metadata:b.data};return j(ses(x))}
+          if(end==='user'){Object.assign(me.user_metadata,b.data);return j(me)}
+          if(end==='datos'){if(m==='GET')return j(db.datos[id]?[{estado:db.datos[id]}]:[]);db.datos[id]=b.estado;return j(undefined,201)}
+          if(end==='ser_profe'){db.prof={id,name:b.p_nombre};return j('ABC234')}
+          if(end==='unirme'){if(b.p_codigo!=='ABC234')return j(null);db.link={alumno:id,profe:db.prof.id,profe_nombre:db.prof.name,alumno_nombre:b.p_nombre,comparte_perfil:b.p_perfil};return j(db.prof.name)}
+          if(end==='mis_alumnos')return j(db.link?.profe===id?[{alumno:db.link.alumno,nombre:db.link.alumno_nombre,ultimo:db.datos[db.link.alumno]?.history.at(-1)?.end??null}]:[]);
+          if(end==='ver_alumno'){const d=db.datos[db.link?.alumno]??{};return j(db.link?{nombre:db.link.alumno_nombre,days:d.days??[],history:d.history??[],profile:db.link.comparte_perfil?d.profile:null}:null)}
+          if(end==='vinculos'){if(m==='GET')return j(db.link?.alumno===id?[db.link]:[]);if(m==='PATCH')Object.assign(db.link,b);if(m==='DELETE')db.link=db.rut=null;return j(undefined,204)}
+          if(end==='rutinas'){if(m==='GET')return j(db.rut?.alumno===id?[db.rut]:[]);if(m==='POST')db.rut=b;if(m==='DELETE')db.rut=null;return j(undefined,201)}
+          return j({})})};
+      const nuevo1=async(name,mail,profe)=>{const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,serviceWorkers:'block'});await setup(c);const p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>mal.push('profes: '+e.message));await p.goto(url);await p.waitForSelector('#cover',{state:'detached'});
+        if(profe){await p.click('[aria-label="Más opciones"]');await p.click('text=Soy profe')}await p.click('text=Crear cuenta');await p.fill('#en-name',name);await p.fill('#en-mail',mail);await p.fill('#en-pass','claveLarga1');await p.click('[type=submit]');await p.waitForSelector('text=Tus datos están en tu cuenta');return p};
+      const shot=(p,n)=>process.env.SHOTS&&p.screenshot({path:path.join(process.env.SHOTS,`p-${n}.png`)}),fits=async p=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      const profe=await nuevo1('Caro <i>','c@x.cl',true);await profe.click('nav [data-v=coach]');await profe.waitForSelector('text=ABC234');await shot(profe,'vacio');
+      const al=await nuevo1('Ana <b>','a@x.cl');await al.click('text=Probar con una rutina de ejemplo');await al.click('text=Iniciar');await al.click('#clock');await al.click('text=Terminar');await al.click('#dlg >> text=Guardar entrenamiento');await al.click('text=¡Vamos!');
+      await al.click('nav [data-v=coach]');await al.click('text=Unirme con un código');await al.fill('#jo-code','ZZZ999');await al.click('[data-dlg=save]');await al.waitForSelector('text=No encontré ese código');await al.fill('#jo-code','abc 234');await al.click('[data-dlg=save]');await al.waitForSelector('text=Tu profe en 1•paso');await shot(al,'alumno');
+      await profe.click('nav [data-v=hoy]');await profe.click('nav [data-v=coach]');await profe.click('.menu >> text=Ana <b>');await profe.waitForSelector('text=Prefiere no compartir');assert.match(await profe.textContent('main'),/Entrenó hoy · 1 entrenamiento/);await shot(profe,'detalle');await fits(profe);
+      await al.check('#set-share');await al.waitForTimeout(200);assert.equal(db.link.comparte_perfil,true);
+      await profe.click('text=Mandar una rutina');await profe.setInputFiles('#f-send',xl);await profe.waitForSelector('text=Rutina para');await profe.fill('#se-note','Dale <u>suave</u>');await profe.click('[data-dlg=send]');await profe.waitForSelector('text=Rutina enviada');assert.equal(db.rut.dias.length,1);
+      await al.click('nav [data-v=hoy]');await al.reload();await al.waitForSelector('text=te mandó una rutina');await shot(al,'inicio');assert.match(await al.textContent('main'),/Dale <u>suave<\/u>/);await al.click('text=Ver la rutina');await al.click('text=Usar esta rutina');await al.waitForTimeout(300);assert.equal(db.rut,null);
+      const s=await saved(al);assert.deepEqual(s.days.map(d=>d.name),['Martes <b>']);assert.equal(s.history.length,1);
+      // algo raro en la rutina recibida no rompe la app
+      db.rut={alumno:db.link.alumno,dias:[{name:5}],nota:'x'};await al.reload();await al.waitForTimeout(400);assert.doesNotMatch(await al.textContent('main'),/te mandó/);
+      await al.click('[aria-label=Configuración]');await al.click('[data-v=cuenta]');assert.match(await al.textContent('main'),/Tu profe Caro <i> puede ver/);await al.click('nav [data-v=coach]');await al.click('text=Dejar a este profe');await al.click('#dlg [data-dlg=b0]');await al.waitForSelector('text=Unirme con un código');assert.equal(db.link,null);
+      await profe.click('text=← Mis alumnos');await profe.waitForSelector('text=Comparte tu código');await profe.setViewportSize({width:320,height:568});await fits(profe);
+      await al.click('[aria-label=Configuración]');await al.click('[data-v=cuenta]');await al.click('text=Soy profe');await al.waitForSelector('text=Ahora eres profe');await al.context().close();await profe.context().close();
+    }],
   };
   const mal=[];
   for(const [name,[days,fn]] of Object.entries(casos)){

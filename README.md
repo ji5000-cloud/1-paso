@@ -7,7 +7,7 @@ App web para iPhone: crea o importa tu rutina, toca el reloj al terminar cada se
 - En el iPhone: Safari → Compartir → Agregar a pantalla de inicio.
 - Aviso diario: `.github/workflows/avisos.yml` lo manda usando el secreto `AVISOS`, que se copia desde Configuración → Alarmas.
 - Publicada en https://1-paso.vercel.app: Vercel publica solo cada cambio en `main`. `.vercelignore` deja fuera notas y pruebas.
-- Cuentas: `js/cloud.js` habla con Supabase. La tabla y sus permisos están en `supabase/tablas.sql`; la dirección y la clave publicable, en `js/config.js`. Si se vacía, la app funciona sin cuentas.
+- Cuentas: `js/cloud.js` habla con Supabase. Las tablas y sus permisos están en `supabase/tablas.sql` y `supabase/profes.sql`; la dirección y la clave publicable, en `js/config.js`. Si se vacía, la app funciona sin cuentas.
 - Al publicar cambios, sube la versión en `js/version.js` y `sw.js`.
 
 Incluye fflate (MIT) y Barlow Condensed (OFL). Las ilustraciones y el logo son propios; las letras del logo parten de Knewave (OFL).
