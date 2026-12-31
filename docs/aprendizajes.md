@@ -14,7 +14,8 @@
 - Tiene la app instalada en el iPhone desde 1-paso.vercel.app (31-12-2026) y la notificación de prueba le llegó.
 - Su rutina es de 7 días (5 de gimnasio y 2 suaves). En su planilla, "10*6" son 10 repeticiones por 6 series (respondió "claro").
 - Quiere notificaciones: "recuerda, hoy tienes entrenamiento" y "perderás tu racha". Se mandan con GitHub Actions (18:00 hora de Chile; confirmó el país, no pidió otra hora).
-- Pidió ingreso de usuarios con "tres puntitos" para profes. Está hecho y probado con un servidor simulado (js/cloud.js), apagado hasta llenar js/config.js. Decide entre Supabase o el servidor de su mejor amigo.
+- Pidió ingreso de usuarios con "tres puntitos" para profes. Encendido desde la 1.16.0 con su proyecto de Supabase (gratis, en Canadá). Tal vez lo pase al servidor de su mejor amigo. Sin confirmación de correo hasta tener correo propio.
+- Para probar contra el servidor real: cuentas `prueba-…@example.com`, y borrarlas al terminar.
 - Usa también iPad (la app no está adaptada a pantalla grande). Quiere que la app se actualice sola y que sus datos estén en la nube.
 - Pago del coach: pidió su propia pestaña. Hoy es un contacto con WhatsApp, informe semanal, carga de rutina y link de pago del coach. Quiere que la app se quede con 19 % del pago; el cobro automático necesita servidor y que decida precio y proveedor.
 
