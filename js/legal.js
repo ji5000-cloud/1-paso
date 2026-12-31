@@ -1,7 +1,7 @@
 // Textos legales. Si cambian de fondo, sube TERMS: la app pide aceptarlos de nuevo. Borrador sin revisión de un abogado.
 export const TERMS='2026-12-31';
 // Quién responde por la app. Lo completa el dueño: la ley pide identificarse y dar un contacto.
-export const OWNER={name:'',mail:'bnja.ji5000@gmail.com'};
+export const OWNER={name:'Benjamín Enrique Rubio Fuenzalida',mail:'bnja.ji5000@gmail.com'};
 const who=()=>[OWNER.name||'su creador',OWNER.mail].filter(Boolean).join(', ');
 export const LEGAL={
   terminos:['Términos y condiciones',()=>[
