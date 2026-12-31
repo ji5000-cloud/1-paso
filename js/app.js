@@ -287,7 +287,7 @@ let mine=null,team=null,pupil=null,queue=[];
 const forgetPeople=()=>{mine=team=pupil=null;queue=[]};
 const isTeacher=()=>cloud.user()?.role==='profe';
 // Lo que llega de otra persona se valida igual que una copia antes de mostrarlo.
-const clean=(o)=>core.checkBackup({state:{v:1,days:o.days??[],history:o.history??[],profile:o.profile??undefined}}).state;
+const clean=(o)=>{const p=o.profile??{},n=k=>typeof p[k]==='number'&&Number.isFinite(p[k])?p[k]:null;return {...core.checkBackup({state:{v:1,days:o.days??[],history:o.history??[]}}).state,profile:{height:n('height'),weight:n('weight'),age:n('age'),basal:n('basal')}}};
 const quiet=()=>!view.train&&!view.entry&&!dlg.open&&!document.activeElement?.matches('input,select,textarea');
 async function loadMine(){
   const u=cloud.user()?.id;if(!u) return;
@@ -330,7 +330,7 @@ function pupilView(){
   const back='<button class="bare" data-act="tab" data-v="coach" style="margin-left:-10px">← Mis alumnos</button>',p=pupil;
   if(!p) return `${back}<p class="dim">Cargando…</p>`;
   if(p.error) return `${back}<p class="err">${esc(p.error)}</p>`;
-  const now=new Date(),h=[...p.history].reverse(),age=core.ageOf(p.profile.birth,now),b=core.basal(p.profile,now),fact=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`,f=p.profile;
+  const h=[...p.history].reverse(),{age,basal:b}=p.profile,fact=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`,f=p.profile;
   const facts=[f.weight&&fact(num(f.weight)+' kg','Peso'),f.height&&fact(num(f.height)+' cm','Altura'),age!==null&&fact(age,'Edad'),b&&fact(b.toLocaleString('es',{useGrouping:'always'}),'Basal, kcal al día')].filter(Boolean);
   return `${back}<header class="top"><div><h1>${esc(p.name)}</h1><p class="dim">${ago(h[0]?.end)} · ${plural(h.length,'entrenamiento','entrenamientos')}</p></div></header>
   <button class="main" data-act="sendRoutine">Mandar una rutina</button>

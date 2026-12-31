@@ -66,10 +66,19 @@ language sql stable security definer set search_path = '' as $$
   from public.vinculos v join public.profes p on p.user_id = v.profe and p.estado = 'verificado' left join public.datos d on d.user_id = v.alumno
   where v.profe = (select auth.uid()) order by 2;
 $$;
+-- Datos para el profe: la edad y el basal ya calculados. La fecha de nacimiento y el sexo no salen de aquí.
+create or replace function public.datos_para_profe(p jsonb) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_build_object('height', h, 'weight', w, 'age', a, 'basal', case when a >= 18 and s in ('hombre', 'mujer') then round(10 * w + 6.25 * h - 5 * a + case s when 'hombre' then 5 else -161 end) end)
+  from (select case when jsonb_typeof(p -> 'height') = 'number' then (p ->> 'height')::numeric end as h, case when jsonb_typeof(p -> 'weight') = 'number' then (p ->> 'weight')::numeric end as w, p ->> 'sex' as s,
+    case when p ->> 'birth' ~ '^\d{4}-\d{2}-\d{2}$' then to_char(hoy, 'YYYY')::int - left(p ->> 'birth', 4)::int - (to_char(hoy, 'MM-DD') < substr(p ->> 'birth', 6))::int end as a
+    from (select now() at time zone 'America/Santiago' as hoy) t) x;
+$$;
+revoke all on function public.datos_para_profe(jsonb) from public, anon, authenticated;
 create or replace function public.ver_alumno(p_alumno uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('nombre', v.alumno_nombre, 'days', coalesce(d.estado -> 'days', '[]'), 'history', coalesce(d.estado -> 'history', '[]'),
-    'profile', case when v.comparte_perfil then d.estado -> 'profile' end)
+    'profile', case when v.comparte_perfil then public.datos_para_profe(d.estado -> 'profile') end)
   from public.vinculos v join public.profes p on p.user_id = v.profe and p.estado = 'verificado' left join public.datos d on d.user_id = v.alumno
   where v.alumno = p_alumno and v.profe = (select auth.uid());
 $$;

@@ -18,7 +18,7 @@ cat tablas.sql profes.sql verificacion.sql verificacion.sql; cat <<'E'
 insert into admins values(:D); create function v(boolean, text) returns text language sql as $$select case when $1 then 'ok ' else 'MAL ' end||$2$$; grant execute on function v to anon, authenticated;
 create function falla(q text, n text) returns text language plpgsql as $$begin execute q; return 'MAL '||n; exception when others then return 'ok '||n; end$$; grant execute on function falla to anon, authenticated;
 set role authenticated;
-set x.uid=:A; insert into datos(estado) values('{"days":[{"n":1}],"history":[{"end":5}],"profile":{"weight":60},"notes":["privado"]}');
+set x.uid=:A; insert into datos(estado) values('{"days":[{"n":1}],"history":[{"end":5}],"profile":{"name":"Ana","height":165,"weight":60,"birth":"1990-01-15","sex":"mujer"},"notes":["privado"]}');
 set x.uid=:P; select falla($$select pedir_profe('Caro','x')$$,'exige acreditar'); select pedir_profe('Caro','Preparadora física, INACAP');
 select codigo as cod from profes \gset
 select v((select estado='pendiente' from profes),'parte pendiente'), v((select count(*)=0 from por_revisar()),'no ve solicitudes');
@@ -37,6 +37,9 @@ set x.uid=:X; select v(ver_alumno(:A) is null and (select count(*)=0 from vincul
 set x.uid=:D; select v(ver_alumno(:A) is null and (select count(*)=0 from datos),'el dueño tampoco ve entrenamientos'); reset role; select pedido as visto from profes where user_id=:P \gset
 set role authenticated; select resolver_profe(:P,false,:'visto');
 set x.uid=:P; select v(ver_alumno(:A) is null and (select count(*)=0 from mis_alumnos()),'al quitarle el permiso deja de ver'); select falla($$insert into rutinas(alumno,dias) values('00000000-0000-0000-0000-000000000002','[]') on conflict(profe,alumno) do update set nota='x'$$,'ni manda rutinas');
+set x.uid=:D; select resolver_profe(:P,true,(select pedido from (select pedido from por_revisar()) z)); reset role; update profes set estado='verificado' where user_id=:P; set role authenticated;
+set x.uid=:A; update vinculos set comparte_perfil=true; set x.uid=:P; select v((select p->>'height'='165' and (p->>'age')::int between 30 and 60 and p->>'basal' is not null and not p ? 'birth' and not p ? 'sex' and not p ? 'name' from (select ver_alumno(:A)->'profile' p) z),'compartir da edad y basal, no la fecha');
+set x.uid=:A; update datos set estado='{"profile":{"height":"x","birth":"2020-99-99","sex":5}}'; set x.uid=:P; select v(ver_alumno(:A)->'profile'->>'basal' is null,'datos raros no rompen'); select falla($$select datos_para_profe('{}')$$,'funcion interna cerrada');
 set x.uid=:A; select eliminar_cuenta();
 set role authenticated; set x.uid=''; select eliminar_cuenta(); reset role; select v((select count(*)=4 from auth.users) and (select count(*)=0 from datos) and (select count(*)=0 from vinculos) and (select count(*)=0 from rutinas),'eliminar borra solo lo propio');
 set role anon; select falla('select mis_alumnos()','sin cuenta no lista'), falla('select eliminar_cuenta()','sin cuenta no elimina'), falla('select * from profes','sin cuenta no ve profes'), falla('select por_revisar()','sin cuenta no revisa');
