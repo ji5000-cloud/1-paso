@@ -1,5 +1,5 @@
 // Desafíos y medallas. Todo se calcula desde el historial: no hay nada extra que guardar.
-import {norm,pickDay} from './core.js';
+import {norm,pickDay,duration} from './core.js';
 import {defaultUnit} from './figures.js';
 const monday=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7)};
 const dayKey=t=>new Date(t).toDateString();
@@ -81,4 +81,12 @@ export function notice(state,now){
   if(!day) return {title:'¿Entrenas hoy?',body:'Crea tu rutina en 1•paso y empieza.'};
   if(fixed&&day.weekday!==wd) return {title:'Hoy es día de descanso',body:`Lo próximo es ${day.name}.`};
   return {title:'Recuerda: hoy tienes entrenamiento',body:`Te toca ${day.name}.${run>1?` Llevas ${weeks} de racha.`:''}`};
+}
+
+// Resumen de los últimos 7 días para mandarle al coach. No lleva datos personales.
+export function weekReport(state,now){
+  const from=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6).getTime(),h=state.history.filter(w=>w.start>=from); if(!h.length) return null;
+  const n=x=>String(Math.round(x*100)/100).replace('.',','),set=d=>d.unit==='secs'?duration(d.reps):d.weight?`${d.reps} × ${n(d.weight)} kg`:`${d.reps} reps`;
+  return [`Mi semana en 1•paso: ${h.length===1?'1 entrenamiento':`${h.length} entrenamientos`}, ${sets(h)} series.`,
+    ...h.map(w=>`\n*${w.dayName}* (${new Date(w.start).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'})})\n${w.exercises.map(e=>`• ${e.name}: ${e.done.map(set).join(', ')}`).join('\n')}`)].join('\n').slice(0,3500);
 }

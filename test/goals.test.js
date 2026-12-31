@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {weekGoals,medals,records,newMedals,streak,weekDays,reminders,notice} from '../js/goals.js';
+import {weekGoals,medals,records,newMedals,streak,weekDays,reminders,notice,weekReport} from '../js/goals.js';
 const at=(m,d,h=18)=>new Date(2026,m-1,d,h).getTime();
 const w=(t,...ex)=>({id:String(t),dayId:'a',dayName:'A',start:t,end:t+36e5,exercises:ex.map(([name,...done])=>({name,done:done.map(([reps,weight,unit])=>({reps,weight,at:t,...(unit?{unit}:{})}))}))});
 const st=(history,days=[])=>({days,history});
@@ -61,4 +61,10 @@ test('notificación: dice lo que corresponde al día',()=>{
 test('la bicicleta no cuenta como aguante en plancha',()=>{
   const m=medals(st([w(at(12,1),['Bicicleta',[1800,0,'secs']],['Plancha',[45,0,'secs']])]),new Date(2026,11,31)).find(x=>x.id==='plancha');
   assert.equal(m.have,45);
+});
+test('informe para el coach: últimos 7 días, sin datos personales',()=>{
+  const s={...st([w(at(12,20),['Vieja',[1,1]]),w(at(12,29),['Banca',[10,50],[10,50],[8,55]],['Plancha',[45,0,'secs']])]),profile:{name:'Ana',weight:60,height:165}};
+  const t=weekReport(s,new Date(2026,11,31,20));
+  assert.match(t,/1 entrenamiento/); assert.match(t,/Banca: 10 × 50 kg, 10 × 50 kg, 8 × 55 kg/); assert.match(t,/Plancha: 45 s/); assert.doesNotMatch(t,/Vieja|165|60 kg/);
+  assert.equal(weekReport(st([]),new Date()),null);
 });

@@ -7,7 +7,7 @@ import * as sound from './sound.js';
 import * as push from './push.js';
 import * as cloud from './cloud.js';
 import {merge,forCloud} from './merge.js';
-import {weekGoals,medals,newMedals,records,streak,weekDays,reminders,notice} from './goals.js';
+import {weekGoals,medals,newMedals,records,streak,weekDays,reminders,notice,weekReport} from './goals.js';
 import {tipFor} from './tips.js';
 import {VERSION,DATE,NEWS} from './version.js';
 
@@ -43,7 +43,7 @@ function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   applyLook();
   if(view.entry){app.className='full';$('#nav').hidden=true;app.innerHTML=entryView();wake();return}
-  app.innerHTML=view.train?trainView(s):`<div class="bar"><img class="logo" src="icons/logo.svg" alt="1•paso"><button class="bare" data-act="tab" data-v="config" aria-label="Configuración"${view.tab==='config'?' aria-current="page"':''}>${GEAR}</button></div>`+(view.tab==='config'?configView():view.tab==='hoy'?todayView():view.tab==='rutina'?(view.editDay&&dayBy(view.editDay)?dayView(dayBy(view.editDay)):routineView()):view.tab==='desafios'?goalsView():historyView());
+  app.innerHTML=view.train?trainView(s):`<div class="bar"><img class="logo" src="icons/logo.svg" alt="1•paso"><button class="bare" data-act="tab" data-v="config" aria-label="Configuración"${view.tab==='config'?' aria-current="page"':''}>${GEAR}</button></div>`+(view.tab==='config'?configView():view.tab==='hoy'?todayView():view.tab==='rutina'?(view.editDay&&dayBy(view.editDay)?dayView(dayBy(view.editDay)):routineView()):view.tab==='coach'?coachView():view.tab==='desafios'?goalsView():historyView());
   if(view.train) paintClock();
   wake();
 }
@@ -252,6 +252,16 @@ function goalsView(){
   <h2>Medallas</h2><div class="medals">${medals(state,now).map(m=>`<div class="${m.level?'':'off'}">${disc(m)}<b>${m.label}</b><span>${m.next?`${big(m.have)} de ${big(m.next)} ${m.unit}`:`${big(m.have)} ${m.unit}. ¡Completa!`}</span>${m.next?meter(m.have,m.next):''}</div>`).join('')}</div>
   ${last.length?`<h2>Tus últimas marcas</h2><ul class="exs">${last.map(r=>`<li><div class="pic">${pic(r)}</div><div class="grow"><b>${esc(r.name)}</b><span class="dim">${num(r.weight)} kg · ${new Date(r.t).toLocaleDateString('es',{day:'numeric',month:'short'})}</span></div></li>`).join('')}</ul>`:''}`;
 }
+function coachView(){
+  const c=state.coach,head=`<header class="top"><h1>${c?esc(c.name):'Tu coach'}</h1></header>`;
+  if(!c) return `${head}<div class="hero">${figureSvg('ohp',!still.matches)}</div><p>¿Entrenas con un coach? Agrégalo para escribirle, mandarle tu progreso, cargar las rutinas que te haga y pagarle desde aquí.</p><button class="main" data-act="editCoach">Agregar a mi coach</button>`;
+  const wa=t=>`https://wa.me/${c.phone}${t?`?text=${encodeURIComponent(t)}`:''}`,report=weekReport(state,new Date()),link=(href,t,cls='link')=>`<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${t}</a>`;
+  return `${head}<div class="stack">${c.phone?link(wa(''),'Escribirle por WhatsApp'):''}
+  ${!report?'<p class="dim">Cuando entrenes, podrás mandarle tu progreso de la semana.</p>':c.phone?link(wa(report),'Mandar mi progreso de la semana','link soft'):'<button class="wide" data-act="shareReport">Compartir mi progreso de la semana</button>'}
+  <button class="wide" data-act="pickXlsx">Cargar la rutina que me mandó</button></div>
+  <h2>Pago</h2><div class="panel stack">${c.price?`<p><span class="dim">Plan</span><br><b class="price">${esc(c.price)}</b></p>`:''}${c.link?`${link(c.link,'Pagar a mi coach')}<p class="dim note">Se abre ${esc(new URL(c.link).hostname)}, fuera de la app. Antes de pagar, revisa que el nombre y el monto sean los de tu coach.</p>`:'<p>Pídele su link de pago (Mercado Pago, Flow u otro) y agrégalo aquí.</p>'}</div>
+  <button class="wide bare" data-act="editCoach" style="margin-top:12px">Editar datos del coach</button>`;
+}
 function celebrate(list){
   openDlg(`<h2 style="text-align:center">${list.length>1?'¡Nuevas medallas!':'¡Nueva medalla!'}</h2><div class="medals won">${list.map(m=>`<div>${disc(m)}<b>${m.label}</b><span>${m.got===1?`1 ${m.one}`:`${m.got.toLocaleString('es',{useGrouping:'always'})} ${m.unit}`}</span></div>`).join('')}</div><button class="main" data-dlg="close">¡Vamos!</button>`);
 }
@@ -440,6 +450,19 @@ const acts={
     openDlg(`<h2>${ok?'Código copiado':'Copia este código'}</h2><div class="stack">${ok?'':`<label>Tu código<input id="push-code" readonly value="${esc(c)}"></label>`}<ol class="news"><li>Abre los secretos de tu repositorio en GitHub.</li><li>Toca <b>New repository secret</b>.</li><li>En <b>Name</b> escribe <b>AVISOS</b>.</li><li>En <b>Secret</b> pega el código y guarda.</li></ol><p class="dim">No lo compartas: con él se pueden mandar avisos a tu teléfono.</p><a class="link" href="https://github.com/ji5000-cloud/1-paso/settings/secrets/actions" target="_blank" rel="noopener">Abrir GitHub</a><button class="wide bare" data-dlg="close">Cerrar</button></div>`);
   },
   goto(b){const v=b.dataset.v;go(v==='cuenta'?{tab:'config',sub:v}:{tab:v,sub:null})},
+  editCoach(){
+    const c=state.coach??{name:'',phone:'',link:'',price:''};
+    openDlg(`<h2>${state.coach?'Datos del coach':'Agregar a mi coach'}</h2><div class="stack"><label>Nombre<input id="co-name" maxlength="60" autocomplete="off" value="${esc(c.name)}"></label><label>WhatsApp<input id="co-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="9 1234 5678" value="${c.phone?'+'+esc(c.phone):''}"></label><label>Plan y precio (opcional)<input id="co-price" maxlength="40" autocomplete="off" placeholder="$30.000 al mes" value="${esc(c.price)}"></label><label>Link de pago (opcional)<input id="co-link" type="url" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="https://" value="${esc(c.link)}"></label><p class="err" id="co-err" role="alert" hidden></p><button class="main" data-dlg="save">Guardar</button>${state.coach?'<button class="wide bare danger" data-dlg="del">Quitar coach</button>':''}<button class="wide bare" data-dlg="close">Cancelar</button></div>`,{
+      save(){
+        const v=k=>$('#co-'+k).value.trim(),phone=core.phoneOf(v('phone')),link=core.linkOf(v('link')),fail=t=>{const e=$('#co-err');e.textContent=t;e.hidden=false};
+        if(!v('name')) return fail('Escribe el nombre de tu coach.');
+        if(v('phone')&&!phone) return fail('Revisa el WhatsApp, por ejemplo 9 1234 5678. Si es de otro país, empieza con + y el código.');
+        if(v('link')&&!link) return fail('Revisa el link de pago: debe empezar con https://');
+        state.coach=core.readCoach({name:v('name'),phone,link,price:v('price')});save();closeDlg();render();
+      },
+      del(){state.coach=null;save();closeDlg();render()}});
+  },
+  async shareReport(){const text=weekReport(state,new Date());try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);toast('Progreso copiado. Pégalo donde quieras.')}}catch(x){if(x?.name!=='AbortError')toast('No se pudo compartir.')}},
   addNote(){openDlg(`<h2>Nuevo recordatorio</h2><div class="stack"><label>Qué quieres recordar<input id="note-text" maxlength="200" placeholder="Bajar lento en la sentadilla" autocomplete="off"></label><button class="main" data-dlg="save">Guardar</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{save(){const text=$('#note-text').value.trim();if(!text)return $('#note-text').focus();state.notes.push({id:core.uid(),text});save();closeDlg();render()}});$('#note-text').focus()},
   doneNote(b){state.notes=state.notes.filter(n=>n.id!==b.dataset.id);save();render()},
   sub(b){sound.hush();checkPush();go({sub:b.dataset.v||null})},

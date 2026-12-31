@@ -12,10 +12,10 @@
 - Quiere chat con profesores y amigos, y una sección para profes. Necesita servidor y cuentas: falta que decida.
 - En el inicio quiere ver consejos, logros, recordatorios y mensajes de los profes (esto último, cuando haya servidor).
 - Tiene la app instalada en el iPhone desde 1-paso.vercel.app (31-12-2026) y la notificación de prueba le llegó.
-- Su rutina es de 7 días (5 de gimnasio y 2 suaves). En su planilla, "10*6" se leyó como 10 repeticiones por 6 series; falta que lo confirme.
+- Su rutina es de 7 días (5 de gimnasio y 2 suaves). En su planilla, "10*6" son 10 repeticiones por 6 series (respondió "claro").
 - Quiere notificaciones: "recuerda, hoy tienes entrenamiento" y "perderás tu racha". Se mandan con GitHub Actions (18:00 hora de Chile; confirmó el país, no pidió otra hora).
 - Pidió ingreso de usuarios con "tres puntitos" para profes. Está hecho y probado con un servidor simulado (js/cloud.js), apagado hasta llenar js/config.js. Decide entre Supabase o el servidor de su mejor amigo.
-- Idea de negocio, "en veremos" (no construir ni insistir): entrenamiento personalizado pagado; los profesores ven el perfil del alumno y cobran, y la app se queda con un 19 % para mantenerse. Necesita cuentas y servidor primero.
+- Pago del coach: pidió su propia pestaña. Hoy es un contacto con WhatsApp, informe semanal, carga de rutina y link de pago del coach. Quiere que la app se quede con 19 % del pago; el cobro automático necesita servidor y que decida precio y proveedor.
 
 ## Lo que aprendimos del iPhone
 - Safari: el audio que se mezcla con la música se calla con el modo silencio. El que suena en silencio (`playback`) corta la música. Se eligió no cortar la música.

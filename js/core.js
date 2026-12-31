@@ -29,6 +29,20 @@ export function readProfile(x){
 }
 // Recordatorios que escribe la persona.
 export const readNotes=x=>(Array.isArray(x)?x:[]).filter(n=>typeof n?.text==='string'&&n.text.trim()).slice(0,50).map(n=>({id:typeof n.id==='string'&&/^[\w-]{1,64}$/.test(n.id)?n.id:uid(),text:n.text.trim().slice(0,200)}));
+// Coach: contacto por WhatsApp y su link de pago.
+export function phoneOf(t){
+  const d=String(t??'').replace(/[\s().-]/g,''),n=d.replace(/^\+/,'');
+  if(!/^\d+$/.test(n)) return '';
+  return !d.startsWith('+')&&/^9\d{8}$/.test(n)?'56'+n:n.length>=10&&n.length<=15?n:''; // 9 dígitos: celular de Chile
+}
+export function linkOf(t){
+  t=String(t??'').trim(); if(!t) return '';
+  try{const u=new URL(/^[a-z][a-z\d+.-]*:/i.test(t)?t:'https://'+t);return u.protocol==='https:'&&u.hostname.includes('.')&&!u.username&&!u.password?u.href.slice(0,500):''}catch{return ''}
+}
+export function readCoach(x){
+  const s=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'',name=s(x?.name,60);
+  return name?{name,phone:phoneOf('+'+s(x.phone,20).replace(/^\+/,'')),link:linkOf(s(x.link,500)),price:s(x.price,40)}:null;
+}
 export function ageOf(birth,now){
   if(!birth) return null;
   const [y,m,d]=birth.split('-').map(Number);
@@ -40,7 +54,7 @@ export function basal(p,now){
   if(!p.height||!p.weight||!p.sex||age===null||age<18) return null;
   return Math.round(10*p.weight+6.25*p.height-5*age+(p.sex==='hombre'?5:-161));
 }
-export const emptyState=()=>({v:1,days:[],history:[],session:null,settings:{...SETTINGS},profile:{...PROFILE},notes:[]});
+export const emptyState=()=>({v:1,days:[],history:[],session:null,settings:{...SETTINGS},profile:{...PROFILE},notes:[],coach:null});
 
 export function parseNum(t){
   if(typeof t==='number') return t;
@@ -167,7 +181,7 @@ export function checkBackup(o){
     if(!/^[\w-]{1,64}$/.test(k)||typeof v!=='string'||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)) bad();
     photos[k]=v;
   }
-  return {state:{v:1,days,history,session:null,settings:readSettings(st.settings),profile:readProfile(st.profile),notes:readNotes(st.notes)},photos};
+  return {state:{v:1,days,history,session:null,settings:readSettings(st.settings),profile:readProfile(st.profile),notes:readNotes(st.notes),coach:readCoach(st.coach)},photos};
 }
 
 export function removeSet(s,x,i){

@@ -8,5 +8,5 @@ export function merge(local,remote){
   const ids=new Set(remote.days.map(d=>d.id)),days=local.owner?newer.days:[...remote.days,...local.days.filter(d=>!ids.has(d.id))];
   const mine=local.owner||local.editedAt>0&&!remote.editedAt?newer:remote.editedAt?remote:local;
   return {...local,days,gone,history:[...all.values()].filter(w=>!skip.has(w.id)).sort((a,b)=>a.end-b.end),
-    settings:mine.settings,profile:mine.profile,notes:mine.notes,editedAt:Math.max(local.editedAt??0,remote.editedAt??0),backupAt:Math.max(local.backupAt??0,remote.backupAt??0)};
+    settings:mine.settings,profile:mine.profile,notes:mine.notes,coach:mine.coach??null,editedAt:Math.max(local.editedAt??0,remote.editedAt??0),backupAt:Math.max(local.backupAt??0,remote.backupAt??0)};
 }

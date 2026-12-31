@@ -106,7 +106,7 @@ async function regresiones(b,url,xl){
       const c=(await saved(p)).settings;assert.deepEqual([c.restAlarm,c.workAlarm,c.sound,c.color,c.text],['campana','fuerte',false,'verde','enorme']);
       await p.setViewportSize({width:320,height:568});
       for(const v of ['cuenta','sonido','diseno','alarmas','acerca']){await sub(v);await fits(v)}
-      for(const v of ['hoy','rutina','desafios','historial']){await p.click(`nav [data-v=${v}]`);await fits(v)}
+      for(const v of ['hoy','rutina','desafios','coach','historial']){await p.click(`nav [data-v=${v}]`);await fits(v)}
       await p.setViewportSize({width:390,height:844});await p.click('nav [data-v=hoy]');await shot('hoy-claro');await p.click('text=Iniciar');await shot('serie-claro');await p.click('#clock');await shot('descanso-claro');await p.setViewportSize({width:320,height:568});await fits('entrenar');
     }],
     'todas las alarmas se oyen y no saturan':[[day('A',ex('Remo'))],async p=>{
@@ -170,6 +170,14 @@ async function regresiones(b,url,xl){
       await c1.close();await c2.close();
       // sin servidor configurado, nada cambia
       await p.reload();assert.equal(await p.textContent('h1'),'Mia');
+    }],
+    'coach: datos, WhatsApp con progreso, pago seguro y quitar':[[day('A',ex('Remo',{sets:1}))],async p=>{
+      await p.click('nav [data-v=coach]');await p.click('text=Agregar a mi coach');await p.fill('#co-name','Caro <b>');await p.fill('#co-phone','9 1234 5678');await p.fill('#co-price','$30.000 al mes');await p.fill('#co-link','javascript:alert(1)');await p.click('[data-dlg=save]');assert.ok(await p.isVisible('#co-err'));
+      await p.fill('#co-link','mpago.la/abc');await p.click('[data-dlg=save]');assert.equal(await p.textContent('h1'),'Caro <b>');assert.equal(await p.getAttribute('a >> text=Pagar','href'),'https://mpago.la/abc');assert.equal(await p.getAttribute('a >> text=Escribirle','href'),'https://wa.me/56912345678');
+      await p.click('nav [data-v=hoy]');await p.click('text=Iniciar');await p.click('#clock');await p.click('text=Guardar entrenamiento');await p.click('text=¡Vamos!');await p.click('nav [data-v=coach]');
+      assert.match(decodeURIComponent(await p.getAttribute('a >> text=Mandar mi progreso','href')),/Remo: 10 × 20 kg/);if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'coach.png')});
+      await p.reload();await p.click('nav [data-v=coach]');await p.click('text=Editar datos');assert.equal(await p.inputValue('#co-phone'),'+56912345678');await p.click('[data-dlg=save]');assert.equal((await saved(p)).coach.phone,'56912345678');
+      await p.click('text=Editar datos');await p.click('text=Quitar coach');if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'coach0.png')});assert.ok(await p.isVisible('text=Agregar a mi coach'));
     }],
   };
   const mal=[];

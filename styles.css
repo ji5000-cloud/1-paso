@@ -156,3 +156,4 @@ ol.news{list-style:decimal}
 .dots{position:absolute;top:0;right:-8px;display:flex;gap:5px;align-items:center;justify-content:center;min-width:52px;z-index:1}.dots i{width:7px;height:7px;border-radius:50%;background:var(--ink)}
 .badge{width:max-content;margin:-4px auto 12px;padding:4px 16px;border-radius:16px;background:var(--red);color:#fff;font-weight:700}
 .links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:10px}
+.link.soft{background:var(--card);color:var(--ink)}.price{font:700 calc(28px*var(--t))/1.2 var(--num)}

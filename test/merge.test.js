@@ -22,3 +22,6 @@ test('al entrar por primera vez con una rutina hecha sin cuenta, no se pierde ni
 test('el entrenamiento en curso se queda en el teléfono y no se sube',()=>{
   const s=st({session:{x:1},days:[day('a')],editedAt:1,owner:'u'}); assert.equal(merge(s,st({editedAt:9})).session,s.session); assert.ok(!('session' in forCloud(s))&&!('owner' in forCloud(s)));
 });
+test('el coach viaja con la cuenta',()=>{
+  const k={name:'Caro'}; assert.equal(merge(st({}),st({coach:k,editedAt:5})).coach,k); assert.equal(merge(st({owner:'u',coach:null,editedAt:9}),st({coach:k,editedAt:5})).coach,null);
+});

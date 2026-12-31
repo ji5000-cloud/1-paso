@@ -143,3 +143,11 @@ test('la copia acepta series largas por tiempo, no repeticiones absurdas',()=>{
   assert.throws(()=>c.checkBackup(day({unit:'reps',reps:1800})));
   assert.deepEqual([45,90,120,1200,1230].map(c.duration),['45 s','90 s','2 min','20 min','20:30 min']);
 });
+test('coach: teléfono chileno o internacional, y solo links seguros',()=>{
+  for(const [t,r] of [['9 1234 5678','56912345678'],['+56 9 1234 5678','56912345678'],['+54 9 11 2345-6789','5491123456789'],['123',''],['hola','']]) assert.equal(c.phoneOf(t),r,t);
+  assert.equal(c.linkOf('mpago.la/abc'),'https://mpago.la/abc'); assert.equal(c.linkOf('https://link.mercadopago.cl/x?a=1'),'https://link.mercadopago.cl/x?a=1');
+  for(const bad of ['javascript:alert(1)','http://x.cl','data:text/html,x','hola','https://a@b.cl/']) assert.equal(c.linkOf(bad),'',bad);
+  const k={name:'Caro',phone:'56912345678',link:'https://mpago.la/abc',price:'$30.000 al mes'};
+  assert.deepEqual(c.readCoach(k),k); assert.equal(c.readCoach({name:' '}),null); assert.equal(c.readCoach({...k,link:'javascript:1'}).link,'');
+  assert.deepEqual(c.checkBackup({state:{...mk(),coach:k}}).state.coach,k); assert.equal(c.checkBackup({state:mk()}).state.coach,null);
+});
