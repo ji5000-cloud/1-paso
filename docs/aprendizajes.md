@@ -16,7 +16,7 @@
 - Quiere notificaciones: "recuerda, hoy tienes entrenamiento" y "perderás tu racha". Se mandan con GitHub Actions (18:00 hora de Chile; confirmó el país, no pidió otra hora).
 - Pidió ingreso de usuarios con "tres puntitos" para profes. Encendido desde la 1.16.0 con su proyecto de Supabase (gratis, en Canadá). Tal vez lo pase al servidor de su mejor amigo. Sin confirmación de correo hasta tener correo propio.
 - Profes (1.17.0): código de 6 letras, el alumno se une él mismo y elige si comparte altura, peso, edad y basal. El profe manda rutinas en Excel o la suya. Falta: chat y cobro. Preguntó por patentar o registrar la app en Chile.
-- 1.18.0: profes verificados por el dueño (tabla admins), términos (faltan nombre y correo del responsable en js/legal.js), tutorial y eliminar cuenta. INAPI bloquea búsquedas automáticas: la hace la persona.
+- 1.18.0: profes verificados por el dueño (tabla admins), términos (autorizó su correo como contacto en js/legal.js; falta su nombre completo), tutorial y eliminar cuenta. INAPI bloquea búsquedas automáticas: la hace la persona.
 - Auditoría de seguridad del 31-12-2026: 6 problemas corregidos. Queda: captcha y límites en Supabase, y mostrar al alumno si a su profe le quitan la verificación.
 - Para probar contra el servidor real: cuentas `prueba-…@example.com`, y borrarlas al terminar.
 - Usa también iPad (la app no está adaptada a pantalla grande). Quiere que la app se actualice sola y que sus datos estén en la nube.

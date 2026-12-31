@@ -1,8 +1,8 @@
 // Textos legales. Si cambian de fondo, sube TERMS: la app pide aceptarlos de nuevo. Borrador sin revisión de un abogado.
 export const TERMS='2026-12-31';
 // Quién responde por la app. Lo completa el dueño: la ley pide identificarse y dar un contacto.
-export const OWNER={name:'',mail:''};
-const who=()=>OWNER.name?`${OWNER.name}${OWNER.mail?`, ${OWNER.mail}`:''}`:'su creador';
+export const OWNER={name:'',mail:'bnja.ji5000@gmail.com'};
+const who=()=>[OWNER.name||'su creador',OWNER.mail].filter(Boolean).join(', ');
 export const LEGAL={
   terminos:['Términos y condiciones',()=>[
     ['Qué es 1•paso',`Una app para anotar tus entrenamientos, seguir tu rutina y, si quieres, trabajar con un profe. La administra ${who()}, desde Chile. Al crear una cuenta aceptas estas condiciones.`],
