@@ -38,7 +38,7 @@ export function readXlsx(buf){
 const SAMPLE=[['Día','Ejercicio','Series','Reps','Peso (kg)','Descanso (seg)'],
 ['Lunes: Pecho y tríceps','Press de banca',4,'8-10',40,120],['','Press inclinado con mancuernas',3,'10',16,90],['','Tríceps en polea',3,'12',20,60],
 ['Miércoles: Espalda y bíceps','Jalón al pecho',4,'10',45,90],['','Remo con barra',3,'10',40,90],['','Curl de bíceps',3,'12',10,60],
-['Viernes: Pierna','Sentadilla',4,'8',60,150],['','Peso muerto rumano',3,'10',50,120],['','Elevación de talones',4,'15',40,45]];
+['Viernes: Pierna','Sentadilla',4,'8',60,150],['','Peso muerto rumano',3,'10',50,120],['','Elevación de talones',4,'15',40,45],['','Plancha',3,'30 seg','',45]];
 export function makeTemplate(){
   const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
   const cell=(v,r,c)=>{const a='ABCDEF'[c]+(r+1),s=r===0?2:c===3?1:0;return typeof v==='number'?`<c r="${a}" s="${s}"><v>${v}</v></c>`:v===''?'':`<c r="${a}" s="${s}" t="inlineStr"><is><t>${esc(v)}</t></is></c>`};

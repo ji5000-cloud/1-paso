@@ -1,13 +1,16 @@
 // Estado en localStorage, fotos en IndexedDB. Todo queda en este teléfono.
 import {emptyState} from './core.js';
+import {defaultUnit} from './figures.js';
 const KEY='gym-registro-v1';
 export let readable=true; // falso si había datos y no se pudieron leer
+// Rutinas guardadas antes de que existieran los ejercicios por tiempo.
+export function upgrade(state){for(const d of state.days)for(const e of d.exercises)e.unit??=defaultUnit(e.name);return state}
 export function load(){
   readable=true;
   let raw=null;
   try{raw=localStorage.getItem(KEY)}catch{readable=false;return emptyState()}
   if(!raw) return emptyState();
-  try{const s=JSON.parse(raw);if(s?.v===1&&Array.isArray(s.days)&&Array.isArray(s.history))return {...emptyState(),...s}}catch{}
+  try{const s=JSON.parse(raw);if(s?.v===1&&Array.isArray(s.days)&&Array.isArray(s.history))return upgrade({...emptyState(),...s})}catch{}
   readable=false;
   try{localStorage.setItem(KEY+'-ilegible',raw)}catch{}
   return emptyState();

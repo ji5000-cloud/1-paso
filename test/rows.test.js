@@ -50,3 +50,9 @@ test('una columna en libras se convierte a kg',()=>{
   const r=p([['Día','Ejercicio','Series','Reps','Peso (lb)'],['A','Banca',3,10,100],['A','Remo',3,10,'']]);
   assert.deepEqual(r.days[0].exercises.map(e=>e.weight),[45.4,0]);
 });
+test('repeticiones por tiempo',()=>{
+  const r=p([H,['A','Plancha',3,'30 seg',0,60],['A','Plancha lateral',3,45,0,60],['A','Plancha',3,'1 min',0,60],['A','Hollow hold',3,'20-30 s',0,60],['A','Curl',3,12,5,60],['A','Isométrico',2,'0:45',0,60],['A','Plancha',3,40/86400,0,60]]);
+  assert.deepEqual(r.errors,[]);
+  assert.deepEqual(r.days[0].exercises.map(e=>[e.reps,e.target,e.unit]),[[30,'30','secs'],[45,'45','secs'],[60,'60','secs'],[20,'20-30','secs'],[12,'12','reps'],[45,'45','secs'],[40,'40','secs']]);
+  assert.equal(p([H,['A','Plancha',3,'mucho',0,60]]).errors.length,1);
+});

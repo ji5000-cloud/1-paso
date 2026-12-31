@@ -35,7 +35,7 @@ function startWeight(state,e){
 
 export function startSession(state,dayId,now){
   const day=state.days.find(d=>d.id===dayId);
-  state.session={dayId,dayName:day.name,start:now,index:0,restEnd:null,restTotal:0,lastTap:0,order:[],
+  state.session={dayId,dayName:day.name,start:now,index:0,restEnd:null,restTotal:0,work:null,lastTap:0,order:[],
     exercises:day.exercises.map(e=>({...e,weight:startWeight(state,e),done:[]}))};
   return state.session;
 }
@@ -51,18 +51,36 @@ function advance(s){
 }
 
 const DOUBLE_TAP=800;
+export const PREP=5000; // para ponerse en posición
 export function tapClock(s,now){
   if(now-s.lastTap<DOUBLE_TAP&&s.lastTap) return 'ignored';
   if(s.restEnd!==null){s.lastTap=now;advance(s);return 'skipped'}
   const e=s.exercises[s.index];
   if(!pending(e)) return 'ignored';
   s.lastTap=now;
-  e.done.push({reps:e.reps,weight:e.weight,at:now});
-  s.order.push(s.index);
+  if(e.unit!=='secs') return addSet(s,now,{reps:e.reps,weight:e.weight,at:now});
+  if(!s.work){s.work={start:now+PREP,end:now+PREP+e.reps*1000,secs:e.reps};return 'started'}
+  const held=Math.min(s.work.secs,Math.floor((now-s.work.start)/1000));
+  s.work=null;
+  return held<1?'cancelled':addSet(s,now,{reps:held,weight:e.weight,at:now,unit:'secs'});
+}
+
+function addSet(s,now,set){
+  const e=s.exercises[s.index];
+  e.done.push(set); s.order.push(s.index);
   if(isComplete(s)) return 'complete';
   if(e.rest>0){s.restTotal=e.rest;s.restEnd=now+e.rest*1000}else advance(s);
   return 'saved';
 }
+
+// Contrarreloj: al llegar a cero guarda la serie; el descanso corre desde ese momento aunque el teléfono se haya dormido.
+export function finishWork(s,now){
+  if(!s.work||now<s.work.end) return false;
+  const {end,secs}=s.work; s.work=null; s.lastTap=now;
+  addSet(s,end,{reps:secs,weight:s.exercises[s.index].weight,at:end,unit:'secs'});
+  return true;
+}
+export const stopWork=s=>{s.work=null};
 
 export function finishRest(s,now){
   if(s.restEnd===null||now<s.restEnd) return false;
@@ -79,7 +97,7 @@ export function applyRest(s){
 export function undoSet(s){
   const i=s.order.pop();
   if(i===undefined) return false;
-  s.exercises[i].done.pop(); s.index=i; s.restEnd=null; s.lastTap=0;
+  s.exercises[i].done.pop(); s.index=i; s.restEnd=null; s.work=null; s.lastTap=0;
   return true;
 }
 
@@ -102,9 +120,9 @@ export function checkBackup(o){
   if(!o||typeof o!=='object'||!o.state||o.state.v!==1) bad();
   const st=o.state;
   const days=arr(st.days).map(d=>({id:id(d?.id),name:str(d?.name),weekday:Number.isInteger(d.weekday)&&d.weekday>=0&&d.weekday<7?d.weekday:null,
-    exercises:arr(d.exercises).map(e=>({id:id(e?.id),name:str(e?.name),sets:num(e.sets,20)||bad(),reps:num(e.reps,1000),target:str(e.target??String(e.reps)),weight:num(e.weight,2000),weightAt:num(e.weightAt??0),rest:num(e.rest,3600),figure:opt(e.figure),photo:opt(e.photo)}))}));
+    exercises:arr(d.exercises).map(e=>({id:id(e?.id),name:str(e?.name),sets:num(e.sets,20)||bad(),reps:num(e.reps,1000),unit:e.unit==='secs'||e.unit==='reps'?e.unit:null,target:str(e.target??String(e.reps)),weight:num(e.weight,2000),weightAt:num(e.weightAt??0),rest:num(e.rest,3600),figure:opt(e.figure),photo:opt(e.photo)}))}));
   const history=arr(st.history).map(w=>({id:id(w?.id),dayId:id(w?.dayId),dayName:str(w?.dayName),start:num(w.start),end:num(w.end),
-    exercises:arr(w.exercises).map(e=>({name:str(e?.name),done:arr(e.done).map(d=>({reps:num(d?.reps,1000),weight:num(d?.weight,2000),at:num(d?.at)}))}))}));
+    exercises:arr(w.exercises).map(e=>({name:str(e?.name),done:arr(e.done).map(d=>({reps:num(d?.reps,1000),weight:num(d?.weight,2000),at:num(d?.at),...(d.unit==='secs'?{unit:'secs'}:{})}))}))}));
   const photos={};
   for(const [k,v] of Object.entries(o.photos??{})){
     if(!/^[\w-]{1,64}$/.test(k)||typeof v!=='string'||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)) bad();

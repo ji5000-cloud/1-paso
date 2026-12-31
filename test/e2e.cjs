@@ -65,6 +65,18 @@ async function regresiones(b,url,xl){
       await p.click('[data-dlg=close]');await p.click('nav >> text=Hoy');await p.click('text=Iniciar');await p.click('#clock');await p.click('text=Guardar entrenamiento');
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desborde en historial');
     }],
+    'plancha contrarreloj: prepara, cuenta, guarda sola y descansa; la imagen se mueve':[[day('A',ex('Plancha',{reps:2,target:'2',weight:0,unit:undefined}),ex('Curl'))],async p=>{
+      await p.click('text=Iniciar');assert.ok(await p.$('.hero animate'));assert.equal(await p.textContent('#c-main'),'00:02');
+      await p.click('#clock');assert.match(await p.textContent('#c-sub'),/Prepárate/);if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'plancha.png')});
+      await p.reload();await p.waitForFunction(()=>/Aguanta/.test(document.querySelector('#c-sub').textContent),null,{timeout:7000});
+      await p.waitForSelector('.clock.rest');assert.equal(await p.textContent('[data-act=editSet]'),'1. 2 s');assert.match(await p.textContent('#c-main'),/^01:(30|29)$/);
+    }],
+    'al crear una plancha se elige tiempo solo, y se puede cambiar':[[day('A',ex('Remo'))],async p=>{
+      await p.click('nav >> text=Rutina');await p.click('[data-act=openDay]');await p.click('text=Agregar ejercicio');await p.fill('#ex-name','Plancha');
+      assert.equal(await p.inputValue('#ex-unit'),'secs');assert.equal(await p.inputValue('#ex-reps'),'30');await p.click('[data-dlg=save]');
+      assert.match(await p.textContent('.exs'),/3 × 30 s/);
+      await p.click('text=Agregar ejercicio');await p.selectOption('#ex-unit','secs');await p.fill('#ex-name','Remo');assert.equal(await p.inputValue('#ex-unit'),'secs');
+    }],
   };
   const mal=[];
   for(const [name,[days,fn]] of Object.entries(casos)){
@@ -102,8 +114,8 @@ s.merge_cells('A2:A3');w.save(r'${xl}')`]);
   await p.setInputFiles('#f-xlsx',xf);await p.waitForSelector('text=1 día, 1 ejercicio');assert.match(await p.textContent('#dlg'),/descanso 01:30/);await p.click('#dlg [data-dlg=close]');
   // plantilla: se puede volver a importar y openpyxl la abre
   const [dl]=await Promise.all([p.waitForEvent('download'),p.click('text=Descargar plantilla')]);const tp=path.join(out,'plantilla.xlsx');await dl.saveAs(tp);
-  assert.match(execFileSync('python3',['-c',`import openpyxl;s=openpyxl.load_workbook(r'${tp}').active;print(s.max_row,s['B2'].value)`]).toString(),/10 Press de banca/);
-  await p.setInputFiles('#f-xlsx',tp);await p.waitForSelector('text=3 días, 9 ejercicios');await p.click('#dlg [data-dlg=close]');
+  assert.match(execFileSync('python3',['-c',`import openpyxl;s=openpyxl.load_workbook(r'${tp}').active;print(s.max_row,s['B2'].value)`]).toString(),/11 Press de banca/);
+  await p.setInputFiles('#f-xlsx',tp);await p.waitForSelector('text=3 días, 10 ejercicios');await p.click('#dlg [data-dlg=close]');
   // entrenar
   await p.click('nav >> text=Hoy');await p.click('.chips >> text=Martes');await shot('hoy');await p.click('text=Iniciar');
   await p.fill('#in-reps','9');await p.fill('#in-weight','65,5');await shot('serie');await p.click('#clock');await p.click('#clock');

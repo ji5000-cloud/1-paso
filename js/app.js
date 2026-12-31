@@ -1,7 +1,7 @@
 import * as core from './core.js';
 import {parseSheets,parseRest,parseReps} from './rows.js';
 import {readXlsx,makeTemplate,SAMPLE} from './xlsx.js';
-import {FIGURES,figureSvg,matchFigure} from './figures.js';
+import {FIGURES,figureSvg,matchFigure,defaultUnit} from './figures.js';
 import * as store from './store.js';
 
 const $=s=>document.querySelector(s), app=$('#app'), dlg=$('#dlg');
@@ -11,7 +11,9 @@ const num=n=>String(Math.round(n*100)/100).replace('.',',');
 const mmss=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
 const kg=w=>w?`${num(w)} kg`:'sin peso';
 const plural=(n,a,b)=>`${n} ${n===1?a:b}`;
-const setText=d=>d.weight?`${d.reps} × ${num(d.weight)} kg`:`${d.reps} reps`;
+const setText=d=>d.unit==='secs'?`${d.reps} s${d.weight?` con ${num(d.weight)} kg`:''}`:d.weight?`${d.reps} × ${num(d.weight)} kg`:`${d.reps} reps`;
+const goal=e=>`${e.sets} × ${esc(e.target||e.reps)}${e.unit==='secs'?' s':''}`;
+const still=matchMedia('(prefers-reduced-motion:reduce)');
 
 let state=store.load();
 let view={tab:'hoy',train:false,dayId:null,editDay:null,shown:30};
@@ -22,8 +24,8 @@ function save(){failed=!store.save(state);if(failed)toast('No se pudo guardar: e
 let toastT;
 function toast(t,ms=3200){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
 const okToast=t=>{if(!failed)toast(t)}; // no tapa el aviso de que no se guardó
-const pic=e=>e.photo&&store.photos.has(e.photo)?`<img src="${store.photos.get(e.photo)}" alt="${esc(e.name)}">`:figureSvg(e.figure??matchFigure(e.name));
-const plan=e=>`${e.sets} × ${esc(e.target||e.reps)} · ${kg(e.weight)} · descanso ${mmss(e.rest)}`;
+const pic=(e,move=false)=>e.photo&&store.photos.has(e.photo)?`<img src="${store.photos.get(e.photo)}" alt="${esc(e.name)}">`:figureSvg(e.figure??matchFigure(e.name),move&&!still.matches);
+const plan=e=>`${goal(e)} · ${kg(e.weight)} · descanso ${mmss(e.rest)}`;
 const usedPhotos=()=>new Set([...state.days.flatMap(d=>d.exercises),...(state.session?.exercises??[])].map(e=>e.photo).filter(Boolean));
 
 /* ---------- pantallas ---------- */
@@ -83,26 +85,28 @@ function trainView(s){
   const e=s.exercises[s.index], all=core.isComplete(s), last=core.lastDone(state,e.name);
   const step=(k,label,val,mode)=>`<div class="step"><label for="in-${k}">${label}</label><input id="in-${k}" data-in="${k}" inputmode="${mode}" enterkeyhint="done" autocomplete="off" value="${val}"><div><button data-act="step" data-k="${k}" data-d="-1" aria-label="Menos ${label}">−</button><button data-act="step" data-k="${k}" data-d="1" aria-label="Más ${label}">+</button></div></div>`;
   return `<div class="train"><div class="row"><button class="bare" data-act="minimize" style="margin-left:-10px">← Salir</button><span class="grow dim" style="text-align:center">Ejercicio ${s.index+1} de ${s.exercises.length}</span><button data-act="finish">Terminar</button></div>
-  <div class="hero">${pic(e)}</div>
-  <div class="row"><div class="grow"><h1>${esc(e.name)}</h1><p class="dim">Meta: ${e.sets} × ${esc(e.target||e.reps)}${last?` · Última vez: ${last.done.slice(0,5).map(setText).join(', ')}`:''}</p></div></div>
+  <div class="hero">${pic(e,true)}</div>
+  <div class="row"><div class="grow"><h1>${esc(e.name)}</h1><p class="dim">Meta: ${goal(e)}${last?` · Última vez: ${last.done.slice(0,5).map(setText).join(', ')}`:''}</p></div></div>
   <div class="sets">${e.done.map((d,i)=>`<button data-act="editSet" data-i="${i}" aria-label="Corregir serie ${i+1}">${i+1}. ${setText(d)}</button>`).join('')}${Array.from({length:Math.max(0,e.sets-e.done.length)},(_,i)=>`<span class="todo${i?'':' now'}">Serie ${e.done.length+i+1}</span>`).join('')}${e.sets<20?'<button class="bare" data-act="addSet">+ serie</button>':''}</div>
   ${all?`<div class="panel stack"><h2 style="margin:0">¡Completaste todo!</h2><button class="main" data-act="saveWorkout">Guardar entrenamiento</button></div>`
   :`<button class="clock" id="clock" data-act="clock"><svg viewBox="0 0 100 100" aria-hidden="true"><circle id="arc" cx="50" cy="50" r="40" pathLength="100"/></svg><strong id="c-main"></strong><span id="c-sub"></span></button>`}
-  <div class="steps">${step('reps','Reps',e.reps,'numeric')}${step('weight','Peso (kg)',num(e.weight),'decimal')}${step('rest','Descanso (s)',e.rest,'numeric')}</div>
+  <div class="steps">${step('reps',e.unit==='secs'?'Segundos':'Reps',e.reps,'numeric')}${step('weight','Peso (kg)',num(e.weight),'decimal')}${step('rest','Descanso (s)',e.rest,'numeric')}</div>
   <div class="row"><button class="grow line" data-act="nav" data-d="-1"${s.index?'':' disabled hidden'}>← Anterior</button><button class="grow line" data-act="nav" data-d="1"${s.index<s.exercises.length-1?'':' disabled hidden'}>Siguiente →</button>${s.order.length?'<button class="bare" data-act="undo">Deshacer</button>':''}</div></div>`;
 }
 
 function paintClock(){
   const c=$('#clock'),s=state.session; if(!c||!s) return;
-  const e=s.exercises[s.index], now=Date.now(), rest=s.restEnd!==null, left=rest?Math.max(0,Math.ceil((s.restEnd-now)/1000)):0;
-  c.classList.toggle('rest',rest); c.classList.toggle('end',!rest&&now<endUntil);
+  const e=s.exercises[s.index], now=Date.now(), rest=s.restEnd!==null, w=s.work, prep=w&&now<w.start, secs=e.unit==='secs';
+  const until=t=>Math.max(0,Math.ceil((t-now)/1000)), left=rest?until(s.restEnd):0;
+  c.classList.toggle('rest',rest); c.classList.toggle('end',!!prep||(!rest&&!w&&now<endUntil));
   const full=e.done.length>=e.sets;
-  const main=rest?mmss(left):full?'Listo':`${e.done.length+1}/${e.sets}`;
-  const sub=rest?'Descansa. Toca para saltar':full?'Elige otro ejercicio':now<endUntil?'¡A la serie!':'Toca al terminar la serie';
+  const main=rest?mmss(left):prep?String(until(w.start)):w?mmss(until(w.end)):full?'Listo':secs?mmss(e.reps):`${e.done.length+1}/${e.sets}`;
+  const sub=rest?'Descansa. Toca para saltar':prep?'Prepárate. Toca para cancelar':w?'¡Aguanta! Toca para parar':full?'Elige otro ejercicio':secs?`Serie ${e.done.length+1} de ${e.sets}. Toca para empezar`:now<endUntil?'¡A la serie!':'Toca al terminar la serie';
   if($('#c-main').textContent!==main) $('#c-main').textContent=main;
   if($('#c-sub').textContent!==sub) $('#c-sub').textContent=sub;
-  $('#arc').style.strokeDasharray=rest?`${Math.max(0,Math.min(100,(s.restEnd-now)/10/s.restTotal))} 100`:'0 100';
-  $('#arc').style.opacity=rest?1:0;
+  const pct=rest?(s.restEnd-now)/10/s.restTotal:w&&!prep?(w.end-now)/10/w.secs:0;
+  $('#arc').style.strokeDasharray=`${Math.max(0,Math.min(100,pct))} 100`;
+  $('#arc').style.opacity=pct>0?1:0;
 }
 
 function historyView(){
@@ -126,7 +130,7 @@ function ask(title,text,buttons){
 
 let draft=null;
 function editExercise(day,i){
-  const e=i<0?{id:core.uid(),name:'',sets:3,reps:10,target:'10',weight:0,rest:90,figure:null,photo:null}:day.exercises[i];
+  const e=i<0?{id:core.uid(),name:'',sets:3,reps:10,target:'10',unit:'reps',weight:0,rest:90,figure:null,photo:null}:day.exercises[i];
   draft={figure:e.figure,photo:e.photo,newPhoto:null};
   const list=()=>dayBy(day.id)?.exercises??[]; // otra pestaña pudo cambiar la rutina
   openDlg(`<h2>${i<0?'Nuevo ejercicio':'Editar ejercicio'}</h2><div class="stack">
@@ -134,7 +138,8 @@ function editExercise(day,i){
   <div class="row"><button class="grow" data-dlg="figs">Elegir dibujo</button><button class="grow" data-dlg="photo">Usar mi foto</button></div>
   <div class="figs" id="ex-figs" hidden><button data-dlg="fig" data-k="">Automático según el nombre</button>${Object.entries(FIGURES).map(([k,f])=>`<button data-dlg="fig" data-k="${k}">${figureSvg(k)}${f.label}</button>`).join('')}</div>
   <label>Nombre<input id="ex-name" maxlength="80" value="${esc(e.name)}" placeholder="Press de banca" autocomplete="off"></label>
-  <div class="grid4"><label>Series<input id="ex-sets" inputmode="numeric" value="${e.sets}"></label><label>Reps (10 o 8-12)<input id="ex-reps" value="${esc(e.target||e.reps)}" autocomplete="off"></label><label>Peso (kg)<input id="ex-weight" inputmode="decimal" value="${num(e.weight)}"></label><label>Descanso (segundos)<input id="ex-rest" inputmode="numeric" value="${e.rest}"></label></div>
+  <label>Se mide por<select id="ex-unit"><option value="reps">Repeticiones</option><option value="secs">Tiempo (contrarreloj)</option></select></label>
+  <div class="grid4"><label>Series<input id="ex-sets" inputmode="numeric" value="${e.sets}"></label><label><span id="ex-reps-l"></span><input id="ex-reps" value="${esc(e.target||e.reps)}" autocomplete="off"></label><label>Peso (kg)<input id="ex-weight" inputmode="decimal" value="${num(e.weight)}"></label><label>Descanso (segundos)<input id="ex-rest" inputmode="numeric" value="${e.rest}"></label></div>
   <p class="err" id="ex-err" role="alert" hidden></p>
   <button class="main" data-dlg="save">Guardar</button>${i<0?'':'<button class="wide bare danger" data-dlg="del">Borrar ejercicio</button>'}<button class="wide bare" data-dlg="close">Cancelar</button></div>`,{
     figs(){const f=$('#ex-figs');f.hidden=!f.hidden},
@@ -147,25 +152,30 @@ function editExercise(day,i){
       if(!dayBy(day.id)) return fail('Este día ya no existe en tu rutina.');
       if(!name) return fail('Escribe el nombre del ejercicio.');
       if(!(Number.isInteger(sets)&&sets>=1&&sets<=20)) return fail('Series debe ser un número entre 1 y 20.');
-      if(!reps||reps.date) return fail('Reps debe ser un número (10) o un rango (8-12).');
+      if(!reps||reps.date) return fail($('#ex-unit').value==='secs'?'Revisa el tiempo, en segundos, por ejemplo 30.':'Reps debe ser un número (10) o un rango (8-12).');
       if(!(weight>=0&&weight<=2000)) return fail('Revisa el peso, por ejemplo 12,5.');
       if(!(rest>=0&&rest<=3600)) return fail('Revisa el descanso, en segundos, por ejemplo 90.');
       const d=draft;
       if(d.newPhoto){const id=core.uid();try{await store.putPhoto(id,d.newPhoto);d.photo=id;d.newPhoto=null}catch(x){return fail(x.message||'No se pudo guardar la foto.')}}
-      const next={id:e.id,name,sets,...reps,weight,weightAt:weight===e.weight?e.weightAt??0:Date.now(),rest,figure:d.figure,photo:d.photo};
+      const next={id:e.id,name,sets,unit:$('#ex-unit').value,...reps,weight,weightAt:weight===e.weight?e.weightAt??0:Date.now(),rest,figure:d.figure,photo:d.photo};
       const at=list().findIndex(x=>x.id===e.id);
       if(at<0) list().push(next); else list()[at]=next;
       save();closeDlg();render();
     }});
   paintDraft();
-  $('#ex-name').addEventListener('input',paintDraft);
+  const unit=$('#ex-unit'),label=()=>{$('#ex-reps-l').textContent=unit.value==='secs'?'Segundos por serie':'Reps (10 o 8-12)'};
+  let chosen=i>=0; // si ya eligió la medida, el nombre no se la cambia
+  const setUnit=u=>{if(u===unit.value)return;const r=$('#ex-reps');if(r.value===(u==='secs'?'10':'30'))r.value=u==='secs'?'30':'10';unit.value=u;label()};
+  unit.value=e.unit==='secs'?'secs':'reps';label();
+  unit.addEventListener('change',()=>{chosen=true;const u=unit.value;unit.value=u==='secs'?'reps':'secs';setUnit(u)});
+  $('#ex-name').addEventListener('input',()=>{paintDraft();if(!chosen)setUnit(defaultUnit($('#ex-name').value))});
 }
-function paintDraft(){const p=$('#ex-pic');if(p) p.innerHTML=draft.newPhoto?`<img src="${draft.newPhoto}" alt="Tu foto">`:pic({name:$('#ex-name').value,...draft})}
+function paintDraft(){const p=$('#ex-pic');if(p) p.innerHTML=draft.newPhoto?`<img src="${draft.newPhoto}" alt="Tu foto">`:pic({name:$('#ex-name').value,...draft},true)}
 
 function editSet(i){
   const s=state.session,x=s.index,e=s.exercises[x],d=e.done[i]; if(!d) return;
   const live=()=>state.session?.start===s.start?state.session.exercises[x].done[i]:null;
-  openDlg(`<h2>Serie ${i+1} de ${esc(e.name)}</h2><div class="stack"><div class="grid4"><label>Reps<input id="set-reps" inputmode="numeric" value="${d.reps}"></label><label>Peso (kg)<input id="set-weight" inputmode="decimal" value="${num(d.weight)}"></label></div><p class="err" id="set-err" hidden>Revisa los números.</p><button class="main" data-dlg="save">Guardar</button><button class="wide bare danger" data-dlg="del">Borrar serie</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{
+  openDlg(`<h2>Serie ${i+1} de ${esc(e.name)}</h2><div class="stack"><div class="grid4"><label>${d.unit==='secs'?'Segundos':'Reps'}<input id="set-reps" inputmode="numeric" value="${d.reps}"></label><label>Peso (kg)<input id="set-weight" inputmode="decimal" value="${num(d.weight)}"></label></div><p class="err" id="set-err" hidden>Revisa los números.</p><button class="main" data-dlg="save">Guardar</button><button class="wide bare danger" data-dlg="del">Borrar serie</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{
     save(){const r=core.parseNum($('#set-reps').value),w=core.parseNum($('#set-weight').value||'0');if(!(Number.isInteger(r)&&r>=0&&r<=1000&&w>=0&&w<=2000)){$('#set-err').hidden=false;return}const v=live();if(v){v.reps=r;v.weight=w}save();closeDlg();render()},
     del(){if(live())core.removeSet(state.session,x,i);save();closeDlg();render()}});
 }
@@ -203,17 +213,18 @@ async function importBackup(file){
   ask('Restaurar copia',`La copia tiene ${plural(b.state.days.length,'día','días')} de rutina y ${plural(b.state.history.length,'entrenamiento','entrenamientos')}. Reemplazará todo lo que hay ahora en la app.`,[{label:'Reemplazar todo',cls:'danger',async run(){
     let ok=true;
     try{for(const [k,v] of Object.entries(b.photos))await store.putPhoto(k,v)}catch{ok=false}
-    state=b.state;save();go({tab:'hoy',editDay:null,dayId:null});okToast(ok?'Copia restaurada.':'Copia restaurada, pero no se pudieron guardar sus fotos.');
+    state=store.upgrade(b.state);save();go({tab:'hoy',editDay:null,dayId:null});okToast(ok?'Copia restaurada.':'Copia restaurada, pero no se pudieron guardar sus fotos.');
   }}]);
 }
 
 /* ---------- aviso y pantalla encendida ---------- */
 let audio=null,lock=null;
 function unlockAudio(){try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume()}catch{}}
-function beep(){
+let holding=false;
+function beep(tones=[880,880,1320]){
   navigator.vibrate?.([200,100,200]);
   if(!audio) return;
-  try{[0,.25,.5].forEach((t,i)=>{const o=audio.createOscillator(),g=audio.createGain(),a=audio.currentTime+t;o.frequency.value=i<2?880:1320;g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(.5,a+.02);g.gain.exponentialRampToValueAtTime(.0001,a+.2);o.connect(g).connect(audio.destination);o.start(a);o.stop(a+.22)})}catch{}
+  try{tones.forEach((hz,i)=>{const o=audio.createOscillator(),g=audio.createGain(),a=audio.currentTime+i*.25;o.frequency.value=hz;g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(.5,a+.02);g.gain.exponentialRampToValueAtTime(.0001,a+.2);o.connect(g).connect(audio.destination);o.start(a);o.stop(a+.22)})}catch{}
 }
 async function wake(){
   if(!view.train){lock?.release().catch(()=>{});lock=null;return}
@@ -222,8 +233,11 @@ async function wake(){
 }
 setInterval(()=>{
   const s=state.session; if(!s) return;
-  const i=s.index;
-  if(core.finishRest(s,Date.now())){endUntil=Date.now()+3500;save();beep();if(view.train)refreshTrain(s.index!==i);else toast('Terminó el descanso.')}
+  const i=s.index,go=s.work&&Date.now()>=s.work.start;
+  if(go&&!holding) beep([660]); // empieza la cuenta
+  holding=!!go;
+  if(core.finishWork(s,Date.now())){holding=false;save();beep();if(view.train)refreshTrain(s.index!==i||core.isComplete(s));else toast('¡Tiempo! Serie guardada.')}
+  else if(core.finishRest(s,Date.now())){endUntil=Date.now()+3500;save();beep();if(view.train)refreshTrain(s.index!==i);else toast('Terminó el descanso.')}
   else if(view.train) paintClock();
 },250);
 // Si está escribiendo un número, no se lo borramos al terminar el descanso, salvo que toque otro ejercicio.
@@ -252,9 +266,9 @@ const acts={
   clock(){if(endUntil-Date.now()>2700)return;unlockAudio();const r=core.tapClock(state.session,Date.now());if(r==='ignored')return;endUntil=0;navigator.vibrate?.(40);save();render()},
   undo(){if(core.undoSet(state.session)){save();render();okToast('Quitaste la última serie.')}},
   addSet(){state.session.exercises[state.session.index].sets++;save();render()},
-  nav(b){const s=state.session;s.index=Math.min(s.exercises.length-1,Math.max(0,s.index+ +b.dataset.d));save();go({})},
+  nav(b){const s=state.session;core.stopWork(s);s.index=Math.min(s.exercises.length-1,Math.max(0,s.index+ +b.dataset.d));save();go({})},
   editSet(b){editSet(+b.dataset.i)},
-  step(b){const k=b.dataset.k,[lo,hi,by]=LIMIT[k],s=state.session,v=Math.min(hi,Math.max(lo,s.exercises[s.index][k]+by*b.dataset.d));setValue(k,v);const i=$('#in-'+k);i.value=num(v);if(k==='rest')commitRest()},
+  step(b){const k=b.dataset.k,[lo,hi,by]=LIMIT[k],s=state.session,e=s.exercises[s.index],v=Math.min(hi,Math.max(lo,e[k]+(k==='reps'&&e.unit==='secs'?5:by)*b.dataset.d));setValue(k,v);const i=$('#in-'+k);i.value=num(v);if(k==='rest')commitRest()},
   finish(){
     const n=state.session.order.length;
     if(!n) return ask('Salir sin guardar','Todavía no marcaste ninguna serie.',[{label:'Cancelar entrenamiento',cls:'danger',run(){state.session=null;save();go({train:false})}}]);

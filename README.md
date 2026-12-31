@@ -1,6 +1,6 @@
 # 1•paso
 
-App web para iPhone: crea o importa tu rutina, toca el reloj al terminar cada serie y revisa tu historial. Los datos quedan en el teléfono.
+App web para iPhone: crea o importa tu rutina, toca el reloj al terminar cada serie (o usa el contrarreloj en planchas) y revisa tu historial. Los datos quedan en el teléfono.
 
 - `npm start` la abre en http://localhost:8080 · `npm test` prueba la lógica · `npm run e2e` recorre la app completa (requiere Playwright y openpyxl).
 - No se compila: se publica la carpeta tal cual en cualquier hosting con HTTPS (por ejemplo, GitHub Pages).

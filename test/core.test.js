@@ -85,3 +85,33 @@ test('el peso editado en la rutina después de entrenar manda sobre el último l
   e.weightAt=50; assert.equal(c.startSession(st,'a',300).exercises[0].weight,42.5);
   e.weightAt=200; assert.equal(c.checkBackup({state:{...st,history:[]}}).state.days[0].exercises[0].weightAt,200);
 });
+const timed=(o={})=>mk({days:[{id:'p',name:'Core',weekday:null,exercises:[ex('Plancha',{unit:'secs',reps:30,target:'30',weight:0,rest:60,...o})]}]});
+test('contrarreloj: prepara, cuenta, guarda solo y descansa desde que terminó',()=>{
+  const s=c.startSession(timed(),'p',0);
+  assert.equal(c.tapClock(s,10000),'started');
+  assert.deepEqual(s.work,{start:15000,end:45000,secs:30});
+  assert.equal(c.finishWork(s,44999),false); assert.equal(s.exercises[0].done.length,0);
+  assert.equal(c.finishWork(s,50000),true); // el teléfono se durmió 5 s
+  assert.deepEqual(s.exercises[0].done,[{reps:30,weight:0,at:45000,unit:'secs'}]);
+  assert.equal(s.work,null); assert.equal(s.restEnd,105000);
+  assert.equal(c.tapClock(s,50300),'ignored'); assert.equal(s.restEnd,105000);
+});
+test('contrarreloj: parar antes guarda lo aguantado; en la preparación cancela',()=>{
+  const s=c.startSession(timed(),'p',0);
+  c.tapClock(s,10000); assert.equal(c.tapClock(s,12000),'cancelled'); assert.equal(s.work,null); assert.equal(s.exercises[0].done.length,0);
+  c.tapClock(s,20000); assert.equal(c.tapClock(s,25500),'cancelled');
+  c.tapClock(s,30000); assert.equal(c.tapClock(s,52900),'saved');
+  assert.equal(s.exercises[0].done[0].reps,17); assert.equal(s.restEnd,112900);
+});
+test('contrarreloj: última serie completa y deshacer lo detiene',()=>{
+  const s=c.startSession(timed({sets:1}),'p',0);
+  c.tapClock(s,1000); c.stopWork(s); assert.equal(s.work,null);
+  c.tapClock(s,9000); c.finishWork(s,99999); assert.ok(c.isComplete(s)); assert.equal(s.restEnd,null);
+  c.undoSet(s); assert.equal(s.exercises[0].done.length,0);
+});
+test('la copia conserva las series por tiempo',()=>{
+  const st=timed(); const s=c.startSession(st,'p',0); c.tapClock(s,1000); c.finishWork(s,99999); c.finishSession(st,100000);
+  const b=c.checkBackup(JSON.parse(JSON.stringify({state:st}))).state;
+  assert.equal(b.days[0].exercises[0].unit,'secs'); assert.equal(b.history[0].exercises[0].done[0].unit,'secs');
+  delete st.days[0].exercises[0].unit; assert.equal(c.checkBackup({state:st}).state.days[0].exercises[0].unit,null);
+});
