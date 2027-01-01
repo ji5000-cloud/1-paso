@@ -16,6 +16,13 @@ App web de registro de gym para iPhone y Android, con cuentas de alumnos y profe
 - La persona autorizó avanzar sin preguntar en los pasos normales del trabajo que ya pidió (código, pruebas, publicar, agregar tablas).
 - Pregunta siempre antes de: gastar o cobrar dinero, contratar o cambiar planes, borrar o arriesgar datos de alguien, cambiar quién puede ver datos personales, trámites legales, mandar mensajes a otras personas o hacer público el repositorio.
 
+## Reportero (notas de novedades)
+Pedido por el dueño ("deja un sub agente para que haga la publicación de notas"). Publica en Noticias, en el inicio de la app, lo nuevo que ya está funcionando.
+- Solo escribe si hay una versión publicada (https://1-paso.vercel.app/js/version.js) sin su nota. Como máximo una nota al día; si no hay nada nuevo para la gente, no publica.
+- Se inserta en `public.noticias` (título hasta 80 letras, texto hasta 600). Antes mira las últimas notas para no repetir. No borra ni cambia notas del dueño.
+- Español sencillo, sin palabras técnicas ni promesas: qué cambió, dónde se ve y para qué sirve. Comprueba en la app cada cosa que cuente.
+- Nunca: fallas de seguridad, datos de personas, precios, planes del negocio, consejos médicos ni avisos al teléfono.
+
 ## Agentes
 La persona les puso nombre para reconocerlos: **Vigía** (cada hora, en Supabase, con respaldo en GitHub), **Doctor** (revisión diaria), **Inspector** (revisión semanal), **Centinela** (busca vulnerabilidades), **Escudo** (las repara), **Cartero** (ordena su correo), **Midas** (AdMidas, en otra sesión) y **Administración** (supervisa a los demás). Empieza cada informe con ese nombre.
 

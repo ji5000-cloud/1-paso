@@ -78,3 +78,5 @@
 - 2026-12-31: revisión completa inicial, 19 errores corregidos (entrenar, datos, Excel, dibujos).
 - 2026-12-31: auditoría de seguridad de cuentas, profes y servidor (pruebas en `supabase/prueba.sh` y en el caso "dos cuentas" de `test/e2e.cjs`).
 - 2026-12-31: auditoría de seguridad completa (base de datos, sesiones, inyección, cabeceras).
+- **Animaciones 3D (1.29.0).** Viven en `anim/` (unos 140 KB cada una), con portada en la lista de `sw.js`; la animación se guarda aparte (`anim-1`) la primera vez que se ve y sobrevive a las actualizaciones. Si falta una, se ve el dibujo. Cómo se hacen: `tools/atleta/LEEME.md`.
+- **Prueba de "cuenta activa".** Fallaba 1 de cada 8 veces porque miraba los datos justo antes de que bajaran; ahora espera. No había pérdida de datos.
