@@ -145,6 +145,9 @@ async function regresiones(b,url,xl){
         const before=calls.length;await p.reload();await p.waitForTimeout(500);assert.ok(calls.length>before);assert.equal(calls.at(-1)[1].p_hora,7);
         // Chromium sin ventana niega mostrar notificaciones: se lee lo que sw.js pediría mostrar.
         const sw=ctx.serviceWorkers()[0];assert.deepEqual(await sw.evaluate(()=>new Promise((ok,no)=>{self.registration.showNotification=async(t,o)=>ok([t,o.body]);self.dispatchEvent(new PushEvent('push'));setTimeout(()=>no(new Error('sin aviso')),2000)})),['Recuerda: hoy tienes entrenamiento','Te toca Pierna.']);
+        // al dueño, el mismo aviso le cuenta lo que encontró Vigía; a los demás nunca se les pregunta
+        const push=()=>sw.evaluate(()=>new Promise((ok,no)=>{self.consultas=0;self.fetch=async u=>{consultas++;return new Response(JSON.stringify({reciente:true,fallas:['La app abre']}))};self.registration.showNotification=async t=>ok([t,consultas]);self.dispatchEvent(new PushEvent('push'));setTimeout(()=>no(new Error('sin aviso')),3000)}));
+        assert.deepEqual(await push(),['Recuerda: hoy tienes entrenamiento',0]);await p.evaluate(()=>{localStorage.setItem('gym-dueno','1')});await p.click('[data-v=hoy]');await p.click('text=Agregar recordatorio');await p.fill('#note-text','x');await p.click('[data-dlg=save]');await p.waitForTimeout(200);assert.deepEqual(await push(),['⚠️ 1•paso tiene un problema',1]);
         await p.click('[aria-label=Configuración]');await p.click('[data-v=cuenta]');await p.click('text=Cerrar sesión');await p.click('#dlg [data-dlg=b0]');await p.waitForSelector('h1 >> text=Entrar');assert.equal(calls.at(-1)[0],'quitar_aviso');
       }finally{cfg=old;await ctx.close()}
     }],

@@ -16,3 +16,4 @@ Incluye fflate (MIT) y Barlow Condensed (OFL). Las ilustraciones y el logo son p
 - Noticias del inicio: `supabase/noticias.sql`, después de `verificacion.sql`.
 - App de Android: carpeta `movil`, se arma con `movil/armar.sh` y queda en `descargas/`.
 - Fotos entre profe y alumnos: `supabase/fotos.sql`, después de `verificacion.sql`.
+- Vigía: `supabase/interno.sql`, `supabase/vigia.sql`, la función `supabase/functions/vigia` (sin verificación de JWT) y `supabase/vigia_reloj.sql`, en ese orden.

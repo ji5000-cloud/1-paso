@@ -72,6 +72,11 @@ export function reminders(state,now){
 }
 
 // Texto de la notificación diaria. Lo usa sw.js dentro del teléfono.
+// Alerta de Vigía para el dueño, a partir de lo que cuenta la función vigia. null = no hay nada nuevo.
+export function alertOf(v){
+  if(!v?.reciente||!Array.isArray(v.fallas)) return null;
+  return v.fallas.length?{title:'⚠️ 1•paso tiene un problema',body:`Falló: ${v.fallas.slice(0,3).join(', ')}.`}:{title:'✅ 1•paso volvió a funcionar',body:'Vigía revisó y todo responde.'};
+}
 export function notice(state,now){
   const h=state.history,days=state.days.filter(d=>d.exercises.length),run=streak(h,now).now,weeks=run===1?'1 semana':`${run} semanas`;
   const thisWeek=h.some(w=>w.start>=monday(now).getTime()),wd=now.getDay();

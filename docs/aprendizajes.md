@@ -33,6 +33,11 @@
 
 - Foto de perfil (1.25.0): JPEG de 256 px dentro de `profile.photo`, se sincroniza con la cuenta. Desde la 1.26.0, con permiso del dueño, la ven el profe verificado y sus alumnos entre sí (supabase/fotos.sql), y nadie más.
 
+- Las tareas programadas de GitHub se atrasan o se saltan (una corrida en 12 horas de las cada hora). Para algo puntual usa el reloj de Supabase.
+- Alertas del dueño (1.27.0): el push va vacío y `sw.js` pregunta a la función `vigia` solo si el teléfono es del dueño (`gym-dueno`).
+
+- Por su API, Supabase rechaza `update` y `delete` sin `where`, también dentro de una función. La base local de prueba no lo hace: lo revisa test/avisos.test.js.
+
 ## App de Android (carpeta movil, Capacitor 9)
 - Misma app web dentro de un APK. `js/nativo.js` es el único puente; en la web queda apagado.
 - Alarma y avisos diarios los pone el teléfono (Avisos.java), sin servidor. La alarma usa el volumen de alarma y solo suena desde ahí si la app no está a la vista.

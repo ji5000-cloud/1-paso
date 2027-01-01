@@ -10,7 +10,7 @@ insert into auth.users select ('00000000-0000-0000-0000-00000000000'||i)::uuid, 
 -- Como en Supabase: cada tabla y función nueva nace con todos los permisos.
 alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant all on functions to anon, authenticated;
 E
-cat tablas.sql profes.sql verificacion.sql verificacion.sql avisos.sql avisos.sql noticias.sql noticias.sql fotos.sql fotos.sql interno.sql interno.sql; cat <<'E'
+cat tablas.sql profes.sql verificacion.sql verificacion.sql avisos.sql avisos.sql noticias.sql noticias.sql fotos.sql fotos.sql interno.sql interno.sql vigia.sql vigia.sql; cat <<'E'
 \set D '''00000000-0000-0000-0000-000000000005'''
 \set P '''00000000-0000-0000-0000-000000000001'''
 \set A '''00000000-0000-0000-0000-000000000002'''
@@ -58,6 +58,10 @@ set x.uid=:D; select v(soy_dueno(),'reconoce al dueño'); select publicar_notici
 reset role; set role anon; select v((select titulo='Hola' from noticias),'todos leen noticias'), falla('delete from noticias','nadie las borra'), falla($$select publicar_noticia('a','b')$$,'sin cuenta no publica'); reset role; set role authenticated;
 set x.uid=:P; select falla('select borrar_noticia(id) from noticias','un profe no borra'); set x.uid=:D; select borrar_noticia(id) from noticias; select v((select count(*)=0 from noticias),'el dueño borra');
 select falla('select * from interno.bitacora','bitacora cerrada con cuenta'); reset role; set role anon; select falla('select * from interno.bitacora','bitacora cerrada al publico'); reset role; set role authenticated;
+select falla('select vigia_turno()','vigia cerrada'), falla($$select vigia_guardar('[]')$$,'vigia no se falsea'), falla('select vigia_estado()','estado solo por la funcion'); reset role;
+insert into avisos(endpoint,user_id,llave,tz,hora) values('https://web.push.apple.com/jefe',:D,'{}','UTC',8); set role service_role; select v(vigia_turno(),'primer turno'), v(not vigia_turno(),'un turno por hora');
+select v((select count(*)=0 from vigia_guardar('[]')),'sin cambio no alerta'); select v((select count(*)=1 and min(endpoint) like '%jefe' from vigia_guardar('[{"nombre":"La app abre","error":"x"}]')),'al caer alerta solo al dueño'); select v((select count(*)=0 from vigia_guardar('[{"nombre":"Otra","error":"x"}]')),'no repite la alerta');
+select v(vigia_estado()->'fallas'='["Otra"]' and (vigia_estado()->>'reciente')::boolean,'cuenta lo que falla'); select v((select count(*)=1 from vigia_guardar('[]')),'avisa al volver'); reset role; select v((select estado='cerrado' from interno.bitacora where agente='Vigía'),'cierra el hallazgo'); delete from avisos where endpoint like '%jefe'; set role authenticated;
 set x.uid=:A; select eliminar_cuenta();
 set role authenticated; set x.uid=''; select eliminar_cuenta(); reset role; select v((select count(*)=4 from auth.users) and (select count(*)=0 from datos) and (select count(*)=0 from vinculos) and (select count(*)=0 from rutinas),'eliminar borra solo lo propio');
 set role anon; select falla('select mis_alumnos()','sin cuenta no lista'), falla('select eliminar_cuenta()','sin cuenta no elimina'), falla('select * from profes','sin cuenta no ve profes'), falla('select por_revisar()','sin cuenta no revisa');

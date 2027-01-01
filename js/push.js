@@ -4,8 +4,11 @@ import {notice} from './goals.js';
 const NAME='gym-aviso',PRIVATE='gym-avisos-llave';
 const done=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function box(mode){const q=indexedDB.open(NAME,1);q.onupgradeneeded=()=>q.result.createObjectStore('estado');return (await done(q)).transaction('estado',mode).objectStore('estado')}
+// El dueño recibe además las alertas de Vigía.
+const BOSS='gym-dueno',boss=()=>{try{return localStorage.getItem(BOSS)==='1'}catch{return false}};
+export const setBoss=on=>{try{on?localStorage.setItem(BOSS,'1'):localStorage.removeItem(BOSS)}catch{}};
 // sw.js no puede leer localStorage: se le deja una copia de lo que necesita.
-export async function mirror({days,history}){if(native)return plan({days,history});try{await done((await box('readwrite')).put(JSON.stringify({days,history}),'hoy'))}catch{}}
+export async function mirror({days,history}){if(native)return plan({days,history});try{await done((await box('readwrite')).put(JSON.stringify({days,history,boss:boss()}),'hoy'))}catch{}}
 export async function mirrored(){try{return JSON.parse(await done((await box('readonly')).get('hoy')))}catch{return null}}
 
 // En Android instalado los avisos los programa el propio teléfono, sin servidor: dos semanas, que se renuevan al usar la app.

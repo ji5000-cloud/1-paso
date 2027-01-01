@@ -118,7 +118,7 @@ async function loadNews(){
   if(!cloud.enabled) return;
   const next=cleanNews(await cloud.news()),mine=cloud.user()?await cloud.isOwner().catch(()=>owner)===true:false;
   if(JSON.stringify(next)===JSON.stringify(news)&&mine===owner) return;
-  news=next;owner=mine;try{localStorage.setItem('gym-noticias',JSON.stringify(news))}catch{}
+  if(mine!==owner){owner=mine;push.setBoss(mine);push.mirror(state)}news=next;try{localStorage.setItem('gym-noticias',JSON.stringify(news))}catch{}
   if(quiet()&&view.tab==='hoy') render();
 }
 function newsCard(){
@@ -364,7 +364,7 @@ function goalsView(){
 /* ---------- profes y alumnos ---------- */
 // mine: lo que ve un alumno (su profe y la rutina que le mandó). team: lo que ve un profe.
 let mine=null,team=null,pupil=null,queue=[];
-const forgetPeople=()=>{mine=team=pupil=null;queue=[];owner=false;faces={};facesKey=''};
+const forgetPeople=()=>{mine=team=pupil=null;queue=[];owner=false;push.setBoss(false);faces={};facesKey=''};
 const isTeacher=()=>cloud.user()?.role==='profe';
 // Lo que llega de otra persona se valida igual que una copia antes de mostrarlo.
 const clean=(o)=>{const p=o.profile??{},n=k=>typeof p[k]==='number'&&Number.isFinite(p[k])?p[k]:null;return {...core.checkBackup({state:{v:1,days:o.days??[],history:o.history??[]}}).state,profile:{height:n('height'),weight:n('weight'),age:n('age'),basal:n('basal')}}};
