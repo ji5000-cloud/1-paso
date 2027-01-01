@@ -7,7 +7,7 @@ const notes=()=>sh('dumpsys notification --noredact').split('NotificationRecord(
 const ok=t=>console.log('ok',t);
 const vida=setTimeout(()=>{console.log('FALLA: pasaron 6 minutos');try{shot('tiempo')}catch{}process.exit(1)},360000);process.on('exit',c=>console.log('fin',c));
 (async()=>{
-  execSync('adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk');sh('input keyevent 82');sh(`am start -W -n ${PKG}/.MainActivity`);
+  execSync('adb install -r -g android/app/build/outputs/apk/release/app-release.apk');sh('input keyevent 82');sh(`am start -W -n ${PKG}/.MainActivity`);
   ok('instalada y abierta');await wait(4000);shot('abre');
   const [d]=await _android.devices();ok('teléfono '+d?.model());d.setDefaultTimeout(60000);const wv=await d.webView({pkg:PKG}),p=await wv.page();ok('conectado');p.setDefaultTimeout(20000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
   console.log(sh('dumpsys webviewupdate').match(/Current WebView package.*/)?.[0]);

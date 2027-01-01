@@ -25,7 +25,10 @@ jobs:
         run: |
           npm ci && npm run sync && npm install --no-save playwright-core && npx playwright-core install android
           sed -i 's/"webContentsDebuggingEnabled": *false/"webContentsDebuggingEnabled":true/' android/app/src/main/assets/capacitor.config.json
-          cd android && ./gradlew -q assembleDebug
+          # La misma versión comprimida que se reparte, con una llave que solo vive en esta prueba.
+          export PASO_LLAVE=$RUNNER_TEMP/prueba.jks PASO_CLAVE=solo-pruebas
+          keytool -genkeypair -keystore $PASO_LLAVE -storetype PKCS12 -alias unpaso -keyalg RSA -validity 2 -storepass $PASO_CLAVE -dname CN=prueba
+          cd android && ./gradlew -q assembleRelease
       - name: Probar
         uses: reactivecircus/android-emulator-runner@v2
         with:
