@@ -32,3 +32,14 @@ test('máquinas y ejercicios nuevos tienen su propio dibujo',()=>{
 test('el atleta cabe en el cuadro durante todo el movimiento',()=>{
   for(const k of Object.keys(FIGURES)) for(const [,v] of figureSvg(k,true).matchAll(/ (?:d|values)="([^"]*)"/g)) for(const f of v.split(';')) if(/^M/.test(f)&&!/Q/.test(f)) for(const [,x,y] of f.replace(/A[\d.]+ [\d.]+ 0 0 0 /g,'L').matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)) assert.ok(+x>-3&&+x<163&&+y>-4&&+y<119,`${k}: ${x},${y}`);
 });
+
+import fs from 'node:fs';
+import {GUIDES,CLIPS,clip,poster} from '../js/guias.js';
+test('cada dibujo tiene su guía: qué trabaja, dos consejos y un error',()=>{
+  for(const k of Object.keys(FIGURES)) if(k!=='generic'){const g=GUIDES[k];assert.equal(g?.length,4,k);assert.ok(g.every(t=>t.length>3&&t.length<75&&!/[<>&"]/.test(t)),k);assert.match(g[3],/^No /,k)}
+  for(const k of Object.keys(GUIDES)) assert.ok(FIGURES[k],k);
+});
+test('las animaciones 3D existen, no pesan demasiado y sus portadas quedan para usar sin internet',()=>{
+  const root=new URL('../',import.meta.url),size=f=>fs.statSync(new URL(f.split('?')[0],root)).size,sw=fs.readFileSync(new URL('sw.js',root),'utf8');
+  for(const k of CLIPS){assert.ok(FIGURES[k],k);const s=size(clip(k));assert.ok(s>5e4&&s<7e5,`${k}: ${s}`);assert.ok(size(poster(k))<2e4,k);assert.ok(sw.includes(`'${poster(k)}'`),k)}
+});

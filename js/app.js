@@ -6,6 +6,7 @@ import * as store from './store.js';
 import * as sound from './sound.js';
 import * as push from './push.js';
 import * as nat from './nativo.js';
+import {GUIDES,CLIPS,clip,poster} from './guias.js';
 import * as cloud from './cloud.js';
 import {merge,forCloud} from './merge.js';
 import {TERMS,LEGAL} from './legal.js';
@@ -40,7 +41,21 @@ function setAlarm(){
   nat.alarmAt(at>Date.now()?{at,title:rest?'Terminó el descanso':'¡Tiempo!',body:rest?'A la siguiente serie.':'Terminó el contrarreloj.',sound:c.sound?c[rest?'restAlarm':'workAlarm']:''}:null);
 }
 const okToast=t=>{if(!failed)toast(t)}; // no tapa el aviso de que no se guardó
-const pic=(e,move=false)=>e.photo&&store.photos.has(e.photo)?`<img src="${store.photos.get(e.photo)}" alt="${esc(e.name)}">`:figureSvg(e.figure??matchFigure(e.name),move&&!still.matches);
+const pic=(e,move=false)=>e.photo&&store.photos.has(e.photo)?`<img src="${store.photos.get(e.photo)}" alt="${esc(e.name)}">`:drawn(e.figure??matchFigure(e.name),move&&!still.matches);
+// Animación 3D si existe; si no, o si no se pudo bajar, el dibujo.
+const drawn=(k,move)=>CLIPS.has(k)?`<img class="clip" data-fig="${k}" src="${move?clip(k):poster(k)}"${move?` style="background-image:url(${poster(k)})"`:''} alt="${FIGURES[k].label}">`:figureSvg(k,move);
+document.addEventListener('error',ev=>{const i=ev.target;if(i.matches?.('img.clip')){const t=document.createElement('template');t.innerHTML=figureSvg(i.dataset.fig,i.src.includes('?')&&!still.matches);i.replaceWith(t.content)}},true);
+// Deja guardadas las animaciones de la rutina, para que funcionen sin señal en el gimnasio.
+let warming=false;
+async function warm(){
+  if(warming||nat.native||!navigator.serviceWorker?.controller||navigator.onLine===false||navigator.connection?.saveData) return;
+  warming=true;try{for(const k of new Set(state.days.flatMap(d=>d.exercises).map(e=>e.figure??matchFigure(e.name)))) if(CLIPS.has(k)) await fetch(clip(k),{priority:'low'}).then(r=>r.blob())}catch{}warming=false;
+}
+const guideList=k=>{const g=GUIDES[k];return g?`<p class="works"><i></i>Trabaja: <b>${g[0]}</b></p><ul class="guide"><li>${g[1]}</li><li>${g[2]}</li><li class="no">${g[3]}</li></ul>`:''};
+function howTo(e){
+  const k=e.figure??matchFigure(e.name);
+  openDlg(`<h2>${esc(e.name)}</h2><div class="hero big">${pic(e,true)}</div>${guideList(k)||'<p>Pídele a tu profe que te muestre la técnica.</p>'}<button class="main" data-dlg="close">Entendido</button>`);
+}
 const plan=e=>`${goal(e)} · ${kg(e.weight)} · descanso ${mmss(e.rest)}`;
 const usedPhotos=()=>new Set([...state.days.flatMap(d=>d.exercises),...(state.session?.exercises??[])].map(e=>e.photo).filter(Boolean));
 
@@ -113,7 +128,7 @@ function todayView(){
     :`<button class="wide" data-act="openDay" data-id="${esc(day.id)}">Agregar ejercicios a este día</button>`;
   return `<div class="home"><section class="first"><header class="top"><div><h1>${esc(day.name)}</h1><p class="dim">${date}${doneToday?' · ya lo entrenaste hoy':''}</p></div></header>
   ${state.days.length>1&&!s?`<div class="chips" role="group" aria-label="Elegir día">${state.days.map(d=>`<button data-act="chooseDay" data-id="${esc(d.id)}" aria-pressed="${d===day}">${esc(d.name)}</button>`).join('')}</div>`:''}
-  ${go}</section>${s?'':`<aside class="side">${homeCards(now,day)}</aside>`}<section class="rest-of"><h2>Ejercicios</h2><ul class="exs">${day.exercises.map(e=>`<li><div class="pic">${pic(e)}</div><div class="grow"><b>${esc(e.name)}</b><span class="dim">${plan(e)}</span></div></li>`).join('')}</ul></section></div>`;
+  ${go}</section>${s?'':`<aside class="side">${homeCards(now,day)}</aside>`}<section class="rest-of"><h2>Ejercicios</h2><ul class="exs">${day.exercises.map((e,i)=>`<li><button class="pic" data-act="howto" data-i="${i}" data-day="${esc(day.id)}" aria-label="Cómo se hace ${esc(e.name)}">${pic(e)}</button><div class="grow"><b>${esc(e.name)}</b><span class="dim">${plan(e)}</span></div></li>`).join('')}</ul></section></div>`;
 }
 
 // Lo que pide atención: instalar la app, profes por aprobar, rutina recibida.
@@ -174,7 +189,7 @@ function trainView(s){
   const step=(k,label,val,mode)=>`<div class="step"><label for="in-${k}">${label}</label><input id="in-${k}" data-in="${k}" inputmode="${mode}" enterkeyhint="done" autocomplete="off" value="${val}"><div><button data-act="step" data-k="${k}" data-d="-1" aria-label="Menos ${label}">−</button><button data-act="step" data-k="${k}" data-d="1" aria-label="Más ${label}">+</button></div></div>`;
   return `<div class="train"><div class="row"><button class="bare" data-act="minimize" style="margin-left:-10px">← Salir</button><span class="grow dim" style="text-align:center">Ejercicio ${s.index+1} de ${s.exercises.length}</span><button data-act="finish">Terminar</button></div>
   <div class="hero">${pic(e,true)}</div>
-  <div class="row"><div class="grow"><h1>${esc(e.name)}</h1><p class="dim">Meta: ${goal(e)}${last?` · Última vez: ${last.done.slice(0,5).map(setText).join(', ')}`:''}</p></div></div>
+  <div class="row"><div class="grow"><h1>${esc(e.name)}</h1><button class="bare how-btn" data-act="howto">Cómo se hace</button><p class="dim">Meta: ${goal(e)}${last?` · Última vez: ${last.done.slice(0,5).map(setText).join(', ')}`:''}</p></div></div>
   <div class="sets">${e.done.map((d,i)=>`<button data-act="editSet" data-i="${i}" aria-label="Corregir serie ${i+1}">${i+1}. ${setText(d)}</button>`).join('')}${Array.from({length:Math.max(0,e.sets-e.done.length)},(_,i)=>`<span class="todo${i?'':' now'}">Serie ${e.done.length+i+1}</span>`).join('')}${e.sets<20?'<button class="bare" data-act="addSet">+ serie</button>':''}</div>
   ${all?`<div class="panel stack"><h2 style="margin:0">¡Completaste todo!</h2><button class="main" data-act="saveWorkout">Guardar entrenamiento</button></div>`
   :`<button class="clock" id="clock" data-act="clock"><svg viewBox="0 0 100 100" aria-hidden="true"><circle id="arc" cx="50" cy="50" r="40" pathLength="100"/></svg><strong id="c-main"></strong><span id="c-sub"></span></button>`}
@@ -675,6 +690,7 @@ const acts={
   async pushOn(){try{await push.enable();try{await registerPush()}catch(x){await push.disable();throw x}pushOn=true;render();toast(`Listo. Te avisaré cada día cerca de las ${push.hour()}:00.`,5000)}catch(x){toast(x.message||'No se pudieron activar.',6000)}},
   async pushOff(){await stopPush();render();toast('Notificaciones desactivadas.')},
   async pushTest(){if(!await push.show(notice(state,new Date())))toast('No se pudo mostrar la notificación.')},
+  howto(b){const e=b.dataset.i===undefined?state.session?.exercises[state.session.index]:(state.session?.dayId===b.dataset.day?state.session:dayBy(b.dataset.day))?.exercises[b.dataset.i];if(e)howTo(e)},
   goto(b){const v=b.dataset.v;if(v==='coach')refreshCoach();go(SECTIONS[v]?{tab:'config',sub:v}:{tab:v,sub:null})},
   postNews(){openDlg(`<h2>Publicar una noticia</h2><p class="dim">La verán todos en su inicio.</p><div class="stack" style="margin-top:12px"><label>Título<input id="nw-title" maxlength="80" autocomplete="off"></label><label>Texto<textarea id="nw-text" maxlength="600" rows="5"></textarea></label><p class="err" id="nw-err" role="alert" hidden></p><button class="main" data-dlg="save">Publicar para todos</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{async save(b){
     const title=$('#nw-title').value.trim(),text=$('#nw-text').value.trim(),fail=t=>{b.disabled=false;const e=$('#nw-err');if(e){e.textContent=t;e.hidden=false}};
@@ -836,7 +852,7 @@ if(mailLink?.kind==='vencido') ask('El enlace venció','Pide uno nuevo desde la 
 store.openPhotos(usedPhotos()).then(()=>{if(store.photos.size&&!dlg.open&&!document.activeElement?.matches('input,select'))render()});
 navigator.storage?.persist?.().catch(()=>{});
 // Se actualiza sola: busca versión nueva al abrir y cada vez que vuelves a la app. Recarga solo cuando no interrumpe nada.
-nat.onBack();setAlarm();
+nat.onBack();setAlarm();setTimeout(warm,4000);
 if(!nat.native&&'serviceWorker' in navigator&&window.top===window){
   const sw=navigator.serviceWorker;let had=!!sw.controller,fresh=false,last=0;
   const look=()=>{if(document.visibilityState==='visible'&&Date.now()-last>1000){last=Date.now();sw.getRegistration().then(r=>r?.update()).catch(()=>{})}};

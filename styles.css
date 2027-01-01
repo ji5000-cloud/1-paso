@@ -63,7 +63,7 @@ input,select,textarea{display:block;width:100%;min-height:48px;margin-top:4px;ba
 .figs [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--yellow)}
 /* entrenar: el reloj es un disco de pesas */
 .train{display:flex;flex-direction:column;gap:12px;min-height:calc(100dvh - 40px)}
-.train .hero{height:min(15vh,150px);margin:0}
+.train .hero{height:min(21vh,210px);margin:0}
 .train h1{font-size:calc(34px*var(--t))}
 .clock{position:relative;width:min(66vw,31vh,290px);min-width:196px;aspect-ratio:1;padding:0;border-radius:50%;margin:2px auto;background:radial-gradient(circle,var(--deep) 0 54%,#0000 54.5%),radial-gradient(circle,var(--p) 0 66%,var(--p2) 66.5%);--p:var(--red);--p2:var(--red2);box-shadow:0 8px 0 #0004;display:grid;place-content:center;text-align:center;color:var(--ink)}
 .clock.rest{--p:var(--blue);--p2:var(--blue2)}
@@ -196,3 +196,8 @@ h3{font-size:calc(17px*var(--t));margin:18px 0 4px}dialog h3+p{margin-top:0}
 .key{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;font-weight:700;line-height:1;vertical-align:-8px}
 .home-icon{width:max-content;margin:8px auto 18px;text-align:center;font-size:14px}.home-icon img{display:block;width:92px;height:92px;border-radius:21px;margin-bottom:6px;box-shadow:0 10px 30px #0008}
 .entry ol.how.big{width:100%;max-width:none;grid-template-columns:minmax(0,1fr);padding-inline:0}.home-icon~.dim{text-align:center}
+.clip{background:center/contain no-repeat;border-radius:inherit}.hero:has(>.clip){background:#050506}.hero>.clip{-webkit-mask:linear-gradient(90deg,#0000,#000 14% 86%,#0000);mask:linear-gradient(90deg,#0000,#000 14% 86%,#0000)}.pic:has(>.clip){background:#050506}
+.how-btn{padding:2px 0;min-height:36px;color:var(--yellow);text-decoration:underline;text-underline-offset:3px}[data-ground=claro] .how-btn{color:var(--red)}
+.hero.big{height:min(44vh,300px);margin:12px 0}.works{display:flex;align-items:center;gap:8px}.works i{width:12px;height:12px;border-radius:50%;background:#ff3c2d;flex:none}
+.guide{display:grid;gap:10px;margin:12px 0 18px}.guide li{display:flex;gap:10px;line-height:1.35}.guide li::before{content:'✓';font-weight:800;color:#3fae6a}.guide .no::before{content:'✕';color:#ff6a5c}
+.exs button.pic{cursor:pointer}
