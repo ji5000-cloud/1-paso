@@ -28,13 +28,14 @@ header.top{display:flex;justify-content:space-between;align-items:flex-start;gap
 .fig{display:block;width:100%;height:100%}
 .pic{background:var(--figbg);border-radius:12px;overflow:hidden;width:88px;height:66px;flex:none;padding:0;min-height:0}
 .pic img{width:100%;height:100%;object-fit:cover;display:block}
-.fig path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.fig .b{stroke:var(--fig);stroke-width:9}.fig .to{stroke-width:14}.fig .to2{stroke-width:22}
-.fig .ar{stroke-width:7.5;stroke:#cfc0b4}.fig .hot,.fig .hot.ar{stroke:#ff6a5c}
-.fig .hd{fill:var(--fig)}.fig .pl{fill:var(--blue);stroke:#173f86;stroke-width:2.5}.fig .ph{fill:#dfe6ef}
-.fig .eq{stroke:#dfe6ef;stroke-width:3.5}.fig .dw{stroke:var(--yellow);stroke-width:7}.fig .disc{stroke:var(--blue);stroke-width:8}
-.fig .pad{stroke:#8e7a7d;stroke-width:8}.fig .pad2{fill:#8e7a7d}.fig .fr{stroke:#75656a;stroke-width:4}.fig .cb{stroke:#a99a9c;stroke-width:2}
-.fig .fl{stroke:#6a5b5f;stroke-width:2}.fig .ar2{stroke:var(--yellow);stroke-width:3}
+.fig path{stroke-linecap:round;stroke-linejoin:round}
+.fig .sk{fill:#f2bd92}.fig .sk2{fill:#a97754}.fig .ha{fill:#1b1113}.fig .sh,.fig .sl{fill:#f4ece3}.fig .sl2{fill:#a79c94}.fig .sh{stroke:#f4ece3;stroke-width:3}path.sh[d*=A]{stroke:none}
+.fig .st{fill:#2f6fd6}.fig .st2{fill:#1d4687}.fig .ho{fill:#fff}.fig .ho2{fill:#9a9196}.fig .mu{fill:#ff4b3a}
+.fig .pl{fill:#16181f;stroke:var(--yellow);stroke-width:2.4}.fig .pr{fill:none;stroke:#4b5163;stroke-width:1.6}.fig .ph{fill:#dfe6ef}
+.fig .eq,.fig .be{fill:none;stroke:#dfe6ef;stroke-width:3}.fig .dw{fill:none;stroke:#ffd83d;stroke-width:6.5}.fig .disc{fill:none;stroke:#ffd83d;stroke-width:6}.fig .disc2{fill:none;stroke:#8a92a6;stroke-width:4}.fig .bf{fill:#ffd83d}
+.fig .pad{fill:none;stroke:#66708a;stroke-width:8}.fig .pad2{fill:#66708a}.fig .fr{fill:none;stroke:#8c8490;stroke-width:3.6}.fig .cb{fill:none;stroke:#c9c2c8;stroke-width:1.4}.fig .pu{fill:#c9c2c8}.fig .ro{fill:none;stroke:#ffd83d;stroke-width:2.4}
+.fig .wt{fill:none;stroke:#4b5163;stroke-width:4.6}.fig .wt.hi{stroke:#8a92a6}
+.fig .fl{fill:none;stroke:#6a5b5f;stroke-width:2}.fig .ar2{fill:none;stroke:var(--yellow);stroke-width:3}
 /* listas */
 ul{list-style:none;margin:0;padding:0}
 .exs li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
