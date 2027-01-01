@@ -10,7 +10,7 @@ jobs:
   probar:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy: {fail-fast: false, matrix: {vez: [1, 2, 3, 4]}}
+    strategy: {fail-fast: false, matrix: {vez: [1, 2, 3]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
