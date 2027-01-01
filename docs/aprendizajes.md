@@ -40,7 +40,7 @@
 - Cambiar la app web no actualiza el APK: hay que armarlo otra vez y subir `descargas/`. La app avisa si hay versión nueva.
 - Para probarla en un Android real: sube la rama `prueba-android`; GitHub la recorre (`movil/prueba.cjs`) y deja capturas en `resultados-android-1` y `-2`. El emulador de este entorno no sirve.
 - En GitHub el programa del emulador a veces desaparece ("DIAG emulador: 0", "device offline"): no es la app. Vale el resultado de los que siguieron encendidos; si ninguno, repite.
-- emoji2 (viene con AppCompat) ata la app a los servicios de Google: si se actualizan, Android la cierra. Está quitado en el manifiesto.
+- Cuando Android actualiza los servicios de Google puede cerrar la app ("depends on provider ... FontsProvider"). Quitar emoji2 del manifiesto no bastó: volvió a pasar en la prueba, así que la causa exacta sigue sin comprobarse (se sospecha del WebView). El entrenamiento queda guardado y la alarma la pone el sistema.
 - Si Maven Central responde 429, usa el espejo maven-central.storage-download.googleapis.com en `~/.gradle/init.d`.
 - Google planea extender en 2027 a todo el mundo la verificación de desarrolladores para apps fuera de la tienda.
 - Las pruebas no deben depender del día de la semana.
