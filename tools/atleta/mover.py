@@ -95,7 +95,7 @@ ZN={'pecho':sm(-N[:,1],.2,.6)*sm(Z,cz-.1,cz-.04)*sm(-Z,-cz-.13,-cz-.07)*sm(-X,-.
  'espalda':sm(N[:,1],.1,.5)*sm(Z,cz-.2,cz-.1)*sm(-Z,-cz-.1,-cz)*(1-sm(AR,.3,.7)),
  'abdomen':sm(-N[:,1],.2,.6)*sm(Z,hc.z+.1,hc.z+.14)*sm(-Z,-cz+.06,-cz+.1)*sm(-X,-.12,-.09)}
 so=bo;sn=len(so.data.vertices);SC=np.zeros(sn*3);so.data.vertices.foreach_get('co',SC);SC=SC.reshape(-1,3);SN=np.zeros(sn*3);so.data.vertices.foreach_get('normal',SN);SN=SN.reshape(-1,3)
-SZ={'cuadriceps':sm(-SN[:,1],.0,.45)*sm(-SC[:,2],-hc.z-.01,-hc.z+.06)*sm(abs(SC[:,0]),.02,.05),'femoral':sm(SN[:,1],.0,.45)*sm(-SC[:,2],-hc.z+.1,-hc.z+.16),'abductor':sm(abs(SC[:,0]),.095,.15)*sm(SC[:,2],hc.z-.24,hc.z-.14)*sm(-SC[:,2],-hc.z-.1,-hc.z-.04),'gluteo':sm(SN[:,1],.1,.5)*sm(SC[:,2],hc.z-.13,hc.z-.08)*sm(-SC[:,2],-hc.z-.1,-hc.z-.05)*sm(abs(SC[:,0]),.005,.03)}
+SZ={'cuadriceps':sm(-SN[:,1],.0,.45)*sm(-SC[:,2],-hc.z-.01,-hc.z+.06)*sm(abs(SC[:,0]),.02,.05),'femoral':sm(SN[:,1],.0,.45)*sm(-SC[:,2],-hc.z+.1,-hc.z+.16),'abductor':sm(abs(SC[:,0]),.11,.16)*sm(SC[:,2],hc.z-.30,hc.z-.20)*sm(-SC[:,2],-hc.z-.12,-hc.z-.05),'gluteo':sm(SN[:,1],.1,.5)*sm(SC[:,2],hc.z-.13,hc.z-.08)*sm(-SC[:,2],-hc.z-.1,-hc.z-.05)*sm(abs(SC[:,0]),.005,.03)}
 ss=lambda v:v*v*(3-2*v)
 ZN['gluteo']=SZ['gluteo']*(1-sm(AR,.1,.3));ZN['abductor']=SZ['abductor']*(1-sm(AR,.1,.3))
 def tint(w):

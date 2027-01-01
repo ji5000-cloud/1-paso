@@ -313,7 +313,7 @@ async function regresiones(b,url,xl){
       let q=await open();assert.ok(await q.isChecked('#en-stay'));if(process.env.SHOTS)await q.screenshot({path:path.join(process.env.SHOTS,'activa.png'),fullPage:true});
       await enter(q,true);await q.click('text=Probar con una rutina de ejemplo');await q.close();q=await open();assert.ok(!await q.isVisible('#en-mail'),'marcada: sigue abierta');
       await q.click('[aria-label=Configuración]');await q.click('[data-v=cuenta]');await q.click('text=Cerrar sesión');await q.click('#dlg [data-dlg=b0]');await enter(q,false);
-      const days=()=>q.evaluate(k=>JSON.parse(localStorage.getItem(k)).days.length,KEY),n=await days();assert.ok(n);
+      const days=()=>q.evaluate(k=>JSON.parse(localStorage.getItem(k)).days.length,KEY),_=await q.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).days.length>0,KEY),n=await days();assert.ok(n); // los datos bajan un instante después de entrar
       await q.reload();assert.ok(!await q.isVisible('#en-mail'),'recargar no la cierra');assert.equal(await q.evaluate(()=>localStorage.getItem('gym-cuenta')),null);
       await q.click('nav [data-v=hoy]');await q.click('text=Iniciar');await q.close();q=await open();assert.ok(await q.isVisible('#clock'),'en pleno entrenamiento no pide la clave');
       await q.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));s.session=null;localStorage.setItem(k,JSON.stringify(s))},KEY);await q.close();q=await open();
