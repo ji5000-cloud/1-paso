@@ -31,4 +31,8 @@ const vida=setTimeout(()=>{console.log('FALLA: pasaron 6 minutos');try{shot('tie
   await p.click('text=Probar una notificación');await until(()=>notes().some(x=>/diario/.test(x)),8000,'no llegó la notificación de prueba');ok('notificación de prueba');shot('alarmas');
   sh('input keyevent 4');sh('input keyevent 4');await wait(500);await p.click('nav [data-v=rutina]');await p.click('text=Descargar plantilla');await wait(3500);shot('compartir');assert.match(sh('dumpsys activity activities | grep -i resumed'),/chooser|resolver|intentresolver/i);ok('compartir archivo');
   sh('input keyevent 4');assert.deepEqual(errs,[]);console.log('TODO BIEN');process.exit(0);
-})().catch(e=>{console.log('FALLA',e.stack);try{shot('falla')}catch{}try{console.log(sh(`logcat -d | grep -E "AndroidRuntime|Capacitor|${PKG}" | tail -40`))}catch{}process.exit(1)});
+})().catch(e=>{console.log('FALLA',e.stack);const x=c=>{try{return execSync(c,{encoding:'utf8',timeout:60000,shell:'/bin/bash'}).trim()}catch(e){return 'error '+String(e.message).slice(0,120)}};
+  // ¿Se cayó la app o el teléfono virtual entero?
+  console.log('DIAG emulador:',x('pgrep -c qemu-system || true'),'| memoria libre:',x("free -m | awk 'NR==2{print $7}'"),'| sin memoria:',x('sudo dmesg | grep -ciE "out of memory|oom-kill|segfault" || true'),x('sudo dmesg | grep -iE "out of memory|oom-kill|segfault" | tail -3'));
+  console.log('DIAG teléfono:',x('timeout 45 adb wait-for-device && adb shell uptime'),'| app:',x('adb shell pidof cl.unpaso.app || echo no'));
+  console.log('DIAG caída:',x('adb logcat -d -b crash | tail -25').slice(0,2500));try{shot('falla')}catch{}try{console.log(sh(`logcat -d | grep -E "AndroidRuntime|Capacitor|${PKG}" | tail -40`))}catch{}process.exit(1)});
