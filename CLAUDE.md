@@ -17,7 +17,7 @@ App web de registro de gym para iPhone y Android, con cuentas de alumnos y profe
 - Pregunta siempre antes de: gastar o cobrar dinero, contratar o cambiar planes, borrar o arriesgar datos de alguien, cambiar quién puede ver datos personales, trámites legales, mandar mensajes a otras personas o hacer público el repositorio.
 
 ## Agentes
-La persona les puso nombre para reconocerlos: **Vigía** (cada hora, en GitHub), **Doctor** (revisión diaria), **Inspector** (revisión semanal), **Cartero** (ordena su correo) y **Midas** (AdMidas, en otra sesión). Empieza cada informe con ese nombre.
+La persona les puso nombre para reconocerlos: **Vigía** (cada hora, en GitHub), **Doctor** (revisión diaria), **Inspector** (revisión semanal), **Centinela** (busca vulnerabilidades) y **Escudo** (las repara), **Cartero** (ordena su correo) y **Midas** (AdMidas, en otra sesión). Empieza cada informe con ese nombre.
 
 ## Revisión diaria (Doctor)
 Objetivo: que la app funcione siempre. Corta y barata; si todo está bien, termina en minutos.
@@ -28,6 +28,18 @@ Objetivo: que la app funcione siempre. Corta y barata; si todo está bien, termi
 5. Si el arreglo no es seguro, vuelve a la última versión que funcionaba (un commit que revierte, nunca `push --force` en `main`) y avisa.
 6. Lo que pide permiso sigue pidiéndolo (ver Autorización). No cambies diseño ni comportamiento, y no toques `admidas/`.
 7. Informe de una línea si todo está bien.
+
+## Seguridad (Centinela y Escudo)
+Centinela busca y no cambia nada; Escudo comprueba por su cuenta y repara. Los hallazgos abiertos se cuentan solo en el chat: este repositorio, sus issues y sus commits son públicos.
+Qué mirar, rotando:
+1. **Permisos del servidor:** políticas RLS, funciones `security definer`, quién puede llamarlas y qué devuelven. Corre `supabase/prueba.sh` y los avisos de seguridad de Supabase.
+2. **Separación entre personas:** que un alumno, un profe ajeno o alguien sin cuenta no vea ni cambie datos de otros.
+3. **Texto y archivos ajenos:** nombres, rutinas recibidas, Excel, copias, fotos y noticias entran escapados o validados.
+4. **Cuentas:** sesión, recuperación de contraseña, confirmación de correo, cierre de sesión, límites de intentos.
+5. **Claves:** nada secreto en el repositorio ni en su historial, en la web publicada ni en el instalador de Android.
+6. **Cabeceras, dependencias y Android:** CSP, `npm audit` en `movil`, permisos y componentes expuestos.
+7. **GitHub:** permisos de los flujos y qué pasa si alguien manda un pull request.
+En el servidor real usa solo cuentas `prueba-…@example.com` creadas para eso y bórralas al terminar.
 
 ## Revisión automática semanal (Inspector)
 1. Actualiza la rama `main` y corre todas las pruebas.

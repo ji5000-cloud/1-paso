@@ -4,7 +4,7 @@ on:
   push:
     branches: [prueba-android]
 permissions:
-  contents: write
+  contents: read
 concurrency: {group: android, cancel-in-progress: true}
 jobs:
   probar:
@@ -12,10 +12,11 @@ jobs:
     timeout-minutes: 30
     strategy: {fail-fast: false, matrix: {vez: [1, 2, 3]}}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with: {distribution: temurin, java-version: 21}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: {node-version: 24}
       - name: Aceleración
         run: |
@@ -31,7 +32,7 @@ jobs:
           keytool -genkeypair -keystore $PASO_LLAVE -storetype PKCS12 -alias unpaso -keyalg RSA -validity 2 -storepass $PASO_CLAVE -dname CN=prueba
           cd android && ./gradlew -q assembleRelease
       - name: Probar
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
           target: google_apis
@@ -39,12 +40,27 @@ jobs:
           profile: pixel_5
           disable-animations: true
           script: cd movil && node prueba.cjs > salida/resultado.txt 2>&1 || echo "codigo $?" >> salida/resultado.txt
-      - name: Dejar capturas
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
-        working-directory: movil/salida
+        with: {name: "salida-${{ matrix.vez }}", path: movil/salida, retention-days: 7}
+      - run: cat movil/salida/resultado.txt && grep -q '^TODO BIEN' movil/salida/resultado.txt
+  # Solo este trabajo puede escribir, y no corre código de la app ni de terceros.
+  guardar:
+    needs: probar
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    strategy: {fail-fast: false, matrix: {vez: [1, 2, 3]}}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: "salida-${{ matrix.vez }}", path: salida}
+      - working-directory: salida
+        env:
+          TOKEN: ${{ github.token }}
+          RAMA: resultados-android-${{ matrix.vez }}
         run: |
-          cat resultado.txt
-          git init -q && git checkout -q -b resultados-android-${{ matrix.vez }} && git add -A
+          git init -q && git checkout -q -b "$RAMA" && git add -A
           git -c user.name=pruebas -c user.email=pruebas@users.noreply.github.com commit -qm "Resultados $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" resultados-android-${{ matrix.vez }}
-          grep -q '^TODO BIEN' resultado.txt
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "$RAMA"
