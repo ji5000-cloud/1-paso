@@ -20,7 +20,7 @@ export function readSettings(x){
 export const PROFILE={name:'',height:null,weight:null,birth:'',sex:'',photo:''};
 // La foto de perfil va dentro de la cuenta: pequeña y solo JPEG.
 export const FACE_MAX=60000;
-const readFace=x=>typeof x==='string'&&x.length<=FACE_MAX&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(x)?x:'';
+export const readFace=x=>typeof x==='string'&&x.length<=FACE_MAX&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(x)?x:'';
 const between=(v,lo,hi)=>typeof v==='number'&&v>=lo&&v<=hi;
 export function validBirth(t,now=new Date()){
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(t); if(!m) return false;

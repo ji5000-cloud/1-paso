@@ -16,7 +16,10 @@ App web de registro de gym para iPhone y Android, con cuentas de alumnos y profe
 - La persona autorizó avanzar sin preguntar en los pasos normales del trabajo que ya pidió (código, pruebas, publicar, agregar tablas).
 - Pregunta siempre antes de: gastar o cobrar dinero, contratar o cambiar planes, borrar o arriesgar datos de alguien, cambiar quién puede ver datos personales, trámites legales, mandar mensajes a otras personas o hacer público el repositorio.
 
-## Revisión diaria
+## Agentes
+La persona les puso nombre para reconocerlos: **Vigía** (cada hora, en GitHub), **Doctor** (revisión diaria), **Inspector** (revisión semanal), **Cartero** (ordena su correo) y **Midas** (AdMidas, en otra sesión). Empieza cada informe con ese nombre.
+
+## Revisión diaria (Doctor)
 Objetivo: que la app funcione siempre. Corta y barata; si todo está bien, termina en minutos.
 1. `git pull` en `main` y `node .github/vigia.mjs` sin `GITHUB_TOKEN`. El mismo vigía corre cada hora en GitHub y, si algo falla, abre un issue con la etiqueta `vigia`. Comprueba que su última corrida sea de hace menos de 6 horas.
 2. Errores del servidor desde la última revisión: registros de Supabase con error (cuentas, base de datos, función `avisos`) y reloj `avisos-1paso`. Solo totales y mensajes de error, nunca datos de personas.
@@ -26,7 +29,7 @@ Objetivo: que la app funcione siempre. Corta y barata; si todo está bien, termi
 6. Lo que pide permiso sigue pidiéndolo (ver Autorización). No cambies diseño ni comportamiento, y no toques `admidas/`.
 7. Informe de una línea si todo está bien.
 
-## Revisión automática semanal
+## Revisión automática semanal (Inspector)
 1. Actualiza la rama `main` y corre todas las pruebas.
 2. Lee los aprendizajes y los comentarios nuevos de la persona. Elige una zona distinta a la de la revisión anterior y úsala de verdad en un navegador tamaño iPhone.
 3. **Errores comprobados:** corrígelos con su prueba y súbelos a `main`.

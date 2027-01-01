@@ -1,5 +1,5 @@
 // Textos legales. Si cambian de fondo, sube TERMS: la app pide aceptarlos de nuevo. Borrador sin revisión de un abogado.
-export const TERMS='2026-12-31';
+export const TERMS='2027-01-01';
 // Quién responde por la app. Lo completa el dueño: la ley pide identificarse y dar un contacto.
 export const OWNER={name:'Benjamín Enrique Rubio Fuenzalida',mail:'bnja.ji5000@gmail.com'};
 const who=()=>[OWNER.name||'su creador',OWNER.mail].filter(Boolean).join(', ');
@@ -17,10 +17,10 @@ export const LEGAL={
   ]],
   privacidad:['Política de privacidad',()=>[
     ['Quién cuida tus datos',`${who()[0].toUpperCase()+who().slice(1)}.${OWNER.mail?` Escribe a ${OWNER.mail} para cualquier consulta.`:''}`],
-    ['Qué guardamos','Tu correo y nombre, tu rutina, tus entrenamientos, tu configuración y tus recordatorios. Si los completas, también altura, peso, fecha de nacimiento y sexo. Si pides ser profe, lo que escribas para acreditarte. Si activas el aviso diario, la dirección técnica de tu teléfono para enviártelo, su zona horaria y la hora que elijas. Tu contraseña se guarda cifrada y nadie puede leerla. Si pones una foto de perfil, se guarda en tu cuenta y solo la ves tú. Las fotos de tus ejercicios no salen de tu teléfono.'],
+    ['Qué guardamos','Tu correo y nombre, tu rutina, tus entrenamientos, tu configuración y tus recordatorios. Si los completas, también altura, peso, fecha de nacimiento y sexo. Si pides ser profe, lo que escribas para acreditarte. Si activas el aviso diario, la dirección técnica de tu teléfono para enviártelo, su zona horaria y la hora que elijas. Tu contraseña se guarda cifrada y nadie puede leerla. Si pones una foto de perfil, se guarda en tu cuenta: la ve tu profe si te uniste a uno, y si eres profe, la ven tus alumnos. Puedes quitarla cuando quieras. Las fotos de tus ejercicios no salen de tu teléfono.'],
     ['Para qué','Solo para que la app funcione: mostrar tu progreso, sincronizar tus equipos y conectarte con tu profe. No vendemos tus datos, no mostramos publicidad y no te rastreamos.'],
     ['Datos de salud','Altura, peso y basal son datos sensibles. Son opcionales: los guardamos solo si tú los escribes, y puedes borrarlos dejando los campos vacíos.'],
-    ['Quién los ve','En la app, solo tú. Si te unes a un profe, él ve tu rutina y tus entrenamientos; tu altura, peso, edad y basal, solo si lo activas. Puedes dejarlo cuando quieras. Quien administra el servidor puede acceder a la base de datos solo para mantenerla o ayudarte.'],
+    ['Quién los ve','En la app, solo tú. Si te unes a un profe, él ve tu rutina, tus entrenamientos y tu foto de perfil; tu altura, peso, edad y basal, solo si lo activas. Puedes dejarlo cuando quieras. Quien administra el servidor puede acceder a la base de datos solo para mantenerla o ayudarte.'],
     ['Dónde están','En Supabase, en servidores de Canadá, y la app se publica con Vercel. Viajan cifrados y se guardan cifrados. El aviso diario pasa por el servicio de notificaciones de Apple, Google o tu navegador, sin tus datos de entrenamiento. Esas empresas registran datos técnicos, como tu dirección IP, para operar y proteger el servicio.'],
     ['Cuánto tiempo','Mientras tengas tu cuenta. Al eliminarla se borran del servidor; pueden quedar un tiempo en copias de seguridad.'],
     ['Tus derechos','Puedes ver y corregir tus datos en la app, llevártelos con Guardar una copia, dejar de compartirlos con tu profe y eliminar tu cuenta, todo desde la misma app. También puedes pedirlo por el contacto de arriba.'],

@@ -188,3 +188,5 @@ h3{font-size:calc(17px*var(--t));margin:18px 0 4px}dialog h3+p{margin-top:0}
 .face{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--fill);color:var(--on);font:700 20px/1 var(--num)}
 .face img{width:100%;height:100%;object-fit:cover;display:block}.face svg{width:72%;fill:currentColor}
 .face-box{display:flex;align-items:center;gap:16px;margin:14px 0}.face-box .face{width:104px;height:104px;font-size:54px}.face-box .grow{flex:1}.face-box p{margin:8px 2px 0}
+.menu .face{width:42px;height:42px;font-size:24px}.who{align-items:center;justify-content:flex-start;gap:14px}.who .grow{flex:1}.who .face{width:64px;height:64px;font-size:34px}
+.menu button:has(>.face){justify-content:flex-start;gap:14px}.menu .face+.grow{flex:1}

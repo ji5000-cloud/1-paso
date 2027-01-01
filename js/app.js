@@ -57,11 +57,11 @@ function render(){
   wake();
 }
 // Foto de perfil, o la inicial del nombre, o una silueta.
-function face(){
-  const p=state.profile,l=firstName(p.name)[0]??'';
+function face(p=state.profile){
+  const l=firstName(p.name)[0]??'';
   return `<span class="face" aria-hidden="true">${p.photo?`<img src="${p.photo}" alt="">`:l?esc(l):'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4.2"/><path d="M4 21c.6-5 4-7 8-7s7.4 2 8 7"/></svg>'}</span>`;
 }
-const faceBox=()=>`<div class="face-box" id="face-box">${face()}<div class="grow"><button class="wide" data-act="pickFace">${state.profile.photo?'Cambiar foto':'Poner mi foto'}</button>${state.profile.photo?'<button class="wide bare danger" data-act="dropFace">Quitar foto</button>':`<p class="dim note">Solo la ves tú.${cloud.user()?' Se guarda en tu cuenta.':''}</p>`}</div></div>`;
+const faceBox=()=>`<div class="face-box" id="face-box">${face()}<div class="grow"><button class="wide" data-act="pickFace">${state.profile.photo?'Cambiar foto':'Poner mi foto'}</button>${state.profile.photo?'<button class="wide bare danger" data-act="dropFace">Quitar foto</button>':`<p class="dim note">${!cloud.user()?'Solo la ves tú.':isTeacher()?'La ven tú y tus alumnos.':'La ven tú y tu profe, si tienes uno.'}</p>`}</div></div>`;
 // Cambia solo la foto: lo que esté escrito en el formulario sigue ahí.
 function setFace(photo){
   state.profile.photo=photo;save();
@@ -364,11 +364,20 @@ function goalsView(){
 /* ---------- profes y alumnos ---------- */
 // mine: lo que ve un alumno (su profe y la rutina que le mandó). team: lo que ve un profe.
 let mine=null,team=null,pupil=null,queue=[];
-const forgetPeople=()=>{mine=team=pupil=null;queue=[];owner=false};
+const forgetPeople=()=>{mine=team=pupil=null;queue=[];owner=false;faces={};facesKey=''};
 const isTeacher=()=>cloud.user()?.role==='profe';
 // Lo que llega de otra persona se valida igual que una copia antes de mostrarlo.
 const clean=(o)=>{const p=o.profile??{},n=k=>typeof p[k]==='number'&&Number.isFinite(p[k])?p[k]:null;return {...core.checkBackup({state:{v:1,days:o.days??[],history:o.history??[]}}).state,profile:{height:n('height'),weight:n('weight'),age:n('age'),basal:n('basal')}}};
 const quiet=()=>!view.train&&!view.entry&&!dlg.open&&!document.activeElement?.matches('input,select,textarea');
+// Fotos de mis alumnos o de mi profe, por cuenta. Solo en memoria; se piden si cambió la gente o pasaron 10 minutos.
+let faces={},facesKey='',facesAt=0;
+async function loadFaces(ids,get){
+  const u=cloud.user()?.id,k=u+ids.join();if(!ids.length||(k===facesKey&&Date.now()-facesAt<6e5)) return;
+  const list=await get();if(cloud.user()?.id!==u) return;
+  const next={...faces};for(const id of ids)next[id]='';for(const [id,f] of list)if(ids.includes(id))next[id]=core.readFace(f);
+  facesKey=k;facesAt=Date.now();
+  if(JSON.stringify(next)!==JSON.stringify(faces)){faces=next;if(quiet()&&view.tab==='coach')render()}
+}
 async function loadMine(){
   const u=cloud.user()?.id;if(!u) return;
   const [t,r]=await Promise.all([cloud.teacher(),cloud.inbox()]);let days=null;
@@ -376,6 +385,7 @@ async function loadMine(){
   if(t&&r) try{days=clean({days:r.dias}).days}catch{}
   const next=t?{id:t.profe,name:t.profe_nombre,share:t.comparte_perfil,days:days?.length?days:null,note:days?.length?String(r.nota??''):''}:{};
   if(JSON.stringify(next)!==JSON.stringify(mine)){mine=next;if(quiet()&&(view.tab==='coach'||view.tab==='hoy'))render()}
+  if(t) await loadFaces([t.profe],async()=>[[t.profe,await cloud.teacherFace()]]).catch(()=>{});
 }
 async function loadTeam(){
   const u=cloud.user()?.id,same=()=>cloud.user()?.id===u;if(!u) return;
@@ -385,6 +395,7 @@ async function loadTeam(){
   if(!same()) return;
   team=next;
   if(view.tab==='coach'&&!view.pupil&&quiet()) render();
+  loadFaces(team.list.map(a=>a.alumno),async()=>(await cloud.studentFaces()).map(f=>[f.alumno,f.foto])).catch(()=>{});
 }
 async function openPupil(id){
   pupil=null;go({pupil:id});let next;
@@ -393,13 +404,13 @@ async function openPupil(id){
   pupil=next;if(!dlg.open) render();
 }
 const ago=t=>{if(!t)return 'Todavía no entrena';const n=Math.round((new Date().setHours(0,0,0,0)-new Date(+t).setHours(0,0,0,0))/864e5);return n<=0?'Entrenó hoy':n===1?'Entrenó ayer':`Entrenó hace ${n} días`};
-const who=()=>mine?.id?`Tu profe ${esc(mine.name)} puede ver tu rutina y tus entrenamientos${mine.share?', y también tu altura, peso, edad y basal':''}. Nadie más.`:'En la app, solo tú puedes verlos.';
+const who=()=>mine?.id?`Tu profe ${esc(mine.name)} puede ver tu rutina, tus entrenamientos y tu foto${mine.share?', y también tu altura, peso, edad y basal':''}. Nadie más.`:'En la app, solo tú puedes verlos.';
 function teamView(){
   if(!team) return '<p class="dim">Cargando tus alumnos…</p>';
   if(!team.error&&team.ask?.estado!=='verificado') return requestView(team.ask);
   return `${team.error?`<p class="err">${esc(team.error)}</p><button class="wide" data-act="reloadTeam">Reintentar</button>`:''}
   ${team.ask?.estado==='verificado'?`<div class="panel code"><span class="dim">✓ Profe verificado · Tu código</span><b>${esc(team.ask.codigo)}</b><button class="wide" data-act="shareCode">Compartir con un alumno</button></div>`:''}
-  <h2>Mis alumnos</h2>${team.list.length?`<div class="panel menu">${team.list.map(a=>`<button data-act="pupil" data-id="${esc(a.alumno)}"><span><b>${esc(a.nombre)}</b><small>${ago(a.ultimo)}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>`:'<p class="dim">Comparte tu código. Cuando un alumno lo escriba en su pestaña Coach, aparecerá aquí.</p>'}`;
+  <h2>Mis alumnos</h2>${team.list.length?`<div class="panel menu">${team.list.map(a=>`<button data-act="pupil" data-id="${esc(a.alumno)}">${face({name:String(a.nombre),photo:faces[a.alumno]})}<span class="grow"><b>${esc(a.nombre)}</b><small>${ago(a.ultimo)}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>`:'<p class="dim">Comparte tu código. Cuando un alumno lo escriba en su pestaña Coach, aparecerá aquí.</p>'}`;
 }
 function requestView(r){
   if(r?.estado==='pendiente') return `<div class="panel stack"><b>Tu solicitud está en revisión</b><p>Cuando la aprobemos aparecerá aquí tu código para sumar alumnos.</p><p class="dim">${esc(r.nombre)}<br>${esc(r.acredita)}</p><button class="wide" data-act="askTeacher">Corregir mi solicitud</button></div>`;
@@ -412,7 +423,7 @@ function pupilView(){
   if(p.error) return `${back}<p class="err">${esc(p.error)}</p>`;
   const h=[...p.history].reverse(),{age,basal:b}=p.profile,fact=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`,f=p.profile;
   const facts=[f.weight&&fact(num(f.weight)+' kg','Peso'),f.height&&fact(num(f.height)+' cm','Altura'),age!==null&&fact(age,'Edad'),b&&fact(b.toLocaleString('es',{useGrouping:'always'}),'Basal, kcal al día')].filter(Boolean);
-  return `${back}<header class="top"><div><h1>${esc(p.name)}</h1><p class="dim">${ago(h[0]?.end)} · ${plural(h.length,'entrenamiento','entrenamientos')}</p></div></header>
+  return `${back}<header class="top who"><span>${face({name:p.name,photo:faces[p.id]})}</span><div class="grow"><h1>${esc(p.name)}</h1><p class="dim">${ago(h[0]?.end)} · ${plural(h.length,'entrenamiento','entrenamientos')}</p></div></header>
   <button class="main" data-act="sendRoutine">Mandar una rutina</button>
   <h2>Datos</h2>${facts.length?`<div class="facts">${facts.join('')}</div>`:`<p class="dim">${p.shared?'Todavía no los completa.':'Prefiere no compartir sus datos personales.'}</p>`}
   <h2>Últimos entrenamientos</h2>${h.length?`<ul class="stack">${h.slice(0,15).map(w=>`<li class="panel"><details><summary><b>${esc(w.dayName)}</b><br><span class="dim">${new Date(w.start).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'})} · ${plural(w.exercises.reduce((a,e)=>a+e.done.length,0),'serie','series')}</span></summary>${w.exercises.map(e=>`<p><b>${esc(e.name)}</b><br><span class="dim">${e.done.map(setText).join(' · ')}</span></p>`).join('')}</details></li>`).join('')}</ul>`:'<p class="dim">Aquí verás lo que entrene.</p>'}
@@ -424,7 +435,7 @@ function myTeacher(){
   if(!cloud.user()) return '<div class="panel stack"><p>¿Tu profe usa 1•paso? Entra con tu cuenta para unirte a él.</p><button class="wide" data-act="entry" data-v="entrar">Entrar o crear cuenta</button></div>';
   if(!mine) return '';
   if(!mine.id) return '<div class="panel stack"><p>¿Tu profe usa 1•paso? Pídele su código para que vea tus avances y te mande rutinas.</p><button class="wide" data-act="join">Unirme con un código</button></div>';
-  return `<div class="panel stack"><div><span class="dim">Tu profe en 1•paso · ✓ Verificado</span><br><b style="font-size:20px">${esc(mine.name)}</b></div>${mine.days?`<div class="tip" style="margin:0"><b>Te mandó una rutina</b>${mine.note?`<p>${esc(mine.note)}</p>`:''}</div><button class="main" data-act="openInbox">Ver la rutina</button>`:'<p class="dim">Ve tu rutina y tus entrenamientos.</p>'}
+  return `<div class="panel stack"><div class="row who">${face({name:mine.name,photo:faces[mine.id]})}<div class="grow"><span class="dim">Tu profe en 1•paso · ✓ Verificado</span><br><b style="font-size:20px">${esc(mine.name)}</b></div></div>${mine.days?`<div class="tip" style="margin:0"><b>Te mandó una rutina</b>${mine.note?`<p>${esc(mine.note)}</p>`:''}</div><button class="main" data-act="openInbox">Ver la rutina</button>`:'<p class="dim">Ve tu rutina, tus entrenamientos y tu foto.</p>'}
   <label class="opt"><span>Compartir mis datos<small>Altura, peso, edad y basal</small></span><input type="checkbox" role="switch" id="set-share"${mine.share?' checked':''}></label><button class="wide bare danger" data-act="leave">Dejar a este profe</button></div>`;
 }
 function coachView(){
@@ -693,7 +704,7 @@ const acts={
     openDlg(`<h2>Mandar una rutina a ${esc(pupil.name)}</h2><p class="dim">La recibe en su pestaña Coach y decide si la usa.</p><div class="stack" style="margin-top:14px"><button class="wide" data-dlg="xl">Subir un Excel</button>${own?`<button class="wide" data-dlg="own">Usar mi rutina (${plural(own,'día','días')})</button>`:''}<button class="wide bare" data-dlg="close">Cancelar</button></div>`,{xl(){closeDlg();$('#f-send').click()},own(){confirmSend(state.days.filter(d=>d.exercises.length),[])}});
   },
   join(){
-    openDlg(`<h2>Unirme a mi profe</h2><div class="stack"><label>Código<input id="jo-code" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234"></label><label>Tu nombre<input id="jo-name" maxlength="60" autocomplete="name" value="${esc(state.profile.name||cloud.user().name)}"></label><p>Tu profe verá tu rutina y todos tus entrenamientos. Puedes dejarlo cuando quieras.</p><label class="opt"><span>Compartir también mis datos<small>Altura, peso, edad y basal</small></span><input type="checkbox" role="switch" id="jo-share"></label><p class="err" id="jo-err" role="alert" hidden></p><button class="main" data-dlg="save">Unirme</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{async save(b){
+    openDlg(`<h2>Unirme a mi profe</h2><div class="stack"><label>Código<input id="jo-code" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234"></label><label>Tu nombre<input id="jo-name" maxlength="60" autocomplete="name" value="${esc(state.profile.name||cloud.user().name)}"></label><p>Tu profe verá tu rutina, todos tus entrenamientos y tu foto de perfil. Puedes dejarlo cuando quieras.</p><label class="opt"><span>Compartir también mis datos<small>Altura, peso, edad y basal</small></span><input type="checkbox" role="switch" id="jo-share"></label><p class="err" id="jo-err" role="alert" hidden></p><button class="main" data-dlg="save">Unirme</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{async save(b){
       const code=$('#jo-code').value.replace(/\s/g,'').toUpperCase(),name=$('#jo-name').value.trim(),fail=t=>{const e=$('#jo-err');b.disabled=false;if(e){e.textContent=t;e.hidden=false}};
       if(!/^[A-Z2-9]{6}$/.test(code)) return fail('El código tiene 6 letras o números.');
       if(!name) return fail('Escribe tu nombre.');

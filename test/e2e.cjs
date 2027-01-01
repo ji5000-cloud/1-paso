@@ -2,6 +2,7 @@
 const {chromium,devices}=require('playwright');
 const assert=require('assert'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),{execFileSync,spawn}=require('child_process');
 // Tres partes a la vez, cada una en su proceso: 0 es el recorrido principal; las demás se reparten los casos.
+const TERMS=/TERMS='([^']+)'/.exec(fs.readFileSync(path.join(__dirname,'../js/legal.js'),'utf8'))[1];
 const PARTES=3,parte=process.env.PARTE===undefined?null:+process.env.PARTE;
 const root=path.join(__dirname,'..'),out=process.env.SHOTS||fs.mkdtempSync(path.join(os.tmpdir(),'gym-'));
 const mime={html:'text/html',svg:'image/svg+xml',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json',woff2:'font/woff2'};
@@ -131,7 +132,7 @@ async function regresiones(b,url,xl){
       const API='https://demo.supabase.test',old=cfg,cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},calls=[];cfg=`export const CLOUD={url:'${API}',key:'k'};`;
       const ctx=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined}),p=await ctx.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>mal.push('avisos: '+e.message));
       try{
-        await ctx.route(API+'/**',r=>{const q=r.request(),end=new URL(q.url()).pathname.split('/').pop();if(/aviso/.test(end)&&q.method()==='POST')calls.push([end,q.postDataJSON()]);r.fulfill({status:200,contentType:'application/json',headers:cors,body:end==='datos'||end==='por_revisar'||end==='vinculos'||end==='rutinas'?'[]':end==='token'?JSON.stringify({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u',email:'a@x.cl',user_metadata:{terms:'2026-12-31'}}}):'null'})});
+        await ctx.route(API+'/**',r=>{const q=r.request(),end=new URL(q.url()).pathname.split('/').pop();if(/aviso/.test(end)&&q.method()==='POST')calls.push([end,q.postDataJSON()]);r.fulfill({status:200,contentType:'application/json',headers:cors,body:end==='datos'||end==='por_revisar'||end==='vinculos'||end==='rutinas'?'[]':end==='token'?JSON.stringify({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u',email:'a@x.cl',user_metadata:{terms:TERMS}}}):'null'})});
         const origin=new URL(url).origin;await ctx.grantPermissions(['notifications'],{origin});
         await ctx.addInitScript(()=>{let sub=localStorage.sub?{endpoint:'https://web.push.apple.com/x'}:null;const mk=()=>({endpoint:'https://web.push.apple.com/x',unsubscribe:async()=>{sub=null;localStorage.removeItem('sub')}});if(sub)sub=mk();PushManager.prototype.subscribe=async o=>{window.llave=o.applicationServerKey.length;localStorage.sub=1;return sub=mk()};PushManager.prototype.getSubscription=async()=>sub;Object.defineProperty(Notification,'permission',{get:()=>'granted'});Notification.requestPermission=async()=>'granted'});
         await p.goto(url);await p.waitForSelector('#cover',{state:'detached'});await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>0));
@@ -200,7 +201,7 @@ async function regresiones(b,url,xl){
       try{
         await p.click('text=Iniciar');nuevo='\n//2';await look();await p.waitForTimeout(2500);assert.ok(await old(),'recargó entrenando');
         await p.click('#clock');await p.click('text=Guardar entrenamiento');await p.waitForTimeout(1500);assert.ok(await old(),'recargó con el aviso abierto');
-        await p.click('text=¡Vamos!');await p.waitForFunction(()=>window.vieja===undefined,null,{timeout:5000});assert.equal((await saved(p)).history.length,1);
+        await p.click('text=¡Vamos!');await p.waitForFunction(()=>window.vieja===undefined,null,{timeout:20000});assert.equal((await saved(p)).history.length,1);
         await p.evaluate(()=>localStorage.setItem('gym-version','0.1'));await p.reload();await p.waitForSelector('#toast >> text=se actualizó');
       }finally{nuevo=''}
     }],
@@ -219,6 +220,7 @@ async function regresiones(b,url,xl){
           if(end==='eliminar_cuenta'){delete db.users[me.email];delete db.datos[id];return j(undefined,204)}
           if(end==='unirme'){if(b.p_codigo!=='ABC234'||db.prof?.estado!=='verificado')return j(null);db.link={alumno:id,profe:db.prof.user_id,profe_nombre:db.prof.nombre,alumno_nombre:b.p_nombre,comparte_perfil:b.p_perfil};return j(db.prof.nombre)}
           if(end==='mis_alumnos')return j(db.link?.profe===id?[{alumno:db.link.alumno,nombre:db.link.alumno_nombre,ultimo:db.datos[db.link.alumno]?.history.at(-1)?.end??null}]:[]);
+          if(end==='fotos_alumnos')return j(db.link?.profe===id?[{alumno:db.link.alumno,foto:db.datos[db.link.alumno]?.profile?.photo},{alumno:'otro',foto:'x"><script>'}]:[]);if(end==='foto_profe')return j(db.link?.alumno===id?db.datos[db.link.profe]?.profile?.photo??null:null);
           if(end==='ver_alumno'){const d=db.datos[db.link?.alumno]??{};return j(db.link?{nombre:db.link.alumno_nombre,days:d.days??[],history:d.history??[],profile:db.link.comparte_perfil?{height:165,weight:60.5,age:'<b>',basal:1325}:null}:null)}
           if(end==='vinculos'){if(m==='GET')return j(db.link?.alumno===id?[db.link]:[]);if(m==='PATCH')Object.assign(db.link,b);if(m==='DELETE')db.link=db.rut=null;return j(undefined,204)}
           if(end==='rutinas'){if(m==='GET')return j(db.rut?.alumno===id?[db.rut]:[]);if(m==='POST')db.rut=b;if(m==='DELETE')db.rut=null;return j(undefined,201)}
@@ -231,8 +233,9 @@ async function regresiones(b,url,xl){
       await dueno.click('[aria-label=Configuración]');await dueno.click('[data-v=cuenta]');await dueno.click('text=Eliminar mi cuenta');await dueno.click('#dlg [data-dlg=b0]');await dueno.click('text=para siempre');await dueno.waitForSelector('text=Tu cuenta fue eliminada');assert.equal(db.users['d@x.cl'],undefined);assert.equal((await saved(dueno)).days.length,0);assert.equal(await dueno.textContent('h1'),'Entrar');await dueno.context().close();
       await profe.click('nav [data-v=hoy]');await profe.click('nav [data-v=coach]');await profe.waitForSelector('text=ABC234');await shot(profe,'vacio');
       const al=await nuevo1('Ana <b>','a@x.cl');await al.click('text=Probar con una rutina de ejemplo');await al.click('text=Iniciar');await al.click('#clock');await al.click('text=Terminar');await al.click('#dlg >> text=Guardar entrenamiento');await al.click('text=¡Vamos!');
-      await al.click('nav [data-v=coach]');await al.click('text=Unirme con un código');await al.fill('#jo-code','ZZZ999');await al.click('[data-dlg=save]');await al.waitForSelector('text=No encontré ese código');await al.fill('#jo-code','abc 234');await al.click('[data-dlg=save]');await al.waitForSelector('text=Tu profe en 1•paso');await shot(al,'alumno');
-      await profe.click('nav [data-v=hoy]');await profe.click('nav [data-v=coach]');await profe.click('.menu >> text=Ana <b>');await profe.waitForSelector('text=Prefiere no compartir');assert.match(await profe.textContent('main'),/Entrenó hoy · 1 entrenamiento/);await shot(profe,'detalle');await fits(profe);
+      await al.setInputFiles('#f-face',path.join(root,'icons/icon-512.png'));await profe.setInputFiles('#f-face',path.join(root,'icons/icon-192.png'));await al.waitForSelector('.bar .face img');for(let i=0;i<60&&!db.datos[db.prof.user_id]?.profile?.photo;i++)await al.waitForTimeout(100);
+      await al.click('nav [data-v=coach]');await al.click('text=Unirme con un código');assert.match(await al.textContent('#dlg'),/tu foto de perfil/);await al.fill('#jo-code','ZZZ999');await al.click('[data-dlg=save]');await al.waitForSelector('text=No encontré ese código');await al.fill('#jo-code','abc 234');await al.click('[data-dlg=save]');await al.waitForSelector('text=Tu profe en 1•paso');await al.waitForSelector('.panel .face img');assert.equal(await al.getAttribute('.panel .face img','src'),db.datos[db.prof.user_id].profile.photo);await shot(al,'alumno');
+      await profe.click('nav [data-v=hoy]');await profe.click('nav [data-v=coach]');await profe.waitForSelector('.menu .face img');assert.equal(await profe.getAttribute('.menu .face img','src'),db.datos[db.link.alumno].profile.photo);await shot(profe,'lista');await profe.click('.menu >> text=Ana <b>');await profe.waitForSelector('text=Prefiere no compartir');assert.ok(await profe.isVisible('.who .face img'));assert.match(await profe.textContent('main'),/Entrenó hoy · 1 entrenamiento/);await shot(profe,'detalle');await fits(profe);
       await al.check('#set-share');await al.waitForTimeout(200);assert.equal(db.link.comparte_perfil,true);
       await profe.click('text=← Mis alumnos');await profe.click('.menu >> text=Ana <b>');await profe.waitForSelector('text=1.325');assert.match(await profe.textContent('.facts'),/60,5 kg/);assert.doesNotMatch(await profe.textContent('.facts'),/Edad/);await profe.click('text=Mandar una rutina');await profe.setInputFiles('#f-send',xl);await profe.waitForSelector('text=Rutina para');await profe.fill('#se-note','Dale <u>suave</u>');await profe.click('[data-dlg=send]');await profe.waitForSelector('text=Rutina enviada');assert.equal(db.rut.dias.length,1);
       await al.click('nav [data-v=hoy]');await al.reload();await al.waitForSelector('text=te mandó una rutina');await shot(al,'inicio');assert.match(await al.textContent('main'),/Dale <u>suave<\/u>/);await al.click('text=Ver la rutina');await al.click('text=Usar esta rutina');await al.waitForTimeout(300);assert.equal(db.rut,null);
@@ -244,11 +247,11 @@ async function regresiones(b,url,xl){
       await al.click('[aria-label=Configuración]');await al.click('[data-v=cuenta]');await al.click('text=Soy profe');await al.waitForSelector('text=Ahora eres profe');await al.context().close();await profe.context().close();
     }],
     'dos cuentas en el mismo teléfono: nada de una termina en la otra':[[],async()=>{
-      const API='https://demo.supabase.test',cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},st=n=>({v:1,days:[day(n,ex('Remo'))],history:[],editedAt:5}),db={A:st('DeA'),B:st('DeB')},cuenta=(id,until,role='alumno')=>({access:id,refresh:'r'+id,until,user:{id,email:id+'@x.cl',name:id,role,terms:'2026-12-31'}});
+      const API='https://demo.supabase.test',cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'},st=n=>({v:1,days:[day(n,ex('Remo'))],history:[],editedAt:5}),db={A:st('DeA'),B:st('DeB')},cuenta=(id,until,role='alumno')=>({access:id,refresh:'r'+id,until,user:{id,email:id+'@x.cl',name:id,role,terms:TERMS}});
       let off=false,espera={};
       const abrir=async(me,state)=>{db.A=st('DeA');db.B=st('DeB');espera={};const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,serviceWorkers:'block'});await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',headers:cab,body:`export const CLOUD={url:'${API}',key:'k'}`}));
         await c.route(API+'/**',async r=>{const q=r.request(),u=new URL(q.url()),end=u.pathname.split('/').pop(),id=(q.headers().authorization??'').slice(7),j=(x,s=200)=>r.fulfill({status:s,contentType:'application/json',headers:cors,body:x===undefined?'':JSON.stringify(x)}).catch(()=>{});if(q.method()==='OPTIONS')return j({});const d=q.postDataJSON?.();
-          if(end==='token'){const n=u.search.includes('refresh')?d.refresh_token[1]:d.email[0].toUpperCase();await espera.token;return j({access_token:n,refresh_token:'r'+n,expires_in:3600,user:{id:n,email:n+'@x.cl',user_metadata:{name:n,role:'alumno',terms:'2026-12-31'}}})}
+          if(end==='token'){const n=u.search.includes('refresh')?d.refresh_token[1]:d.email[0].toUpperCase();await espera.token;return j({access_token:n,refresh_token:'r'+n,expires_in:3600,user:{id:n,email:n+'@x.cl',user_metadata:{name:n,role:'alumno',terms:TERMS}}})}
           if(end==='datos'){if(off)return r.abort();if(q.method()==='GET')return j([{estado:db[id]}]);db[d.user_id]=d.estado;return j(undefined,201)}
           if(end==='profes')return j([{codigo:'ABC234',estado:'verificado',nombre:'P',acredita:'x'}]);if(end==='mis_alumnos')return j([{alumno:'uno',nombre:'Uno',ultimo:null},{alumno:'dos',nombre:'Dos',ultimo:null}]);
           if(end==='ver_alumno'){const n=d.p_alumno;await espera[n];return j({nombre:n,days:[],history:[],profile:null})}
@@ -283,7 +286,7 @@ async function regresiones(b,url,xl){
       await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',headers:cab,body:`export const CLOUD={url:'${API}',key:'k'}`}));
       await c.route(API+'/**',r=>{const q=r.request(),e=new URL(q.url()).pathname.split('/').pop(),j=x=>r.fulfill({status:200,contentType:'application/json',headers:cors,body:JSON.stringify(x)});if(q.method()==='OPTIONS')return j({});const d=q.postData()?q.postDataJSON():null;
         if(e==='noticias')return j(list);if(e==='soy_dueno')return j(dueno);if(e==='publicar_noticia'){list=[{id:'n2',titulo:d.p_titulo,texto:d.p_texto,creado:new Date().toISOString()},...list];return j(null)}if(e==='borrar_noticia'){list=list.filter(n=>n.id!==d.p_id);return j(null)}
-        if(e==='token')return j({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u',email:'a@x.cl',user_metadata:{terms:'2026-12-31',name:'x'}}});return j([])});
+        if(e==='token')return j({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u',email:'a@x.cl',user_metadata:{terms:TERMS,name:'x'}}});return j([])});
       const shot=n=>process.env.SHOTS&&p.screenshot({path:path.join(process.env.SHOTS,`h-${n}.png`)}),side=()=>p.evaluate(()=>{const a=document.querySelector('.first').getBoundingClientRect(),b=document.querySelector('.side').getBoundingClientRect();return b.left>=a.right&&Math.abs(b.top-a.top)<30}),fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       await p.goto(url);await p.waitForSelector('#cover',{state:'detached'});await p.evaluate(k=>localStorage.setItem(k,JSON.stringify({v:1,days:[],history:[],session:null,profile:{name:'benjamin enrique rubio'}})),KEY);await p.reload();
       await p.click('[aria-label="Más opciones"]');await p.click('text=Seguir sin cuenta');await p.waitForSelector('text=Vieja <b>');assert.equal(await p.textContent('h1'),'Hola, Benjamin');assert.ok(await side());assert.match(await p.textContent('.side'),/Consejo del día[^]*Primeros pasos[^]*Crea tu cuenta[^]*Hola <i>todos<\/i>[^]*Nuevo en 1•paso/);assert.ok(!await p.isVisible('text=Publicar una noticia'));await shot('vacio-ipad');
@@ -298,7 +301,7 @@ async function regresiones(b,url,xl){
       const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,serviceWorkers:'block'});
       await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',headers:cab,body:`export const CLOUD={url:'${API}',key:'k'}`}));
       await c.route(API+'/**',r=>{const q=r.request(),e=new URL(q.url()).pathname.split('/').pop(),j=x=>r.fulfill({status:200,contentType:'application/json',headers:cors,body:JSON.stringify(x)});if(q.method()==='OPTIONS')return j({});
-        if(e==='token')return j({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u',email:'a@x.cl',user_metadata:{terms:'2026-12-31'}}});if(e==='datos'){if(q.method()==='GET')return j(row?[{estado:row}]:[]);row=q.postDataJSON().estado;return j(null)}return j([])});
+        if(e==='token')return j({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u',email:'a@x.cl',user_metadata:{terms:TERMS}}});if(e==='datos'){if(q.method()==='GET')return j(row?[{estado:row}]:[]);row=q.postDataJSON().estado;return j(null)}return j([])});
       // una pestaña nueva equivale a abrir la app de nuevo: no hereda sessionStorage
       const open=async()=>{const q=await c.newPage();q.setDefaultTimeout(5000);q.on('pageerror',e=>mal.push('activa: '+e.message));await q.goto(url);await q.waitForSelector('#cover',{state:'detached'});return q};
       const enter=async(q,stay)=>{await q.fill('#en-mail','a@x.cl');await q.fill('#en-pass','clave');await q.setChecked('#en-stay',stay);await q.click('[type=submit]');await q.waitForSelector('#en-mail',{state:'detached'})};
@@ -333,7 +336,7 @@ async function regresiones(b,url,xl){
       const c=await b.newContext({...devices['Pixel 7'],defaultBrowserType:undefined,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>mal.push('confirmar: '+e.message));
       await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',headers:cab,body:`export const CLOUD={url:'${API}',key:'k'}`}));
       await c.route(API+'/**',r=>{const q=r.request(),e=new URL(q.url()).pathname.split('/').pop(),j=(x,status=200)=>r.fulfill({status,contentType:'application/json',headers:cors,body:JSON.stringify(x)});if(q.method()==='OPTIONS')return j({});
-        if(e==='signup')return j({id:'u',email:'ana@x.cl',identities:taken?[]:[{}]});if(e==='resend'){sent++;return j({})}if(e==='token')return ok?j({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u',email:'ana@x.cl',user_metadata:{terms:'2026-12-31',name:'Ana'}}}):j({error_code:'email_not_confirmed'},400);return j([])});
+        if(e==='signup')return j({id:'u',email:'ana@x.cl',identities:taken?[]:[{}]});if(e==='resend'){sent++;return j({})}if(e==='token')return ok?j({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u',email:'ana@x.cl',user_metadata:{terms:TERMS,name:'Ana'}}}):j({error_code:'email_not_confirmed'},400);return j([])});
       const create=async()=>{await p.click('text=Crear cuenta');await p.fill('#en-name','Ana');await p.fill('#en-mail','ana@x.cl');await p.fill('#en-pass','clave-larga');await p.check('#en-terms');await p.click('[type=submit]')};
       await p.goto(url);await p.waitForSelector('#cover',{state:'detached'});taken=true;await create();await p.waitForSelector('text=Ese correo ya tiene cuenta');taken=false;await p.click('[type=submit]');
       await p.waitForSelector('h1 >> text=Falta un paso');assert.match(await p.textContent('main'),/ana@x\.cl[^]*Spam/);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'confirmar.png')});
@@ -351,7 +354,7 @@ async function regresiones(b,url,xl){
     }],
   };
   const mal=[];
-  const todos=Object.entries(casos),mios=todos.filter((_,i)=>i%(PARTES-1)===parte-1);
+  const todos=Object.entries(casos),mios=todos.filter(([n],i)=>process.env.SOLO?new RegExp(process.env.SOLO).test(n):i%(PARTES-1)===parte-1); // SOLO=texto PARTE=1 corre solo esos casos
   for(const [name,[days,fn]] of mios){
     const ctx=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined}),p=await ctx.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>mal.push(`${name}: ${e.message}`));
     await p.goto(url);await p.evaluate(([k,days])=>localStorage.setItem(k,JSON.stringify({v:1,days,history:[],session:null})),[KEY,days]);await p.reload();

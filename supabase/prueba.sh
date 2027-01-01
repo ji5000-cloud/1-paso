@@ -10,7 +10,7 @@ insert into auth.users select ('00000000-0000-0000-0000-00000000000'||i)::uuid, 
 -- Como en Supabase: cada tabla y función nueva nace con todos los permisos.
 alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant all on functions to anon, authenticated;
 E
-cat tablas.sql profes.sql verificacion.sql verificacion.sql avisos.sql avisos.sql noticias.sql noticias.sql; cat <<'E'
+cat tablas.sql profes.sql verificacion.sql verificacion.sql avisos.sql avisos.sql noticias.sql noticias.sql fotos.sql fotos.sql; cat <<'E'
 \set D '''00000000-0000-0000-0000-000000000005'''
 \set P '''00000000-0000-0000-0000-000000000001'''
 \set A '''00000000-0000-0000-0000-000000000002'''
@@ -39,6 +39,10 @@ set role authenticated; select resolver_profe(:P,false,:'visto');
 set x.uid=:P; select v(ver_alumno(:A) is null and (select count(*)=0 from mis_alumnos()),'al quitarle el permiso deja de ver'); select falla($$insert into rutinas(alumno,dias) values('00000000-0000-0000-0000-000000000002','[]') on conflict(profe,alumno) do update set nota='x'$$,'ni manda rutinas');
 set x.uid=:D; select resolver_profe(:P,true,(select pedido from (select pedido from por_revisar()) z)); reset role; update profes set estado='verificado' where user_id=:P; set role authenticated;
 set x.uid=:A; update vinculos set comparte_perfil=true; set x.uid=:P; select v((select p->>'height'='165' and (p->>'age')::int between 30 and 60 and p->>'basal' is not null and not p ? 'birth' and not p ? 'sex' and not p ? 'name' and not p ? 'photo' from (select ver_alumno(:A)->'profile' p) z),'compartir da edad y basal, no la fecha ni la foto');
+set x.uid=:P; insert into datos(estado) values('{"profile":{"photo":"data:image/jpeg;base64,PPPP"}}') on conflict (user_id) do update set estado=excluded.estado;
+select v((select count(*)=1 and min(foto)='data:image/jpeg;base64,AAAA' from fotos_alumnos()),'el profe ve la foto de su alumno'), v(foto_profe() is null,'el profe no tiene profe'), falla($$select foto_de('00000000-0000-0000-0000-000000000001')$$,'foto suelta cerrada');
+set x.uid=:A; select v(foto_profe()='data:image/jpeg;base64,PPPP','el alumno ve la foto de su profe'), v((select count(*)=0 from fotos_alumnos()),'un alumno no ve otras');
+set x.uid=:X; select v(foto_profe() is null and (select count(*)=0 from fotos_alumnos()),'un ajeno no ve fotos'); reset role; set role anon; select falla('select * from fotos_alumnos()','sin cuenta no hay fotos'); reset role; delete from datos where user_id=:P; set role authenticated;
 set x.uid=:A; update datos set estado='{"profile":{"height":"x","birth":"2020-99-99","sex":5}}'; set x.uid=:P; select v(ver_alumno(:A)->'profile'->>'basal' is null,'datos raros no rompen'); select falla($$select datos_para_profe('{}')$$,'funcion interna cerrada');
 \set K '''{"kty":"EC","crv":"P-256","x":"a","y":"b","d":"c"}'''
 \set E '''https://web.push.apple.com/uno'''

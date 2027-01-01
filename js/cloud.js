@@ -79,3 +79,7 @@ export const news=()=>call('/rest/v1/noticias?select=id,titulo,texto,creado&orde
 export const isOwner=()=>rpc('soy_dueno');
 export const postNews=(title,text)=>rpc('publicar_noticia',{p_titulo:title,p_texto:text});
 export const dropNews=id=>rpc('borrar_noticia',{p_id:id});
+
+/* Fotos entre profe y alumnos: supabase/fotos.sql */
+export const studentFaces=()=>rpc('fotos_alumnos');
+export const teacherFace=()=>rpc('foto_profe');
