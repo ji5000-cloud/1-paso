@@ -1,6 +1,8 @@
-# Atleta 3D
-Estilo aprobado el 01-01-2027: cuerpo amarillo, cabeza lisa con ojos claros, brazos muy definidos, gimnasio oscuro, máquinas en movimiento y el músculo que trabaja encendido. Personaje propio: no copiar los de otros canales.
-Necesita `pip install bpy` (Blender) y los recursos CC0 de github.com/makehumancommunity/makehuman (makehuman/data). Ajusta las rutas al inicio de cada archivo.
-1. `maniqui.py` arma el cuerpo, la cabeza, el short, las zapatillas y el esqueleto.
-2. `mover.py ejercicio 18 540 16` pinta un ejercicio (la lista está en `dict(squat=...)`). Unos 2,5 minutos cada uno.
-3. `webp.py ejercicios…` arma `anim/<clave>.webp` y su portada. Agrega la clave a CLIPS en js/guias.js y la portada a sw.js.
+# Animaciones 3D: EN PAUSA (01-01-2027)
+No publicar. Al dueño no le gustó el diseño de estos personajes (ni el amarillo ni la versión propia del suyo).
+Lo que quiere: que el personaje sea fiel a la imagen que él envió (la tiene él). Retomar solo cuando él lo pida, desde su computador.
+Lo que sí le gustó y se puede reutilizar: los movimientos, las máquinas, el músculo que se enciende y los consejos (`js/guias.js`).
+- `personaje.py` arma el cuerpo; `mover.py ejercicio 18 540 16` lo pinta; `webp.py` prepara los archivos de la app.
+- El personaje nuevo necesita esqueleto para usar los movimientos de `mover.py`.
+- Los archivos de `anim/` son del diseño rechazado: hay que reemplazarlos antes de publicar.
+- Falta corregir el dibujo `legraise`, que se sale del cuadro.
