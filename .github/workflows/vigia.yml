@@ -1,0 +1,23 @@
+name: Vigía
+on:
+  schedule:
+    - cron: '23 * * * *'
+  push:
+    branches: [main]
+    paths: ['.github/vigia.mjs', '.github/workflows/vigia.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: {group: vigia}
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - run: node .github/vigia.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
