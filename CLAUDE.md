@@ -24,7 +24,7 @@ Pedido por el dueño ("deja un sub agente para que haga la publicación de notas
 - Nunca: fallas de seguridad, datos de personas, precios, planes del negocio, consejos médicos ni avisos al teléfono.
 
 ## Agentes
-La persona les puso nombre para reconocerlos: **Vigía** (cada hora, en Supabase, con respaldo en GitHub), **Doctor** (revisión diaria), **Inspector** (revisión semanal), **Centinela** (busca vulnerabilidades), **Escudo** (las repara), **Cartero** (ordena su correo), **Midas** (AdMidas, en otra sesión) y **Administración** (supervisa a los demás). Empieza cada informe con ese nombre.
+La persona les puso nombre para reconocerlos: **Vigía** (cada hora, en Supabase, con respaldo en GitHub), **Doctor** (revisión diaria), **Reportero** (notas de novedades, cada noche), **Inspector** (revisión semanal), **Centinela** (busca vulnerabilidades), **Escudo** (las repara), **Cartero** (ordena su correo), **Midas** (AdMidas, en otra sesión) y **Administración** (supervisa a los demás). Empieza cada informe con ese nombre.
 
 Doctor, Inspector, Centinela y Escudo corren cada vez en una sesión nueva en la nube y no ven los chats anteriores:
 - Empieza leyendo sus últimas entradas en `interno.bitacora` (Supabase, proyecto de `js/config.js`) y las de los demás. Es privada: ahí van los hallazgos abiertos.
