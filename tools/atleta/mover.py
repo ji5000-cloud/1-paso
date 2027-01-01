@@ -3,7 +3,7 @@ import bpy,sys,math,os,time
 import numpy as np
 from mathutils import Vector,Matrix,Quaternion
 R='/tmp/claude-0/s/311770458818/scratchpad/tresd/';EX,NF,WI,SP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])
-bpy.ops.wm.open_mainfile(filepath=R+'atleta.blend');sc=bpy.context.scene;ao=bpy.data.objects['rig'];bo=bpy.data.objects['cuerpo'];pb=ao.pose.bones;B=ao.data.bones
+bpy.ops.wm.open_mainfile(filepath=R+'maniqui3.blend');sc=bpy.context.scene;ao=bpy.data.objects['rig'];bo=bpy.data.objects['cuerpo'];pb=ao.pose.bones;B=ao.data.bones
 for p in pb:p.rotation_mode='QUATERNION'
 up=lambda:bpy.context.view_layer.update()
 rest={b.name:b.matrix_local.copy() for b in B};H0=lambda n:rest[n].translation.copy()
@@ -27,6 +27,11 @@ def legs(s,foot,pole=V3(0,-1,.2),flat=True,pitch=0,yaw=0):
     ik(['upperleg01.'+s,'upperleg02.'+s],['lowerleg01.'+s,'lowerleg02.'+s],L1,L2,foot,pole)
     r=rest['foot.'+s].to_quaternion();setw('foot.'+s,Quaternion((0,0,1),yaw*(1 if s=='L' else -1))@Quaternion((1,0,0),pitch)@r)
 def arms(s,hand,pole,roll=None):
+    # al subir el brazo, el hombro acompaña
+    sp=pb['upperarm01.'+s].matrix.translation;t=pb['spine01'].matrix.to_quaternion()@V3(0,1,0);e=(hand-sp).normalized().dot(t);r=max(0,min(1,(e+.35)/1.35));fw=pb['spine01'].matrix.to_quaternion()
+    if r>0:
+        ax=V3(0,-1,0) if abs(t.z)>.7 else t.cross(V3(1,0,0))*-1;ax=(ax-t*ax.dot(t)).normalized();a=rad(16*r)*(1 if s=='L' else -1)
+        spin('clavicle.'+s,Quaternion(ax,a*.55));spin('shoulder01.'+s,Quaternion(ax,a*.7))
     ik(['upperarm01.'+s,'upperarm02.'+s],['lowerarm01.'+s,'lowerarm02.'+s],A1,A2,hand,pole)
 def palm(s):
     w=pb['wrist.'+s].matrix.translation;a=pb['finger2-1.'+s].matrix.translation-w;b=pb['finger5-1.'+s].matrix.translation-w;n=a.cross(b).normalized();return -n if s=='L' else n
@@ -39,8 +44,8 @@ def fist(s,c=1):
     for i in range(2,6):
         for j,a in ((1,78),(2,88),(3,55)):
             b=f'finger{i}-{j}.{s}';d=pb[b].matrix.to_quaternion()@V3(0,1,0);ax=d.cross(n).normalized() if j==1 else ax;spin(b,Quaternion(ax,rad(a*c)))
-    for j,a in ((1,25),(2,35),(3,40)):
-        b=f'finger1-{j}.{s}';d=pb[b].matrix.to_quaternion()@V3(0,1,0);ax=d.cross(n).normalized();spin(b,Quaternion(ax,rad(a*c)))
+    ac=(pb['finger5-1.'+s].matrix.translation-pb['finger2-1.'+s].matrix.translation).normalized();fw=(pb['finger3-1.'+s].matrix.translation-pb['wrist.'+s].matrix.translation).normalized()
+    aim(['finger1-1.'+s],fw*.75+n*.75-ac*.25);aim(['finger1-2.'+s],fw*.35+n*.6+ac*.55);aim(['finger1-3.'+s],ac*.9-fw*.25+n*.1)
 def base(loc,pitch,bend=0,yaw=0,headup=0):
     for p in pb:p.matrix_basis=Matrix()
     up();q=Quaternion((0,0,1),yaw)@Quaternion((1,0,0),pitch);r=rest['root'];off=hc-r.translation
@@ -84,15 +89,20 @@ X,Y,Z=abs(C[:,0]),C[:,1],C[:,2];sm=lambda v,a,b:np.clip((v-a)/(b-a),0,1);cz=H0('
 ua=sm(UA,.45,.8);t=((C-np.array([0,sho.y,sho.z]))*np.array([1,1,1]));al=((X-sho.x)*(elb.x-sho.x)+(Z-sho.z)*(elb.z-sho.z))/((elb.x-sho.x)**2+(elb.z-sho.z)**2)
 ZN={'pecho':sm(-N[:,1],.2,.6)*sm(Z,cz-.1,cz-.04)*sm(-Z,-cz-.13,-cz-.07)*sm(-X,-.2,-.16)*(1-sm(AR,.3,.7)),
  'biceps':ua*sm(-N[:,1],.05,.45)*sm(al,.3,.45)*sm(-al,-.95,-.82),'triceps':ua*sm(N[:,1],.0,.4)*sm(al,.2,.35)*sm(-al,-.95,-.8),
- 'hombro':sm(AR,.3,.6)*sm(-al,-.34,-.2)*sm(N[:,2]+abs(N[:,0]),.3,.7),
+ 'hombro':sm(AR,.45,.75)*sm(al,-.3,-.12)*sm(-al,-.42,-.26),
  'cuadriceps':sm(-N[:,1],.0,.4)*sm(Z,knee.z+.04,knee.z+.1)*sm(-Z,-hc.z,-hc.z+.05),'femoral':sm(N[:,1],.0,.4)*sm(Z,knee.z+.02,knee.z+.1)*sm(-Z,-hc.z,-hc.z+.05),
  'gemelo':sm(N[:,1],.0,.45)*sm(Z,knee.z-.28,knee.z-.2)*sm(-Z,-knee.z+.03,-knee.z+.08),
  'espalda':sm(N[:,1],.1,.5)*sm(Z,cz-.2,cz-.1)*sm(-Z,-cz-.1,-cz)*(1-sm(AR,.3,.7)),
  'abdomen':sm(-N[:,1],.2,.6)*sm(Z,hc.z+.1,hc.z+.14)*sm(-Z,-cz+.06,-cz+.1)*sm(-X,-.12,-.09)}
+so=bpy.data.objects['short'];sn=len(so.data.vertices);SC=np.zeros(sn*3);so.data.vertices.foreach_get('co',SC);SC=SC.reshape(-1,3);SN=np.zeros(sn*3);so.data.vertices.foreach_get('normal',SN);SN=SN.reshape(-1,3)
+SZ={'cuadriceps':sm(-SN[:,1],.0,.45)*sm(-SC[:,2],-hc.z-.01,-hc.z+.06)*sm(abs(SC[:,0]),.02,.05),'femoral':sm(SN[:,1],.0,.45)*sm(-SC[:,2],-hc.z+.1,-hc.z+.16),'gluteo':sm(SN[:,1],.1,.5)*sm(SC[:,2],hc.z-.13,hc.z-.08)*sm(-SC[:,2],-hc.z-.1,-hc.z-.05)*sm(abs(SC[:,0]),.005,.03)}
+ss=lambda v:v*v*(3-2*v)
 def tint(w):
-    m=np.zeros(n)
-    for k,v in w.items():m=np.maximum(m,ZN[k]*v)
-    bo.data.attributes['mu'].data.foreach_set('value',m*.75);bo.data.update()
+    m=np.zeros(n);q=np.zeros(sn)
+    for k,v in w.items():
+        if k in ZN:m=np.maximum(m,ss(np.clip(ZN[k]*1.35,0,1))*v)
+        if k in SZ:q=np.maximum(q,ss(SZ[k])*v)
+    bo.data.attributes['mu'].data.foreach_set('value',m);bo.data.update();so.data.attributes['mu'].data.foreach_set('value',q);so.data.update()
 # ---- ejercicios: k=0 inicio (arriba), k=1 punto de mayor esfuerzo
 def squat():
     bar=barbell()
@@ -103,7 +113,7 @@ def squat():
         bp=neck+bk*.105+upv*.055;place(bar,bp)
         for s in 'LR':
             w=bp+V3(S(s)*.36,0,0)-upv*.03+bk*.0;arms(s,w-bk*-.03-upv*.05,bk*.4-upv*1+V3(S(s)*.5,0,0));hand(s,upv*.9+bk*.25,-bk);fist(s)
-        tint({'cuadriceps':.5+.5*k})
+        tint({'cuadriceps':.2+.8*k,'gluteo':.2+.8*k})
     return f,(rad(52),1.3,3.75,.98)
 def pushup():
     def f(k):
@@ -113,7 +123,7 @@ def pushup():
             ft=toe+V3(S(s)*.09,-.02,.02);ik(['upperleg01.'+s,'upperleg02.'+s],['lowerleg01.'+s,'lowerleg02.'+s],L1,L2,ft,V3(0,0,-1));setw('foot.'+s,Quaternion((1,0,0),rad(62))@rest['foot.'+s].to_quaternion());setw('toe1-1.'+s,Quaternion((1,0,0),rad(5))@rest['toe1-1.'+s].to_quaternion())
             sp=pb['upperarm01.'+s].matrix.translation;hy=toe.y-math.cos(math.asin((A1+A2+.075-toe.z)/sl))*sl
             arms(s,V3(S(s)*.27,hy+.02,.045),V3(S(s)*.8,1,.2));hand(s,V3(S(s)*.1,-1,-.06),V3(0,0,-1))
-        tint({'pecho':.5+.5*k,'triceps':.45+.45*k})
+        tint({'pecho':.2+.8*k,'triceps':.2+.6*k})
     return f,(rad(64),.95,3.3,.33)
 def curl():
     D={s:dumb() for s in 'LR'}
@@ -122,8 +132,8 @@ def curl():
         for s in 'LR':
             legs(s,V3(S(s)*.15,ank.y,FZ),pole=V3(S(s)*.35,-1,.1),yaw=rad(12));sp=pb['upperarm01.'+s].matrix.translation;el=sp+V3(S(s)*.07,-.02+ -.05*k,-1).normalized()*A1;a=rad(mix(12,132,k));w=el+V3(S(s)*.05,-math.sin(a),-math.cos(a)).normalized()*A2
             arms(s,w,V3(S(s)*.1,1,-.3));fw=(w-el).normalized();hand(s,fw,Quaternion((1,0,0),0)@(V3(0,-math.cos(a),math.sin(a)) if 1 else None));fist(s);place(D[s],grip(s),V3(1,0,0))
-        tint({'biceps':.5+.5*k})
-    return f,(rad(30),1.4,3.55,1.02)
+        tint({'biceps':.2+.8*k})
+    return f,(rad(30),1.4,3.75,.99)
 def lunge():
     D={s:dumb() for s in 'LR'}
     def f(k):
@@ -132,18 +142,40 @@ def lunge():
         t=V3(-.1,ank.y+.66,FZ+.1);ik(['upperleg01.R','upperleg02.R'],['lowerleg01.R','lowerleg02.R'],L1,L2,t,V3(0,-1,-.4));setw('foot.R',Quaternion((1,0,0),rad(mix(42,55,k)))@rest['foot.R'].to_quaternion())
         for s in 'LR':
             sp=pb['upperarm01.'+s].matrix.translation;w=sp+V3(S(s)*.1,0,-1).normalized()*(A1+A2-.02);arms(s,w,V3(0,1,0));hand(s,V3(0,0,-1),V3(-S(s),0,0));fist(s);place(D[s],grip(s),V3(0,1,0))
-        tint({'cuadriceps':.5+.5*k})
+        tint({'cuadriceps':.2+.8*k,'gluteo':.2+.8*k})
     return f,(rad(62),1.25,3.75,.93)
-f,(ang,cz_,dist,tz)=dict(squat=squat,pushup=pushup,curl=curl,lunge=lunge)[EX]()
+def box(sz,loc,rot,mt,bev=.02):
+    bpy.ops.mesh.primitive_cube_add(size=1);o=bpy.context.object;o.scale=sz;bpy.ops.object.transform_apply(scale=True);o.location=loc;o.rotation_euler=rot;o.data.materials.append(mt);b=o.modifiers.new('b','BEVEL');b.width=bev;b.segments=4;return o
+def dbpress():
+    D={s:dumb() for s in 'LR'};CU,FR=metal('cuero',(.03,.03,.036),.45,0),metal('fierro',(.09,.09,.1),.4);sz=.5
+    box((.3,.42,.07),(0,-.08,sz-.1),(0,0,0),CU);box((.3,.07,.8),(0,.235,sz+.35),(rad(-14),0,0),CU);box((.06,.06,.4),(0,-.1,.2),(0,0,0),FR,.008);box((.45,.07,.05),(0,-.2,.03),(0,0,0),FR,.008);box((.06,.8,.05),(0,.1,.03),(0,0,0),FR,.008);box((.45,.07,.05),(0,.45,.03),(0,0,0),FR,.008)
+    def f(k):
+        base(V3(0,.03,sz+.03),rad(-12),headup=rad(-8))
+        for s in 'LR':
+            legs(s,V3(S(s)*.24,-.42,FZ),pole=V3(S(s)*.25,-1,.6),yaw=rad(18))
+            sp=pb['upperarm01.'+s].matrix.translation;w=sp+V3(S(s)*mix(.13,.31,k),mix(-.02,-.06,k),mix(.53,.17,k));arms(s,w,V3(S(s)*1,-.25,-.9));fa=(pb['wrist.'+s].matrix.translation-pb['lowerarm01.'+s].matrix.translation).normalized();hand(s,V3(0,0,1),V3(0,-1,0));fist(s);place(D[s],grip(s),V3(1,0,0))
+        tint({'hombro':.2+.8*k,'triceps':.15+.35*k})
+    return f,(rad(20),1.7,3.85,.93)
+def lateral():
+    D={s:dumb() for s in 'LR'}
+    def f(k):
+        base(V3(0,0,hc.z-.01),rad(3),headup=rad(1))
+        for s in 'LR':
+            legs(s,V3(S(s)*.15,ank.y,FZ),pole=V3(S(s)*.35,-1,.1),yaw=rad(12));sp=pb['upperarm01.'+s].matrix.translation;a=rad(mix(12,88,k));d=V3(S(s)*math.sin(a),-.16,-math.cos(a)).normalized();arms(s,sp+d*(A1+A2-.03),V3(0,1,-.2));d=(pb['wrist.'+s].matrix.translation-pb['lowerarm01.'+s].matrix.translation).normalized();hand(s,d,V3(-S(s)*math.cos(a),0,-math.sin(a)));fist(s);place(D[s],grip(s),V3(0,1,0))
+        tint({'hombro':.2+.8*k})
+    return f,(rad(14),1.35,3.9,1.0)
+f,(ang,cz_,dist,tz)=dict(squat=squat,pushup=pushup,curl=curl,lunge=lunge,dbpress=dbpress,lateral=lateral)[EX]()
 # ---- luces, piso y cámara
 def light(nm,loc,e,size,col=(1,1,1)):
     l=bpy.data.lights.new(nm,'AREA');l.energy=e;l.size=size;l.color=col;o=bpy.data.objects.new(nm,l);o.location=loc;o.rotation_euler=(V3(0,0,.8)-V3(*loc)).to_track_quat('-Z','Y').to_euler();sc.collection.objects.link(o)
-light('luz',(2.4,-2.6,3.4),210,1.3);light('borde',(-2.6,1.6,2.4),330,1,(1,.55,.25));light('borde2',(2.6,2.4,2.2),200,1,(.35,.55,1));light('relleno',(-2.5,-3,1.2),45,2)
-bpy.ops.mesh.primitive_plane_add(size=30);pl=bpy.context.object;pl.data.materials.append(metal('piso',(.03,.022,.025),.62,0))
-w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.0035,.002,.0025,1)
-c=bpy.data.cameras.new('c');c.lens=58;co=bpy.data.objects.new('c',c);sc.collection.objects.link(co);sc.camera=co;co.location=(dist*math.sin(ang),-dist*math.cos(ang),cz_);co.rotation_euler=(V3(0,.05,tz)-co.location).to_track_quat('-Z','Y').to_euler()
-sc.render.engine='CYCLES';sc.cycles.samples=SP;sc.cycles.use_denoising=True;sc.cycles.max_bounces=4;sc.render.use_persistent_data=True;sc.render.resolution_x=WI;sc.render.resolution_y=WI;sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast'
-os.makedirs(R+'out/'+EX,exist_ok=True);t0=time.time()
+light('luz',(1.6,-3,3.6),120,2.2);light('borde',(-2.6,1.8,2.6),170,1.2,(1,.85,.7));light('borde2',(2.8,2,2.4),170,1.2,(.7,.8,1));light('relleno',(-2.6,-2.8,1.6),55,2.4)
+bpy.ops.mesh.primitive_plane_add(size=30);pl=bpy.context.object;pm=metal('piso',(.02,.02,.024),.6,0);t=pm.node_tree;br=t.nodes.new('ShaderNodeTexBrick');br.offset=0;br.inputs['Color1'].default_value=(.012,.012,.016,1);br.inputs['Color2'].default_value=(.015,.015,.02,1);br.inputs['Mortar'].default_value=(.004,.004,.006,1);br.inputs['Scale'].default_value=1;br.inputs['Brick Width'].default_value=.6;br.inputs['Row Height'].default_value=.6;br.inputs['Mortar Size'].default_value=.008;tc=t.nodes.new('ShaderNodeTexCoord');t.links.new(tc.outputs['Object'],br.inputs[0]);t.links.new(br.outputs[0],t.nodes['Principled BSDF'].inputs['Base Color']);pl.data.materials.append(pm)
+w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.0012,.0012,.0016,1)
+c=bpy.data.cameras.new('c');c.lens=58;co=bpy.data.objects.new('c',c);sc.collection.objects.link(co);sc.camera=co;
+def orbit(k):
+    a=ang+rad(16)*(k-.5);co.location=(dist*math.sin(a),-dist*math.cos(a),cz_);co.rotation_euler=(V3(0,.05,tz)-co.location).to_track_quat('-Z','Y').to_euler()
+sc.render.engine='CYCLES';sc.cycles.samples=SP;sc.cycles.use_denoising=True;sc.cycles.max_bounces=4;sc.render.use_persistent_data=True;sc.render.resolution_x=WI;sc.render.resolution_y=WI;sc.view_settings.view_transform='Standard'
+os.makedirs(R+'out3/'+EX,exist_ok=True);t0=time.time()
 for i in range(NF):
-    f((1-math.cos(math.pi*i/max(1,NF-1)))/2);sc.render.filepath=f'{R}out/{EX}/{i:02d}.png';bpy.ops.render.render(write_still=True)
+    kk=(1-math.cos(math.pi*i/max(1,NF-1)))/2;f(kk);orbit(kk);sc.render.filepath=f'{R}out3/{EX}/{i:02d}.png';bpy.ops.render.render(write_still=True)
 print('seg',round(time.time()-t0,1))
