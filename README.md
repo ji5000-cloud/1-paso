@@ -14,3 +14,4 @@ App web para iPhone y Android: crea o importa tu rutina, toca el reloj al termin
 
 Incluye fflate (MIT) y Barlow Condensed (OFL). Las ilustraciones y el logo son propios; las letras del logo parten de Knewave (OFL).
 - Noticias del inicio: `supabase/noticias.sql`, después de `verificacion.sql`.
+- App de Android: carpeta `movil`, se arma con `movil/armar.sh` y queda en `descargas/`.

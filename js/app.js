@@ -5,6 +5,7 @@ import {FIGURES,figureSvg,matchFigure,defaultUnit} from './figures.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
 import * as push from './push.js';
+import * as nat from './nativo.js';
 import * as cloud from './cloud.js';
 import {merge,forCloud} from './merge.js';
 import {TERMS,LEGAL} from './legal.js';
@@ -29,9 +30,15 @@ let view={tab:'hoy',train:false,dayId:null,editDay:null,sub:null,shown:30,pupil:
 let endUntil=0;
 
 let failed=false;
-function save(){state.editedAt=Date.now();failed=!store.save(state);push.mirror(state);soon();if(failed)toast('No se pudo guardar: el teléfono no tiene espacio o la navegación es privada.',6000)}
+function save(){state.editedAt=Date.now();failed=!store.save(state);push.mirror(state);setAlarm();soon();if(failed)toast('No se pudo guardar: el teléfono no tiene espacio o la navegación es privada.',6000)}
 let toastT;
 function toast(t,ms=3200){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
+// En Android instalado, el teléfono toca la alarma aunque la app esté detrás o la pantalla bloqueada.
+function setAlarm(){
+  if(!nat.native) return;
+  const s=state.session,c=state.settings,rest=s?.restEnd!=null,at=rest?s.restEnd:s?.work?.end;
+  nat.alarmAt(at>Date.now()?{at,title:rest?'Terminó el descanso':'¡Tiempo!',body:rest?'A la siguiente serie.':'Terminó el contrarreloj.',sound:c.sound?c[rest?'restAlarm':'workAlarm']:''}:null);
+}
 const okToast=t=>{if(!failed)toast(t)}; // no tapa el aviso de que no se guardó
 const pic=(e,move=false)=>e.photo&&store.photos.has(e.photo)?`<img src="${store.photos.get(e.photo)}" alt="${esc(e.name)}">`:figureSvg(e.figure??matchFigure(e.name),move&&!still.matches);
 const plan=e=>`${goal(e)} · ${kg(e.weight)} · descanso ${mmss(e.rest)}`;
@@ -52,7 +59,7 @@ function render(){
 const dayBy=id=>state.days.find(d=>d.id===id);
 // Qué teléfono es. El iPad se presenta como Mac, pero tiene pantalla táctil.
 const UA=navigator.userAgent,ipad=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),ios=ipad||/iPhone|iPod/.test(UA),android=/Android/.test(UA),device=ipad?'iPad':ios?'iPhone':android?'Android':'computador';
-const installed=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const installed=()=>nat.native||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let gone=false,installer=null;
 const hidden=()=>{try{return localStorage.getItem('gym-instalar')==='no'}catch{return false}};
 const installTip=()=>canInstall()&&!hidden()?`<div class="tip install"><b>Instala 1•paso en tu ${device}</b><button class="bare" data-act="hideInstall" aria-label="Ocultar aviso">✕</button><p>Se abre como cualquier app y funciona sin internet.</p><button class="wide" data-act="install">Instalar 1•paso</button></div>`:'';
@@ -83,7 +90,9 @@ function todayView(){
 }
 
 // Lo que pide atención: instalar la app, profes por aprobar, rutina recibida.
-const alerts=()=>`${installTip()}${queue.length?`<div class="tip"><b>${plural(queue.length,'profe espera','profes esperan')} tu aprobación</b><button class="wide" data-act="goto" data-v="coach" style="margin-top:10px">Revisar</button></div>`:''}${mine?.days?`<div class="tip"><b>${esc(mine.name)} te mandó una rutina</b>${mine.note?`<p>${esc(mine.note)}</p>`:''}<button class="wide" data-act="openInbox" style="margin-top:10px">Ver la rutina</button></div>`:''}`;
+let newVersion='';
+if(nat.native) nat.latest().then(v=>{if(v&&nat.newer(v,VERSION)){newVersion=v;if(quiet()&&view.tab==='hoy')render()}}).catch(()=>{});
+const alerts=()=>`${newVersion?`<div class="tip"><b>Hay una versión nueva: ${newVersion}</b><p>Descárgala y ábrela para actualizar. No pierdes nada.</p><a class="link" style="margin-top:10px" href="${nat.DOWNLOAD}" target="_blank" rel="noopener">Descargar</a></div>`:''}${installTip()}${queue.length?`<div class="tip"><b>${plural(queue.length,'profe espera','profes esperan')} tu aprobación</b><button class="wide" data-act="goto" data-v="coach" style="margin-top:10px">Revisar</button></div>`:''}${mine?.days?`<div class="tip"><b>${esc(mine.name)} te mandó una rutina</b>${mine.note?`<p>${esc(mine.note)}</p>`:''}<button class="wide" data-act="openInbox" style="margin-top:10px">Ver la rutina</button></div>`:''}`;
 const tipCard=(figures,now)=>`<div class="tip"><b>Consejo del día</b><p>${tipFor(figures,now)}</p></div>`;
 function firstSteps(){
   const p=state.profile,steps=[...(cloud.enabled?[['Crea tu cuenta',!!cloud.user(),'entry','entrar']]:[]),['Completa tus datos',!!(p.height&&p.weight),'goto','cuenta'],['Arma tu rutina',!!state.days.length,'goto','rutina'],...(cloud.enabled&&push.supported()?[['Activa el aviso diario',pushOn,'goto','alarmas']]:[]),['Termina tu primer entrenamiento',!!state.history.length,'','']];
@@ -201,13 +210,32 @@ function sync(){
     }finally{syncing=null}
   })();
 }
-const ENTRY={entrar:['Entrar','Entrar'],crear:['Crea tu cuenta','Crear cuenta'],olvide:['Recupera tu contraseña','Enviar correo'],nueva:['Nueva contraseña','Guardar contraseña']};
+const ENTRY={entrar:['Entrar','Entrar'],crear:['Crea tu cuenta','Crear cuenta'],olvide:['Recupera tu contraseña','Enviar correo'],nueva:['Nueva contraseña','Guardar contraseña'],correo:['Falta un paso','']};
+// Cuenta creada sin confirmar: se recuerda el correo; la contraseña queda solo en memoria, para entrar apenas confirme.
+const PENDING='gym-por-confirmar';
+let pendingPass='';
+const pending=()=>{try{return localStorage.getItem(PENDING)??''}catch{return ''}};
+const setPending=(mail,pass='')=>{pendingPass=pass;try{mail?localStorage.setItem(PENDING,mail):localStorage.removeItem(PENDING)}catch{}};
+const waitView=()=>`<div class="entry"><img class="big" src="icons/logo.svg" alt="1•paso"><h1>Falta un paso</h1>
+  <p>Tu cuenta está creada. Te mandamos un mensaje a <b>${esc(pending())}</b> para confirmar que el correo es tuyo.</p>
+  <ol class="news how"><li>Abre tu correo y busca el mensaje de <b>1•paso</b>. Si no está, mira en <b>Spam</b> o <b>No deseado</b>.</li><li>Toca el enlace del mensaje.</li><li>Vuelve aquí y toca el botón.</li></ol>
+  <p class="err" id="en-err" role="alert" hidden></p><button class="main" data-act="confirmed">Ya confirmé, entrar</button>
+  <div class="links"><button class="bare" data-act="resend">Mandar de nuevo</button><button class="bare" data-act="otherMail">Usar otro correo</button></div></div>`;
+async function tryConfirmed(quietly){
+  const b=$('[data-act=confirmed]'),fail=t=>{if(b)b.disabled=false;const e=$('#en-err');if(e&&!quietly){e.textContent=t;e.hidden=false}};
+  if(b?.disabled) return;
+  if(!pendingPass){if(!quietly)go({entry:'entrar'});return}
+  if(b) b.disabled=true;
+  try{await entered(await cloud.signIn(pending(),pendingPass),true)}
+  catch(x){fail(x.code==='email_not_confirmed'?'Todavía no aparece confirmado. Toca el enlace del mensaje y vuelve.':x.message)}
+}
 function entryView(){
+  if(view.entry==='correo') return waitView();
   const m=view.entry,[title,action]=ENTRY[m],pass=(id,l,ac)=>`<label>${l}<input id="${id}" type="password" autocomplete="${ac}" required minlength="${ac==='new-password'?8:1}"></label>`;
   return `<div class="entry"><button class="bare dots" data-act="entryMenu" aria-label="Más opciones"><i></i><i></i><i></i></button>
   <img class="big" src="icons/logo.svg" alt="1•paso"><h1>${title}</h1>${view.profe&&m!=='nueva'?'<p class="badge">Profes</p>':''}
   <form id="entry" class="stack" novalidate>${m==='crear'?`<label>Nombre<input id="en-name" autocomplete="name" maxlength="60" value="${esc(state.profile.name)}"></label>`:''}
-  ${m==='nueva'?'':'<label>Correo<input id="en-mail" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label>'}
+  ${m==='nueva'?'':'<label>Correo<input id="en-mail" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" value="'+esc(pending())+'"></label>'}
   ${m==='entrar'?pass('en-pass','Contraseña','current-password'):m==='olvide'?'':pass('en-pass','Contraseña (8 caracteres o más)','new-password')}
   ${m==='crear'?'<label class="check"><input type="checkbox" id="en-terms"><span>Leí y acepto los <button type="button" data-act="legal" data-v="terminos">Términos</button> y la <button type="button" data-act="legal" data-v="privacidad">Política de privacidad</button></span></label>':''}
   ${m==='entrar'?`<label class="check"><input type="checkbox" id="en-stay"${cloud.locked()?'':' checked'}><span>Mantener mi cuenta activa<small>Si la quitas, te pediremos la contraseña cada vez que abras la app, y necesitarás internet para entrar.</small></span></label>`:''}
@@ -228,17 +256,21 @@ async function submitEntry(){
     if(m==='olvide'){await cloud.recover(mail);go({entry:'entrar'});return toast('Si ese correo tiene cuenta, te llegará un enlace.',6000)}
     if(m==='nueva'){await cloud.newPassword(recoveryToken,pass);recoveryToken=null;go({entry:'entrar'});return toast('Contraseña cambiada. Ahora entra con ella.',6000)}
     const name=val('#en-name').trim(),u=m==='crear'?await cloud.signUp(mail,pass,name,view.profe?'profe':'alumno',TERMS):await cloud.signIn(mail,pass,$('#en-stay').checked);
-    if(!u){go({entry:'entrar'});return ask('Confirma tu correo',`Te mandamos un mensaje a ${mail}. Toca el enlace y después vuelve aquí a entrar. Si no lo ves, revisa el correo no deseado.`,[]);return}
+    if(!u){if(!state.owner&&!state.profile.name){state.profile.name=name.slice(0,60);save()}setPending(mail,pass);return go({entry:'correo'})}
+    await entered(u,m==='crear',name);
+  }catch(x){
+    if(x.code==='email_not_confirmed'){setPending(mail,pass);return go({entry:'correo'})}
+    b.disabled=false;fail(x.message);
+  }
+}
+async function entered(u,created,name=''){
+    setPending('');
     if(state.owner&&state.owner!==u.id){state=core.emptyState();store.save(state);push.mirror(state);store.clearPhotos();forgetPeople()} // otra persona usaba este teléfono
-    if(m==='crear'&&!state.profile.name){state.profile.name=name.slice(0,60);save()}
+    if(name&&!state.profile.name){state.profile.name=name.slice(0,60);save()}
     go({entry:null,tab:'hoy',sub:null});
     refreshCoach();registerPush().catch(()=>{});
     try{await sync();render();toast(`Hola${state.profile.name?', '+firstName(state.profile.name):''}. Tus datos están en tu cuenta.`)}catch(x){toast(x.message,6000)}
-    if(m==='crear') tour(); else checkTerms();
-  }catch(x){
-    b.disabled=false;fail(x.message);
-    if(x.code==='email_not_confirmed') ask('Falta confirmar tu correo',`Toca el enlace del mensaje que te mandamos a ${mail}.`,[{label:'Mandarlo de nuevo',run(){cloud.resend(mail).then(()=>toast('Correo enviado.')).catch(e=>toast(e.message))}}]);
-  }
+    if(created) tour(); else checkTerms();
 }
 // Quien ya tenía cuenta acepta los términos una vez.
 function checkTerms(){
@@ -285,7 +317,7 @@ async function registerPush(){if(cloud.user()&&await push.active()){const d=awai
 async function stopPush(){if(!push.known())return;try{const d=await push.device();if(d&&cloud.user())await cloud.dropNotice(d.endpoint)}catch{}await push.disable();pushOn=false}
 function pushView(){
   const at=push.hour(),body=!push.supported()?`<p>${ios?'Para activarlas, instala 1•paso y ábrela desde su ícono.':'Este navegador no permite notificaciones. Prueba con Chrome.'}</p>${canInstall()?'<button class="wide" data-act="install">Instalar 1•paso</button>':''}`
-    :!cloud.user()?`<p>${cloud.enabled?'Entra con tu cuenta para recibir un aviso diario.':'No disponibles sin conexión a las cuentas.'}</p>${cloud.enabled?'<button class="wide" data-act="entry" data-v="entrar">Entrar o crear cuenta</button>':''}`
+    :!nat.native&&!cloud.user()?`<p>${cloud.enabled?'Entra con tu cuenta para recibir un aviso diario.':'No disponibles sin conexión a las cuentas.'}</p>${cloud.enabled?'<button class="wide" data-act="entry" data-v="entrar">Entrar o crear cuenta</button>':''}`
     :pushOn?`<label class="opt"><span>Aviso diario<small>Llega unos minutos después de esa hora</small></span><select id="set-hour">${Array.from({length:17},(_,i)=>i+6).map(h=>`<option value="${h}"${h===at?' selected':''}>${h}:00</option>`).join('')}</select></label><button class="wide" data-act="pushTest">Probar una notificación</button><button class="wide bare danger" data-act="pushOff">Desactivar</button>`
     :'<p>Te avisan si hoy tienes entrenamiento o si vas a perder tu racha.</p><button class="main" data-act="pushOn">Activar notificaciones</button>';
   return `<h2>Notificaciones</h2><div class="panel stack">${body}</div>`;
@@ -467,6 +499,7 @@ function editSet(i){
 /* ---------- archivos ---------- */
 async function saveFile(name,blob){
   try{
+    if(nat.native){await nat.shareFile(name,blob);return true}
     if(window.claude?.use){const d=await window.claude.use('downloads');if(!d)return toast('Aquí no se pueden descargar archivos.');await d.save({filename:name,data:blob});return true}
     const file=new File([blob],name,{type:blob.type});
     if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return true}
@@ -517,12 +550,13 @@ async function importBackup(file){
 /* ---------- aviso y pantalla encendida ---------- */
 let lock=null,holding=false;
 async function wake(){
+  if(nat.native) return nat.keepAwake(view.train);
   if(!view.train){lock?.release().catch(()=>{});lock=null;return}
   if((lock&&!lock.released)||document.visibilityState!=='visible') return;
   try{const l=await navigator.wakeLock?.request('screen');if(l){if(view.train&&(!lock||lock.released))lock=l;else l.release()}}catch{}
 }
-const behind=(title,body)=>{if(document.visibilityState==='hidden')push.show({title,body},'alarma')}; // si la app quedó detrás de otra pero sigue viva
-const alarm=notes=>{if(state.settings.sound)sound.ring(notes,state.settings.volume)};
+const behind=(title,body)=>{if(!nat.native&&document.visibilityState==='hidden')push.show({title,body},'alarma')}; // si la app quedó detrás de otra pero sigue viva
+const alarm=notes=>{if(state.settings.sound&&!(nat.native&&document.visibilityState==='hidden'))sound.ring(notes,state.settings.volume)};
 setInterval(()=>{
   const s=state.session; if(!s) return;
   const i=s.index,go=s.work&&Date.now()>=s.work.start;
@@ -561,6 +595,9 @@ function replaceAll(next){
 }
 const acts={
   entry(b){go({entry:b.dataset.v})},
+  confirmed(){tryConfirmed()},
+  resend(){cloud.resend(pending()).then(()=>toast('Mensaje enviado de nuevo. Revisa también Spam.',6000)).catch(x=>toast(x.message,6000))},
+  otherMail(){setPending('');go({entry:'crear'})},
   entryMenu(){openDlg(`<h2>Más opciones</h2><div class="stack"><button class="wide" data-dlg="role">${view.profe?'Soy alumno':'Soy profe'}</button><button class="wide" data-dlg="skip">Seguir sin cuenta</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{role(){closeDlg();go({profe:!view.profe})},skip(){closeDlg();const free=()=>{try{localStorage.setItem('gym-sin-cuenta','1')}catch{}go({entry:null})};
     if(!cloud.locked()) return free();
     ask('¿Seguir sin cuenta?','Se quitarán de este teléfono la rutina y los entrenamientos de la cuenta anterior. Lo que ya se guardó en esa cuenta no se pierde.',[{label:'Quitar los datos y seguir',cls:'danger',async run(){await push.disable();pushOn=false;await cloud.signOut();forget();free()}}])}})},
@@ -571,7 +608,7 @@ const acts={
   },
   tab(b){go({tab:b.dataset.v,sub:null,editDay:null,dayId:null,pupil:null});if(b.dataset.v==='coach')refreshCoach()},
   chooseDay(b){view.dayId=b.dataset.id;const x=$('.chips').scrollLeft;render();$('.chips').scrollLeft=x},
-  start(b){if(state.session)return acts.resume();if(!dayBy(b.dataset.id)?.exercises.length)return;sound.unlock();core.startSession(state,b.dataset.id,Date.now());save();go({train:true})},
+  start(b){if(state.session)return acts.resume();if(!dayBy(b.dataset.id)?.exercises.length)return;sound.unlock();core.startSession(state,b.dataset.id,Date.now());save();nat.permission().catch(()=>{});go({train:true})},
   resume(){sound.unlock();go({train:true})},
   minimize(){go({train:false,tab:'hoy'})},
   // Un toque para saltar que llega justo cuando el descanso terminó no es una serie.
@@ -637,7 +674,7 @@ const acts={
     }}])}}]);
   },
   reloadTeam(){team=null;render();loadTeam()},
-  async shareCode(){const text=`Únete conmigo en 1•paso: abre https://1-paso.vercel.app, crea tu cuenta y en la pestaña Coach escribe el código ${team.ask.codigo}`;try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);toast('Mensaje copiado.')}}catch(x){if(x?.name!=='AbortError')toast('No se pudo compartir.')}},
+  async shareCode(){const text=`Únete conmigo en 1•paso: abre https://1-paso.vercel.app, crea tu cuenta y en la pestaña Coach escribe el código ${team.ask.codigo}`;try{if(nat.native)await nat.shareText(text);else if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);toast('Mensaje copiado.')}}catch(x){if(x?.name!=='AbortError')toast('No se pudo compartir.')}},
   pupil(b){openPupil(b.dataset.id)},
   dropPupil(){const p=pupil;ask(`¿Dejar de ser profe de ${p.name}?`,'Ya no verás su rutina ni sus entrenamientos. Sus datos no se borran.',[{label:'Dejar de ser su profe',cls:'danger',async run(){try{await cloud.unlink(p.id);team=null;go({pupil:null});loadTeam()}catch(x){toast(x.message)}}}])},
   sendRoutine(){
@@ -673,7 +710,7 @@ const acts={
       },
       del(){state.coach=null;save();closeDlg();render()}});
   },
-  async shareReport(){const text=weekReport(state,new Date());try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);toast('Progreso copiado. Pégalo donde quieras.')}}catch(x){if(x?.name!=='AbortError')toast('No se pudo compartir.')}},
+  async shareReport(){const text=weekReport(state,new Date());try{if(nat.native)await nat.shareText(text);else if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);toast('Progreso copiado. Pégalo donde quieras.')}}catch(x){if(x?.name!=='AbortError')toast('No se pudo compartir.')}},
   addNote(){openDlg(`<h2>Nuevo recordatorio</h2><div class="stack"><label>Qué quieres recordar<input id="note-text" maxlength="200" placeholder="Bajar lento en la sentadilla" autocomplete="off"></label><button class="main" data-dlg="save">Guardar</button><button class="wide bare" data-dlg="close">Cancelar</button></div>`,{save(){const text=$('#note-text').value.trim();if(!text)return $('#note-text').focus();state.notes.push({id:core.uid(),text});save();closeDlg();render()}});$('#note-text').focus()},
   doneNote(b){state.notes=state.notes.filter(n=>n.id!==b.dataset.id);save();render()},
   sub(b){sound.hush();if(b.dataset.v==='ayuda')return tour();checkPush();go({sub:b.dataset.v||null})},
@@ -725,7 +762,7 @@ onFile('#f-xlsx',f=>importXlsx(f)); onFile('#f-send',f=>importXlsx(f,confirmSend
 onFile('#f-photo',async f=>{const d=draft;try{const p=await store.shrink(f);if(draft===d&&dlg.open){draft={figure:d.figure,photo:null,newPhoto:p};paintDraft()}}catch(x){const p=$('#ex-err');if(p){p.textContent=x.message;p.hidden=false}}});
 addEventListener('online',()=>sync().catch(()=>{}));
 document.addEventListener('submit',ev=>{ev.preventDefault();if(ev.target.id==='entry')submitEntry()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){sync().catch(()=>{});refreshCoach()}if(document.visibilityState==='visible'){if(view.train){wake();paintClock()}else if(view.tab==='hoy'&&!dlg.open)render()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view.entry==='correo')tryConfirmed(true);if(document.visibilityState==='visible'){sync().catch(()=>{});refreshCoach()}if(document.visibilityState==='visible'){if(view.train){wake();paintClock()}else if(view.tab==='hoy'&&!dlg.open)render()}});
 store.onOtherTab(()=>{state=store.load();if(dlg.open)dlg.addEventListener('close',render,{once:true});else render()});
 
 // Android ofrece instalar la app con un botón propio.
@@ -745,7 +782,7 @@ cover.addEventListener('animationend',ev=>{if(ev.target===cover)cover.remove()})
 const mailLink=cloud.fromMail();
 if(mailLink?.kind==='nueva'){recoveryToken=mailLink.token;view.entry='nueva'}
 else if(cloud.locked()&&!state.session) view.entry='entrar';
-else if(cloud.enabled&&!cloud.user()&&!state.session){let skip=null;try{skip=localStorage.getItem('gym-sin-cuenta')}catch{}if(!skip)view.entry='entrar'}
+else if(cloud.enabled&&!cloud.user()&&!state.session){let skip=null;try{skip=localStorage.getItem('gym-sin-cuenta')}catch{}if(pending()&&!mailLink)view.entry='correo';else if(!skip||mailLink)view.entry='entrar'}
 if(state.session){view.train=true;cover.remove()} // en pleno entrenamiento, directo al reloj
 render();
 push.mirror(state);checkPush();registerPush().catch(()=>{});sync().catch(()=>{}).then(()=>{if(quiet())checkTerms()});refreshCoach();
@@ -754,7 +791,8 @@ if(mailLink?.kind==='vencido') ask('El enlace venció','Pide uno nuevo desde la 
 store.openPhotos(usedPhotos()).then(()=>{if(store.photos.size&&!dlg.open&&!document.activeElement?.matches('input,select'))render()});
 navigator.storage?.persist?.().catch(()=>{});
 // Se actualiza sola: busca versión nueva al abrir y cada vez que vuelves a la app. Recarga solo cuando no interrumpe nada.
-if('serviceWorker' in navigator&&window.top===window){
+nat.onBack();setAlarm();
+if(!nat.native&&'serviceWorker' in navigator&&window.top===window){
   const sw=navigator.serviceWorker;let had=!!sw.controller,fresh=false,last=0;
   const look=()=>{if(document.visibilityState==='visible'&&Date.now()-last>1000){last=Date.now();sw.getRegistration().then(r=>r?.update()).catch(()=>{})}};
   sw.addEventListener('controllerchange',()=>{if(had)fresh=true;had=true});

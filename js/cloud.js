@@ -1,5 +1,6 @@
 // Cuentas y sincronización con Supabase, por su API web. Sin internet la app sigue igual y sincroniza después.
 import {CLOUD} from './config.js';
+import {native} from './nativo.js';
 const KEY='gym-cuenta';
 export const enabled=!!(CLOUD.url&&CLOUD.key);
 // Sin "Mantener mi cuenta activa", la sesión vive en sessionStorage: se pierde al cerrar la app, y BRIEF recuerda que hay que pedir la clave.
@@ -22,8 +23,8 @@ async function call(path,{method='POST',body,token,headers={}}={}){
 const enter=s=>{keep({access:s.access_token,refresh:s.refresh_token,until:Date.now()+s.expires_in*1000,user:{id:s.user.id,email:s.user.email,name:s.user.user_metadata?.name??'',role:s.user.user_metadata?.role==='profe'?'profe':'alumno',terms:String(s.user.user_metadata?.terms??'')}});return me.user};
 export async function signIn(email,password,stay=true){const s=await call('/auth/v1/token?grant_type=password',{body:{email,password}});remember(stay);return enter(s)}
 // null = la cuenta se creó, pero falta confirmar el correo
-const back=()=>`redirect_to=${encodeURIComponent(location.origin+location.pathname)}`;
-export async function signUp(email,password,name,role,terms){const s=await call('/auth/v1/signup?'+back(),{body:{email,password,data:{name,role,terms,terms_at:new Date().toISOString()}}});if(!s.access_token) return null;remember(true);return enter(s)}
+const back=()=>`redirect_to=${encodeURIComponent(native?'https://1-paso.vercel.app/':location.origin+location.pathname)}`;
+export async function signUp(email,password,name,role,terms){const s=await call('/auth/v1/signup?'+back(),{body:{email,password,data:{name,role,terms,terms_at:new Date().toISOString()}}});if(!s.access_token){if(s.identities?.length===0)throw new Error(SAY.user_already_exists);return null}remember(true);return enter(s)}
 export const recover=email=>call('/auth/v1/recover?'+back(),{body:{email}});
 export async function signOut(){const t=me?.access;keep(null);remember(true);if(t)try{await call('/auth/v1/logout?scope=local',{token:t})}catch{}}
 let renewing=null;

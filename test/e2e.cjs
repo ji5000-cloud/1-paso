@@ -124,7 +124,7 @@ async function regresiones(b,url,xl){
       if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'inicio.png'),fullPage:true});
       await p.setViewportSize({width:320,height:568});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       await p.click('[aria-label^=Quitar]');assert.equal((await saved(p)).notes.length,0);
-      await p.click('.notes .row >> nth=1 >> text=Ver');assert.equal(await p.textContent('h1'),'Cuenta');await Promise.all([p.waitForEvent('download'),p.click('text=Guardar una copia')]);
+      await p.click('.notes .row:has-text("Guarda una copia") >> text=Ver');assert.equal(await p.textContent('h1'),'Cuenta');await Promise.all([p.waitForEvent('download'),p.click('text=Guardar una copia')]);
       await p.click('nav [data-v=hoy]');assert.doesNotMatch(await p.textContent('main'),/Guarda una copia/);await p.click('.wins');assert.equal(await p.textContent('h1'),'Desafíos');
     }],
     'notificaciones: se activan con la cuenta, se elige la hora y el aviso se escribe en el teléfono':[[],async()=>{
@@ -312,6 +312,35 @@ async function regresiones(b,url,xl){
       assert.ok(await q.isVisible('#en-mail'),'pide la clave');assert.ok(!await q.isVisible('nav'));assert.ok(!await q.isChecked('#en-stay'));assert.equal(await days(),n,'no borra nada');
       await enter(q,false);assert.equal(await days(),n);await q.close();q=await open();
       await q.click('[aria-label="Más opciones"]');await q.click('text=Seguir sin cuenta');assert.equal(await days(),n,'antes de borrar pregunta');await q.click('#dlg [data-dlg=b0]');await q.waitForSelector('text=Crear mi rutina');assert.equal(await days(),0);await c.close();
+    }],
+    'Android instalado: alarma del teléfono, avisos sin cuenta, compartir y atrás':[[],async()=>{
+      const c=await b.newContext({...devices['Pixel 7'],defaultBrowserType:undefined,serviceWorkers:'block',bypassCSP:true}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>mal.push('android: '+e.message));
+      await c.route('https://1-paso.vercel.app/**',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"version":"99.0.0"}'}));
+      await c.addInitScript(()=>{window.llamadas=[];const P=n=>new Proxy({},{get:(_,m)=>async(a,f)=>{llamadas.push([n+'.'+m,m==='addListener'?a:a&&JSON.parse(JSON.stringify(a))]);if(m==='addListener')window.atras=f;return {listo:true,uri:'file:///x'}}});window.Capacitor={isNativePlatform:()=>true,Plugins:{Paso:P('Paso'),App:P('App'),Share:P('Share'),Filesystem:P('Filesystem')}}});
+      const calls=n=>p.evaluate(n=>llamadas.filter(x=>x[0]===n).map(x=>x[1]),n),last=async n=>(await calls(n)).at(-1);
+      await p.goto(url);await p.waitForSelector('#cover',{state:'detached'});await p.waitForSelector('text=Hay una versión nueva: 99.0.0');assert.ok(!await p.isVisible('text=Instalar 1•paso'));assert.match(await p.getAttribute('a.link','href'),/descargas\/1-paso\.apk$/);
+      await p.click('text=Descargar plantilla');await p.waitForFunction(()=>llamadas.some(x=>x[0]==='Share.share'));const f=await last('Filesystem.writeFile');assert.match(f.path,/xlsx$/);assert.match(f.data,/^UEs/);
+      await p.click('text=Probar con una rutina de ejemplo');await p.click('text=Iniciar');assert.deepEqual(await last('Paso.pantalla'),{on:true});assert.ok((await calls('Paso.permiso')).length);
+      await p.click('#clock');const a=await last('Paso.alarma'),s=await saved(p);assert.equal(a.at,s.session.restEnd);assert.equal(a.title,'Terminó el descanso');assert.equal(a.sound,'fuerte');
+      await p.waitForTimeout(850);await p.click('#clock');await p.waitForFunction(()=>llamadas.some(x=>x[0]==='Paso.quitarAlarma')); // saltó el descanso
+      await p.evaluate(()=>atras({canGoBack:true}));await p.waitForSelector('text=Entrenamiento en curso');assert.deepEqual(await last('Paso.pantalla'),{on:false});await p.evaluate(()=>atras({canGoBack:false}));assert.equal((await calls('App.minimizeApp')).length,1);
+      await p.click('[aria-label=Configuración]');await p.click('[data-v=alarmas]');await p.click('text=Activar notificaciones');await p.waitForSelector('#set-hour');assert.equal((await last('Paso.diarios')).lista.length,14);
+      await p.selectOption('#set-hour','7');await p.waitForFunction(()=>new Date(llamadas.filter(x=>x[0]==='Paso.diarios').at(-1)[1].lista[0].at).getHours()===7);await p.click('text=Probar una notificación');await p.waitForFunction(()=>llamadas.some(x=>x[0]==='Paso.mostrar'));
+      await p.click('text=Desactivar');await p.waitForFunction(()=>llamadas.filter(x=>x[0]==='Paso.diarios').at(-1)[1].lista.length===0);await c.close();
+    }],
+    'confirmar el correo: pantalla clara, se recuerda, reenvía y entra solo al volver':[[],async()=>{
+      const API='https://demo.supabase.test',cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};let ok=false,sent=0,taken=false;
+      const c=await b.newContext({...devices['Pixel 7'],defaultBrowserType:undefined,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>mal.push('confirmar: '+e.message));
+      await c.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',headers:cab,body:`export const CLOUD={url:'${API}',key:'k'}`}));
+      await c.route(API+'/**',r=>{const q=r.request(),e=new URL(q.url()).pathname.split('/').pop(),j=(x,status=200)=>r.fulfill({status,contentType:'application/json',headers:cors,body:JSON.stringify(x)});if(q.method()==='OPTIONS')return j({});
+        if(e==='signup')return j({id:'u',email:'ana@x.cl',identities:taken?[]:[{}]});if(e==='resend'){sent++;return j({})}if(e==='token')return ok?j({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u',email:'ana@x.cl',user_metadata:{terms:'2026-12-31',name:'Ana'}}}):j({error_code:'email_not_confirmed'},400);return j([])});
+      const create=async()=>{await p.click('text=Crear cuenta');await p.fill('#en-name','Ana');await p.fill('#en-mail','ana@x.cl');await p.fill('#en-pass','clave-larga');await p.check('#en-terms');await p.click('[type=submit]')};
+      await p.goto(url);await p.waitForSelector('#cover',{state:'detached'});taken=true;await create();await p.waitForSelector('text=Ese correo ya tiene cuenta');taken=false;await p.click('[type=submit]');
+      await p.waitForSelector('h1 >> text=Falta un paso');assert.match(await p.textContent('main'),/ana@x\.cl[^]*Spam/);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'confirmar.png')});
+      await p.click('text=Mandar de nuevo');await p.waitForSelector('text=Mensaje enviado de nuevo');assert.equal(sent,1);await p.click('text=Ya confirmé, entrar');await p.waitForSelector('text=Todavía no aparece confirmado');
+      assert.ok(!await p.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}).includes('clave-larga')),'no guarda la contraseña');
+      await p.reload();await p.waitForSelector('h1 >> text=Falta un paso');await p.click('text=Ya confirmé, entrar');assert.equal(await p.inputValue('#en-mail'),'ana@x.cl');await p.fill('#en-pass','clave-larga');await p.click('[type=submit]');await p.waitForSelector('h1 >> text=Falta un paso');
+      ok=true;await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await p.waitForSelector('.entry',{state:'detached'});assert.equal(await p.evaluate(()=>localStorage.getItem('gym-por-confirmar')),null);await c.close();
     }],
   };
   const mal=[];

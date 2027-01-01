@@ -8,7 +8,7 @@ const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new 
     const h1=()=>p.textContent('h1'),back=()=>p.goBack().then(()=>p.waitForTimeout(120));
     await p.goto(url);await p.waitForSelector('#cover',{state:'detached'});await p.click('text=Probar con una rutina de ejemplo');
     // atrás cierra lo que está encima en vez de salir de la app
-    await p.click('[aria-label=Configuración]');await p.click('[data-v=alarmas]');assert.doesNotMatch(await p.textContent('main'),/iPhone/);await back();assert.equal(await h1(),'Configuración');await back();assert.match(await h1(),/Lunes/);
+    await p.click('[aria-label=Configuración]');await p.click('[data-v=alarmas]');assert.doesNotMatch(await p.textContent('main'),/iPhone/);await back();assert.equal(await h1(),'Configuración');await back();assert.match(await h1(),/Lunes|Miércoles|Viernes/);
     await p.click('nav [data-v=rutina]');await p.click('[data-act=openDay]');await p.click('text=Agregar ejercicio');await back();assert.ok(!await p.isVisible('#dlg'));assert.ok(await p.isVisible('#day-name'));await back();assert.equal(await h1(),'Rutina');await back();
     await p.click('text=Iniciar');await p.click('#clock');await back();assert.ok(await p.isVisible('text=Continuar'));await p.click('text=Continuar');assert.equal(await p.locator('[data-act=editSet]').count(),1);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,`android-${d[0]}.png`)});await back();

@@ -29,6 +29,17 @@
 - La primera pestaña se llama Inicio (en el código sigue siendo `hoy`).
 - "Mantener mi cuenta activa": sin marcar, la sesión vive en sessionStorage y al abrir se pide la clave sin borrar datos; en pleno entrenamiento no se pide.
 
+- Confirmar el correo (1.24.0): al crear la cuenta se queda en "Falta un paso" hasta confirmar. Antes volvía a Entrar y parecía un rechazo. Si el correo ya tiene cuenta, Supabase responde bien pero con `identities` vacío.
+
+## App de Android (carpeta movil, Capacitor 9)
+- Misma app web dentro de un APK. `js/nativo.js` es el único puente; en la web queda apagado.
+- Alarma y avisos diarios los pone el teléfono (Avisos.java), sin servidor. La alarma usa el volumen de alarma y solo suena desde ahí si la app no está a la vista.
+- Se arma con `movil/armar.sh` (Node 24, SDK de Android) y se baja de `/descargas/`. La llave de firma la guarda el dueño fuera del repositorio; sin ella los teléfonos rechazan la actualización.
+- Cambiar la app web no actualiza el APK: hay que armarlo otra vez y subir `descargas/`. La app avisa si hay versión nueva.
+- Si Maven Central responde 429, usa el espejo maven-central.storage-download.googleapis.com en `~/.gradle/init.d`.
+- Google planea extender en 2027 a todo el mundo la verificación de desarrolladores para apps fuera de la tienda.
+- Las pruebas no deben depender del día de la semana.
+
 ## Lo que aprendimos del iPhone
 - Safari: el audio que se mezcla con la música se calla con el modo silencio. El que suena en silencio (`playback`) corta la música. Se eligió no cortar la música.
 - Un botón no quita el foco de un campo de texto: no dependas de `blur`.

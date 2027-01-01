@@ -1,0 +1,5 @@
+www/
+android/app/src/main/res/raw/
+android/app/src/main/assets/
+*.jks
+*.keystore
