@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {ALARMS} from '../js/sound.js';
 const root=new URL('../',import.meta.url),www=new URL('www/',import.meta.url),raw=new URL('android/app/src/main/res/raw/',import.meta.url);
 fs.rmSync(www,{recursive:true,force:true});
-for(const f of ['index.html','styles.css','js','vendor','fonts','icons']) fs.cpSync(new URL(f,root),new URL(f,www),{recursive:true});
+for(const f of ['index.html','styles.css','js','vendor','fonts','icons','anim']) fs.cpSync(new URL(f,root),new URL(f,www),{recursive:true});
 fs.writeFileSync(new URL('index.html',www),fs.readFileSync(new URL('index.html',www),'utf8').replace(/<link rel="manifest"[^>]*>/,''));
 fs.mkdirSync(raw,{recursive:true});
 const R=44100;

@@ -5,7 +5,7 @@ const assert=require('assert'),fs=require('fs'),path=require('path'),http=requir
 const TERMS=/TERMS='([^']+)'/.exec(fs.readFileSync(path.join(__dirname,'../js/legal.js'),'utf8'))[1];
 const PARTES=3,parte=process.env.PARTE===undefined?null:+process.env.PARTE;
 const root=path.join(__dirname,'..'),out=process.env.SHOTS||fs.mkdtempSync(path.join(os.tmpdir(),'gym-'));
-const mime={html:'text/html',svg:'image/svg+xml',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json',woff2:'font/woff2'};
+const mime={html:'text/html',svg:'image/svg+xml',js:'text/javascript',css:'text/css',png:'image/png',webp:'image/webp',webmanifest:'application/json',woff2:'font/woff2'};
 const cab=Object.fromEntries(JSON.parse(fs.readFileSync(path.join(root,'vercel.json'))).headers[0].headers.map(h=>[h.key,h.value.replace(/https:\/\/\w+\.supabase\.co/,'https://demo.supabase.test')]));
 let cfg="export const CLOUD={url:'',key:''};",nuevo=''; // simula que se publicó otra versión
 const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{...cab,'content-type':mime[f.split('.').pop()]||'text/plain'});r.end(f.endsWith('config.js')?cfg:f.endsWith('sw.js')?d+nuevo:d)})});
@@ -313,7 +313,7 @@ async function regresiones(b,url,xl){
       let q=await open();assert.ok(await q.isChecked('#en-stay'));if(process.env.SHOTS)await q.screenshot({path:path.join(process.env.SHOTS,'activa.png'),fullPage:true});
       await enter(q,true);await q.click('text=Probar con una rutina de ejemplo');await q.close();q=await open();assert.ok(!await q.isVisible('#en-mail'),'marcada: sigue abierta');
       await q.click('[aria-label=Configuración]');await q.click('[data-v=cuenta]');await q.click('text=Cerrar sesión');await q.click('#dlg [data-dlg=b0]');await enter(q,false);
-      const days=()=>q.evaluate(k=>JSON.parse(localStorage.getItem(k)).days.length,KEY),n=await days();assert.ok(n);
+      const days=()=>q.evaluate(k=>JSON.parse(localStorage.getItem(k)).days.length,KEY),_=await q.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).days.length>0,KEY),n=await days();assert.ok(n); // los datos bajan un instante después de entrar
       await q.reload();assert.ok(!await q.isVisible('#en-mail'),'recargar no la cierra');assert.equal(await q.evaluate(()=>localStorage.getItem('gym-cuenta')),null);
       await q.click('nav [data-v=hoy]');await q.click('text=Iniciar');await q.close();q=await open();assert.ok(await q.isVisible('#clock'),'en pleno entrenamiento no pide la clave');
       await q.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));s.session=null;localStorage.setItem(k,JSON.stringify(s))},KEY);await q.close();q=await open();
@@ -367,6 +367,16 @@ async function regresiones(b,url,xl){
       p=await open('Mobile/15E148 Instagram 300.0');assert.match(await main(p),/dentro de otra app[^]*Safari/);await p.click('text=Copiar el enlace');await p.waitForSelector('text=Enlace copiado');assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),url);await shot(p,'otra-app');await p.context().close();
       p=await open('Version/27.2 Mobile/15E148 Safari/604.1',{},()=>Object.defineProperty(navigator,'standalone',{value:true}));assert.ok(!await p.isVisible('text=Instálala en tu'),'ya instalada');await p.context().close();
       p=await open('Version/27.2 Mobile/15E148 Safari/604.1',{},k=>localStorage.setItem('gym-registro-v1',JSON.stringify({v:1,days:[{id:'a',name:'A',weekday:null,exercises:[]}],history:[],session:null})));assert.ok(!await p.isVisible('text=Instálala en tu'),'quien ya la usa no la ve');await p.context().close();
+    }],
+    'cómo se hace: animación, consejos, guardado para usar sin señal y dibujo si falta':[[day('A',ex('Sentadilla'),ex('Prensa de piernas'),ex('Plancha'),ex('Invento raro'))],async p=>{
+      await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>navigator.serviceWorker.controller);
+      assert.match(await p.getAttribute('.exs .clip','src'),/squat-p\.webp$/);await p.click('[aria-label="Cómo se hace Sentadilla"]');assert.match(await p.textContent('#dlg'),/Trabaja: Cuádriceps y glúteos[^]*pecho arriba[^]*No despegues los talones/);
+      await p.waitForFunction(()=>{const i=document.querySelector('#dlg img.clip');return i?.complete&&i.naturalWidth===540&&/squat\.webp\?/.test(i.src)});if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'como.png')});await p.click('text=Entendido');
+      await p.click('[aria-label="Cómo se hace Plancha"]');assert.ok(await p.isVisible('#dlg svg.fig'));await p.click('text=Entendido');await p.click('[aria-label="Cómo se hace Invento raro"]');assert.match(await p.textContent('#dlg'),/Pídele a tu profe/);await p.click('text=Entendido');
+      await p.waitForFunction(()=>caches.open('anim-1').then(c=>c.keys()).then(k=>k.length===2),null,{timeout:15000}); // la rutina completa queda guardada sola
+      await p.click('text=Iniciar');await p.waitForSelector('.train .clip');if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'como-serie.png')});await p.click('text=Cómo se hace');assert.match(await p.textContent('#dlg'),/talones/);await p.click('text=Entendido');
+      await p.setViewportSize({width:320,height:568});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await p.evaluate(()=>{const i=document.querySelector('.train .clip');i.src='anim/no-existe.webp?1'});await p.waitForSelector('.train svg.fig');
     }],
   };
   const mal=[];
