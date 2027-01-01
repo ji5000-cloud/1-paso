@@ -3,7 +3,7 @@ import bpy,sys,math,os,time
 import numpy as np
 from mathutils import Vector,Matrix,Quaternion
 R='/tmp/claude-0/s/311770458818/scratchpad/tresd/';EX,NF,WI,SP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])
-bpy.ops.wm.open_mainfile(filepath=R+'leo.blend');sc=bpy.context.scene;ao=bpy.data.objects['rig'];bo=bpy.data.objects['cuerpo'];pb=ao.pose.bones;B=ao.data.bones
+bpy.ops.wm.open_mainfile(filepath=R+'leo2.blend');sc=bpy.context.scene;ao=bpy.data.objects['rig'];bo=bpy.data.objects['cuerpo'];pb=ao.pose.bones;B=ao.data.bones
 for p in pb:p.rotation_mode='QUATERNION'
 up=lambda:bpy.context.view_layer.update()
 rest={b.name:b.matrix_local.copy() for b in B};H0=lambda n:rest[n].translation.copy()
@@ -390,7 +390,7 @@ c=bpy.data.cameras.new('c');c.lens=58;co=bpy.data.objects.new('c',c);sc.collecti
 def orbit(k):
     a=ang+rad(16)*(k-.5);co.location=(dist*math.sin(a),-dist*math.cos(a),cz_);co.rotation_euler=(V3(0,dict(legext=-.28,legpress=.12,pulldown=-.2,chestpress=.1,bench=.3,hipthrust=.02,cablerow=-.3,legcurl=-.02,abductor=.12,pushdown=-.25,calf=-.2,pecdeck=.12,deadlift=.08,rdl=.06,row=.0).get(EX,.05),tz)-co.location).to_track_quat('-Z','Y').to_euler()
 sc.render.engine='CYCLES';sc.cycles.samples=SP;sc.cycles.use_denoising=True;sc.cycles.max_bounces=4;sc.render.use_persistent_data=True;sc.render.resolution_x=WI;sc.render.resolution_y=WI*2//3;c.sensor_fit='VERTICAL';c.sensor_height=36;sc.view_settings.view_transform='Standard'
-os.makedirs(R+'outl/'+EX,exist_ok=True);t0=time.time()
+os.makedirs(R+'outf/'+EX,exist_ok=True);t0=time.time()
 for i in range(NF):
-    kk=(1-math.cos(math.pi*i/max(1,NF-1)))/2;f(kk);orbit(kk);sc.render.filepath=f'{R}outl/{EX}/{i:02d}.png';bpy.ops.render.render(write_still=True)
+    kk=(1-math.cos(math.pi*i/max(1,NF-1)))/2;f(kk);orbit(kk);sc.render.filepath=f'{R}outf/{EX}/{i:02d}.png';bpy.ops.render.render(write_still=True)
 print('seg',round(time.time()-t0,1))

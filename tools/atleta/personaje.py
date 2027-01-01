@@ -23,11 +23,11 @@ target('macrodetails/proportions/male-young-maxmuscle-averageweight-idealproport
 for s in 'lr':
     for n,w in (('upperarm-muscle-incr',.95),('upperarm-shoulder-muscle-incr',.6),('lowerarm-muscle-incr',.8),('upperleg-muscle-incr',.6),('lowerleg-muscle-incr',.95)):target(f'armslegs/{s}-{n}',w)
 for n,w in (('torso/torso-muscle-pectoral-incr',.6),('torso/torso-muscle-dorsi-incr',.45),('torso/torso-vshape-incr',.15),('stomach/stomach-tone-incr',.5),('hip/hip-scale-horiz-decr',.25)):target(n,w)
-E_=[('head/head-oval',.35),('head/head-age-decr',.35),('chin/chin-width-decr',.4),('chin/chin-triangle',.25),('chin/chin-bones-incr',.35),('chin/chin-prominent-incr',.2),('nose/nose-scale-vert-decr',.35),('nose/nose-scale-horiz-decr',.85),('nose/nose-flaring-decr',.7),('nose/nose-point-width-decr',.6),('nose/nose-point-up',.35),('nose/nose-nostrils-width-decr',.4),('mouth/mouth-angles-up',1.1),('mouth/mouth-scale-horiz-incr',.25),('neck/neck-scale-horiz-incr',.3),('cheek/l-cheek-volume-incr',.15),('cheek/r-cheek-volume-incr',.15),('mouth/mouth-lowerlip-volume-decr',.6),('mouth/mouth-upperlip-volume-decr',.6),('mouth/mouth-lowerlip-height-decr',.6),('mouth/mouth-upperlip-height-decr',.6)]
-for q in 'lr':E_+=[(f'eyes/{q}-eye-scale-incr',1.35),(f'eyes/{q}-eye-height2-incr',1.15),(f'eyes/{q}-eye-height1-incr',.8),(f'eyes/{q}-eye-height3-incr',.8),(f'eyes/{q}-eye-bag-decr',.6),(f'ears/{q}-ear-wing-decr',.3)]
+E_=[('head/head-invertedtriangular',.55),('head/head-oval',.3),('head/head-age-decr',.7),('chin/chin-width-decr',.6),('chin/chin-triangle',.45),('chin/chin-height-decr',.9),('mouth/mouth-trans-up',.75),('mouth/mouth-trans-backward',.25),('chin/chin-bones-incr',.35),('chin/chin-prominent-incr',.2),('nose/nose-scale-vert-decr',.15),('nose/nose-hump-decr',.3),('nose/nose-nostrils-angle-up',.2),('nose/nose-scale-depth-decr',.15),('nose/nose-scale-horiz-decr',1.1),('nose/nose-flaring-decr',.7),('nose/nose-point-width-decr',.6),('nose/nose-point-up',.35),('nose/nose-nostrils-width-decr',.4),('mouth/mouth-angles-up',1.1),('mouth/mouth-scale-horiz-incr',.25),('neck/neck-scale-horiz-incr',.3),('cheek/l-cheek-volume-decr',.35),('cheek/r-cheek-volume-decr',.35),('mouth/mouth-lowerlip-volume-decr',.6),('mouth/mouth-upperlip-volume-decr',.6),('mouth/mouth-lowerlip-height-decr',.6),('mouth/mouth-upperlip-height-decr',.6)]
+for q in 'lr':E_+=[(f'eyes/{q}-eye-scale-incr',2.0),(f'eyes/{q}-eye-height2-incr',1.5),(f'eyes/{q}-eye-height1-incr',.8),(f'eyes/{q}-eye-height3-incr',.8),(f'eyes/{q}-eye-bag-decr',1.2),(f'ears/{q}-ear-wing-decr',.3)]
 for n,w in E_:target(n,w)
 # cabeza un poco más grande, como en el dibujo
-_sk=json.load(open(D+'rigs/default.mhskel'))['joints'];nk=V[_sk['neck01____head']].mean(0);hd_=V[_sk['head____head']].mean(0);k_=np.clip((V[:,1]-nk[1])/(hd_[1]-nk[1]+.25),0,1);k_=k_*k_*(3-2*k_)*(abs(V[:,0])<1.6);V=V+(V-np.array([0,hd_[1]-.1,hd_[2]]))*(.13*k_)[:,None]
+_sk=json.load(open(D+'rigs/default.mhskel'))['joints'];nk=V[_sk['neck01____head']].mean(0);hd_=V[_sk['head____head']].mean(0);k_=np.clip((V[:,1]-nk[1])/(hd_[1]-nk[1]+.25),0,1);k_=k_*k_*(3-2*k_)*(abs(V[:,0])<1.6);V=V+(V-np.array([0,hd_[1]-.1,hd_[2]]))*(.17*k_)[:,None]
 W=json.load(open(D+'rigs/default_weights.mhw'))['weights'];mx=max(i for v in W.values() for i,_ in v);print('pesos hasta',mx,'de',len(V))
 sk=json.load(open(D+'rigs/default.mhskel'));J={k:V[v].mean(0) for k,v in sk['joints'].items()}
 floor=V[[i for n,f in F if n=='body' for i in f],1].min()
@@ -116,7 +116,12 @@ for _ in range(2):
     A=np.zeros_like(Q);np.add.at(A,E[:,0],Q[E[:,1]]);np.add.at(A,E[:,1],Q[E[:,0]]);Q=.6*Q+.4*A/deg
 C=C*(1-fade[:,None]*.7)+Q*fade[:,None]*.7
 C=C+N*(cl*np.where(torso>0,fl,.004))[:,None]
-_a=me.attributes.new('ropa','FLOAT','POINT');_a.data.foreach_set('value',np.clip(ropa,-.1,.2));me.vertices.foreach_set('co',C.ravel());me.update()
+_a=me.attributes.new('ropa','FLOAT','POINT');_a.data.foreach_set('value',np.clip(ropa,-.1,.2))
+def recta(p,q):
+    L=math.hypot(q[0]-p[0],q[1]-p[1]);return ((x-p[0])*(q[1]-p[1])-(z-p[1])*(q[0]-p[0]))/L
+_r=recta((.060,nb_.z+.035),(sz.x-.012,chest+.035));_c=recta((.135,chest+.02),(.108,hem));_r=np.where((ropa>0)&(torso>0),_r,.1);_c=np.where((torso>0)&(armw<.3)&(z<chest+.03),_c,.1)
+for nm_,v_ in (('ranglan',_r),('costado',_c)):_a=me.attributes.new(nm_,'FLOAT','POINT');_a.data.foreach_set('value',np.clip(v_,-.1,.1))
+me.vertices.foreach_set('co',C.ravel());me.update()
 for f in me.polygons:f.use_smooth=True
 so,su=mesh('short',short,P)
 corta(so,top,False);corta(so,bot,True);bpy.context.view_layer.objects.active=so;md=so.modifiers.new('a','SUBSURF');md.levels=1;bpy.ops.object.modifier_apply(modifier='a')
@@ -176,11 +181,30 @@ def shoe(sd):
     for v,nn in zip(me.vertices,ns):
         v.co+=nn*.009
         if v.co.z<.03:
-            k=(v.co.y-y0)/(y1-y0);v.co.x+=nn.x*.005;v.co.y+=nn.y*.005;v.co.z=max(v.co.z,.014*max(0,1-k*5)**2)
+            k=(v.co.y-y0)/(y1-y0);w_=.008 if v.co.z>.006 else .003;v.co.x+=nn.x*w_;v.co.y+=nn.y*w_;v.co.z=max(v.co.z,.016*max(0,1-k*5)**2)
             if v.co.z<.008 and k>.2:v.co.z=0
-    for nm,c,ro in (('zapatilla',(.035,.034,.038),.6),('suela',(.78,.76,.76),.5),('franja',(.22,.22,.24),.5)):o.data.materials.append(mat(nm,c,ro)[0])
-    for f in me.polygons:
-        f.use_smooth=True;c=f.center;k=(c.y-y0)/(y1-y0);f.material_index=1 if c.z<.027 else 2 if abs((c.z-.05)-(k-.5)*.16)<.006 and .36<k<.72 and abs(f.normal.x)>.5 else 0
+    for v in me.vertices:
+        if v.co.z<.013 and (v.co.y-y0)/(y1-y0)>.16:v.co.z=0
+    me.update();F_={k_:me.attributes.new(k_,'FLOAT','POINT') for k_ in ('suela','talon','franja')}
+    for v in me.vertices:
+        k=(v.co.y-y0)/(y1-y0);z_=v.co.z;F_['suela'].data[v.index].value=.029+.012*max(0,k-.55)+.010*max(0,.16-k)*3-z_;F_['talon'].data[v.index].value=min((k-.70)*.25,.090-(1-k)*.14-z_);F_['franja'].data[v.index].value=(z_-.050)-(k-.5)*.10 if .36<k<.72 and abs(v.normal.x)>.35 else .1
+    zm_,zb=mat('zapatilla',(.022,.021,.024),.6);zt=zm_.node_tree;gt=lambda a_:math_(zt,'GREATER_THAN',attr(zt,a_),0.0);c_=mixc(zt,math_(zt,'COMPARE',attr(zt,'franja'),0.0,.0035),(.022,.021,.024),(.16,.16,.175));c_=mixc(zt,gt('talon'),c_,(.16,.16,.175));c_=mixc(zt,gt('suela'),c_,(.74,.71,.70));zt.links.new(c_,zb.inputs['Base Color']);me.materials.append(zm_)
+    for f in me.polygons:f.use_smooth=True
+    from mathutils.bvhtree import BVHTree as _B
+    bb=_B.FromObject(o,bpy.context.evaluated_depsgraph_get());VL=[];FL=[]
+    for i in range(5):
+        yy=y0+(y1-y0)*(.37+.062*i);xs=[v.co.x for v in me.vertices if abs(v.co.y-yy)<.006];xm=(min(xs)+max(xs))/2;hw=(.021-.0012*i)
+        for cr_ in (1,-1):
+            pts=[]
+            for j in range(9):
+                u=j/8*2-1;h=bb.ray_cast(Vector((xm+u*hw,yy+cr_*u*.007,.4)),Vector((0,0,-1)))[0]
+                if h:pts.append(h+Vector((0,0,.0022)))
+            b0=len(VL)
+            for j,p in enumerate(pts):
+                for r_ in range(6):an=2*math.pi*r_/6;VL.append(p+Vector((0,math.cos(an)*.0027,math.sin(an)*.0022)))
+            for j in range(len(pts)-1):
+                for r_ in range(6):FL.append((b0+j*6+r_,b0+j*6+(r_+1)%6,b0+(j+1)*6+(r_+1)%6,b0+(j+1)*6+r_))
+    lm=bpy.data.meshes.new('cordon');lm.from_pydata(VL,[],FL);lo_=bpy.data.objects.new('cordon.'+sd,lm);sc.collection.objects.link(lo_);lm.materials.append(mat('cordon',(.10,.10,.11),.7)[0]);lo_.vertex_groups.new(name='foot.'+sd).add(list(range(len(VL))),1,'REPLACE');lo_.parent=ao;lo_.modifiers.new('rig','ARMATURE').object=ao
     vg=o.vertex_groups.new(name='foot.'+sd);vg.add(list(range(len(me.vertices))),1,'REPLACE');o.parent=ao;o.modifiers.new('rig','ARMATURE').object=ao
 for side in 'lr':
     eo,_=mesh('ojo-'+side,[f for n,f in F if n==f'helper-{side}-eye'],P);eo.parent=ao;eo.modifiers.new('rig','ARMATURE').object=ao
@@ -189,12 +213,27 @@ def mat(n,col,rough,**k):
     m=bpy.data.materials.new(n);m.use_nodes=True;b=m.node_tree.nodes['Principled BSDF'];b.inputs['Base Color'].default_value=(*col,1);b.inputs['Roughness'].default_value=rough
     for a,v in k.items():b.inputs[a].default_value=v
     return m,b
+def attr(t,nm):
+    q=t.nodes.new('ShaderNodeAttribute');q.attribute_name=nm;return q.outputs[2]
+def mixc(t,f,a,b_):
+    q=t.nodes.new('ShaderNodeMix');q.data_type='RGBA';t.links.new(f,q.inputs[0])
+    for i_,v in ((6,a),(7,b_)):
+        if isinstance(v,tuple):q.inputs[i_].default_value=(*v[:3],1)
+        else:t.links.new(v,q.inputs[i_])
+    return q.outputs[2]
+def math_(t,op,a,b_,c_=None):
+    q=t.nodes.new('ShaderNodeMath');q.operation=op
+    for i_,v in enumerate((a,b_,c_)):
+        if v is None:continue
+        if isinstance(v,(int,float)):q.inputs[i_].default_value=v
+        else:t.links.new(v,q.inputs[i_])
+    return q.outputs[0]
 AMB=dict(persona=(.74,.30,.145,1),deporte=(.52,.27,.165,1),gris=(.56,.57,.6,1),grafito=(.045,.05,.06,1))[DI];sm,b=mat('piel',AMB[:3],(.5 if not MANI else .55));b.inputs['Subsurface Weight'].default_value=.12;b.inputs['Subsurface Radius'].default_value=(.02,.008,.004)
 nt=sm.node_tree;nz=nt.nodes.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=90;bp=nt.nodes.new('ShaderNodeBump');bp.inputs['Strength'].default_value=0;nt.links.new(nz.outputs[0],bp.inputs['Height']);nt.links.new(bp.outputs[0],b.inputs['Normal'])
 # músculo que trabaja: atributo 'mu' (0 a 1), lo llena cada ejercicio
 mu=bo.data.attributes.new('mu','FLOAT','POINT');ma=nt.nodes.new('ShaderNodeAttribute');ma.attribute_name='mu';mx2=nt.nodes.new('ShaderNodeMix');mx2.data_type='RGBA';mx2.inputs[7].default_value=(.8,.03,.015,1);nt.links.new(ma.outputs[2],mx2.inputs[0]);mx2.inputs[6].default_value=AMB;nt.links.new(mx2.outputs[2],b.inputs['Base Color']);b.inputs['Emission Color'].default_value=(1,.03,.01,1);ml=nt.nodes.new('ShaderNodeMath');ml.operation='MULTIPLY';ml.inputs[1].default_value=.55;nt.links.new(ma.outputs[2],ml.inputs[0]);nt.links.new(ml.outputs[0],b.inputs['Emission Strength'])
 bo.data.materials.append(sm);po and po.data.materials.append(mat('tela2',(.86,.86,.86),.85)[0]);so.data.materials.append(mat('tela',(.034,.031,.034),.8)[0])
-eyeM,eb=mat('ojo',(.8,.8,.8),.12);et=eyeM.node_tree;ge=et.nodes.new('ShaderNodeAttribute');ge.attribute_name='iris';rp=et.nodes.new('ShaderNodeValToRGB');rp.color_ramp.interpolation='CONSTANT';e=rp.color_ramp.elements;e[0].color=(.004,.004,.004,1);e[1].position=.62;e[1].color=(.82,.82,.8,1);e[1].position=.66;q=e.new(.34);q.color=(.13,.045,.014,1);et.links.new(ge.outputs[2],rp.inputs[0]);et.links.new(rp.outputs[0],eb.inputs['Base Color'])
+eyeM,eb=mat('ojo',(.8,.8,.8),.12);et=eyeM.node_tree;ge=et.nodes.new('ShaderNodeAttribute');ge.attribute_name='iris';rp=et.nodes.new('ShaderNodeValToRGB');rp.color_ramp.interpolation='CONSTANT';e=rp.color_ramp.elements;e[0].color=(.004,.004,.004,1);e[1].position=.62;e[1].color=(.82,.82,.8,1);e[1].position=.70;q=e.new(.40);q.color=(.11,.036,.011,1);et.links.new(ge.outputs[2],rp.inputs[0]);et.links.new(rp.outputs[0],eb.inputs['Base Color'])
 for o in sc.objects:
     if o.name.startswith('ojo'):
         vs=o.data.vertices;c=sum((v.co for v in vs),Vector())/len(vs);r_=max((v.co-c).length for v in vs);md=o.modifiers.new('x','SUBSURF');md.levels=2;bpy.context.view_layer.objects.active=o;o.modifiers.move(1,0);bpy.ops.object.modifier_apply(modifier='x');vs=o.data.vertices;a=o.data.attributes.new('iris','FLOAT','POINT')
@@ -211,27 +250,12 @@ X,Y,Zz=abs(co[:,0]),co[:,1],co[:,2];fy=min(P[i].y for i in used if P[i].z>ht-.16
 ez=ex.z;dz=ht-ez
 line_=ez+.064-.012*st(X,.02,.05)-.045*st(X,.05,.068)*st(Y,fy+.04,fy+.07)-.055*st(Y,fy+.085,fy+.115);ear=np.exp(-(((Y-(fy+.128))/.030)**4+((Zz-(ez-.018))/.043)**4))*(X>.066)
 hair=st(Zz,line_-.003,line_+.004)*(1-np.clip(ear*1.6,0,1))*st(Zz,ez-.085,ez-.075)*(Zz>ez-.1)
-lips=np.exp(-((X/.027)**4+((Zz-(ez-.083))/.0085)**4))*(Y<fy+.04)
-amt=.012*hair*(.35+.65*st(Zz,ez,ez+.06));co=co+no*amt[:,None];me.vertices.foreach_set('co',co.ravel());me.update()
+lips=np.exp(-((X/.027)**4+((Zz-(ez-.077))/.0085)**4))*(Y<fy+.04)
+amt=.022*hair*(.25+.75*st(Zz,ez+.005,ez+.075));co=co+no*amt[:,None];me.vertices.foreach_set('co',co.ravel());me.update()
 at=me.attributes.new('pelo','FLOAT','POINT');at.data.foreach_set('value',hair);at=me.attributes.new('labio','FLOAT','POINT');at.data.foreach_set('value',lips)
-HA=(.042,.024,.017);hm_,hb=mat('pelo',HA,.62);N_=nt.nodes;K=nt.links.new
-def attr(t,nm):
-    q=t.nodes.new('ShaderNodeAttribute');q.attribute_name=nm;return q.outputs[2]
-def mixc(t,f,a,b_):
-    q=t.nodes.new('ShaderNodeMix');q.data_type='RGBA';t.links.new(f,q.inputs[0])
-    for i_,v in ((6,a),(7,b_)):
-        if isinstance(v,tuple):q.inputs[i_].default_value=(*v[:3],1)
-        else:t.links.new(v,q.inputs[i_])
-    return q.outputs[2]
-def math_(t,op,a,b_,c_=None):
-    q=t.nodes.new('ShaderNodeMath');q.operation=op
-    for i_,v in enumerate((a,b_,c_)):
-        if v is None:continue
-        if isinstance(v,(int,float)):q.inputs[i_].default_value=v
-        else:t.links.new(v,q.inputs[i_])
-    return q.outputs[0]
-TE=(.058,.054,.060);ro=attr(nt,'ropa');lb=math_(nt,'MULTIPLY',attr(nt,'labio'),.28);skc=mixc(nt,lb,AMB,(.50,.13,.085));skc=mixc(nt,attr(nt,'pelo'),skc,HA)
-cos_=math_(nt,'COMPARE',ro,.016,.0011);tel=mixc(nt,cos_,TE,(.10,.095,.10));dentro=math_(nt,'GREATER_THAN',ro,0.0);col=mixc(nt,dentro,skc,tel);mm=math_(nt,'MULTIPLY',attr(nt,'mu'),.85);K(mixc(nt,mm,col,(.8,.03,.015)),b.inputs['Base Color']);K(math_(nt,'ADD',.5,math_(nt,'MULTIPLY',dentro,.3)),b.inputs['Roughness'])
+HA=(.040,.023,.016);hm_,hb=mat('pelo',HA,.6);N_=nt.nodes;K=nt.links.new
+TE=(.040,.036,.040);ro=attr(nt,'ropa');lb=math_(nt,'MULTIPLY',attr(nt,'labio'),.28);skc=mixc(nt,lb,AMB,(.50,.13,.085));skc=mixc(nt,attr(nt,'pelo'),skc,HA)
+cos_=math_(nt,'MAXIMUM',math_(nt,'COMPARE',ro,.016,.0011),math_(nt,'MAXIMUM',math_(nt,'COMPARE',attr(nt,'ranglan'),0.0,.0013),math_(nt,'COMPARE',attr(nt,'costado'),0.0,.0011)));tel=mixc(nt,cos_,TE,(.10,.095,.10));dentro=math_(nt,'GREATER_THAN',ro,0.0);col=mixc(nt,dentro,skc,tel);mm=math_(nt,'MULTIPLY',attr(nt,'mu'),.85);K(mixc(nt,mm,col,(.8,.03,.015)),b.inputs['Base Color']);K(math_(nt,'ADD',.5,math_(nt,'MULTIPLY',dentro,.3)),b.inputs['Roughness'])
 from mathutils.bvhtree import BVHTree
 bv=BVHTree.FromPolygons([v.co.copy() for v in me.vertices],[tuple(f.vertices) for f in me.polygons if all(me.vertices[i].co.z>ez-.17 for i in f.vertices)])
 def pega(o,m_):
@@ -243,7 +267,7 @@ def mechon(VV,FF,pts,nrm,w,th):
     # cinta gruesa que se afina hacia la punta
     R_=8;b0=len(VV);M=len(pts)
     for i,p in enumerate(pts):
-        u=i/(M-1);d=(pts[min(i+1,M-1)]-pts[max(i-1,0)]).normalized();a=d.cross(nrm[i]).normalized();c=a.cross(d).normalized();q=max(.05,(1-u**3.2)*(.8+.5*u*(1-u)*2))
+        u=i/(M-1);d=(pts[min(i+1,M-1)]-pts[max(i-1,0)]).normalized();a=d.cross(nrm[i]).normalized();c=a.cross(d).normalized();q=max(.03,(1-u**2.1)*(.75+.9*u*(1-u)*2))
         for r in range(R_):
             an=2*math.pi*r/R_;VV.append(p+a*math.cos(an)*w*q+c*math.sin(an)*th*q)
     for i in range(M-1):
@@ -251,15 +275,15 @@ def mechon(VV,FF,pts,nrm,w,th):
     FF.append(tuple(b0+r for r in range(R_))[::-1]);FF.append(tuple(b0+(M-1)*R_+r for r in range(R_)))
 random.seed(11);VV=[];FF=[];cr=Vector((.012,fy+.125,ht+.01));ra=[];cand=[i for i in range(m_) if hair[i]>.9];random.shuffle(cand)
 for i in cand:
-    p=Vector(co[i]);tp=max(0,min(1,(p.z-(ez+.035))/.05));gap=.0165+.0065*tp
+    p=Vector(co[i]);tp=max(0,min(1,(p.z-(ez+.035))/.05));gap=.0140+.0045*tp
     if any((p-q).length<gap for q in ra):continue
     ra.append(p);nn=Vector(no[i]).normalized();fl_=p-cr;fl_=fl_-nn*fl_.dot(nn);front=max(0,min(1,(fy+.075-p.y)/.05))
     if fl_.length<.02:fl_=Vector((random.uniform(-1,1),random.uniform(-1,1),0))
-    fl_=fl_.normalized()+Vector((random.uniform(-.55,.55),random.uniform(-.3,.3),random.uniform(-.2,.2)))*(.5+.5*tp);side=1 if p.x>.006 else -1
+    fl_=fl_.normalized()+noise.noise_vector(p*14)*(.55+.75*tp)+Vector((random.uniform(-1,1),random.uniform(-1,1),0))*.16;side=1 if p.x>.006 else -1
     if front>0:fl_+=Vector((side*.9,-.3,-.25))*front
-    L_=(.026+.058*tp)*random.uniform(.8,1.2);lift=.10+.62*tp*random.uniform(.6,1.1);d=(fl_.normalized()+nn*lift).normalized();pts=[p-nn*.004];nr=[nn];curl=Vector((random.uniform(-1,1),random.uniform(-1,1),random.uniform(-.3,.3)))*(.08+.2*tp)
-    for k in range(9):
-        d=(d+Vector((0,0,-.17-.05*front))+curl).normalized();q=pts[-1]+d*L_/9;lo,nq,_,ds=bv.find_nearest(q)
+    L_=(.030+.062*tp)*random.uniform(.8,1.2);lift=.12+.62*tp*random.uniform(.5,1.15);tw_=(1 if noise.noise(p*17+Vector((3,1,7)))>0 else -1)*random.uniform(.5,1.0)*(.45+.55*tp);ph_=random.uniform(-.5,.7);d=(fl_.normalized()+nn*lift).normalized();pts=[p-nn*.004];nr=[nn];curl=Vector((random.uniform(-1,1),random.uniform(-1,1),random.uniform(-.3,.3)))*(.08+.2*tp)
+    for k in range(11):
+        d=(d+Vector((0,0,-.13-.05*front))+curl*.25+d.cross(nn)*.30*tw_*math.cos(ph_+k*.42)+nn*(.13*(k>7))).normalized();q=pts[-1]+d*L_/11;lo,nq,_,ds=bv.find_nearest(q)
         if lo is not None:
             h_=(q-lo).dot(nq);mn=.004+.004*tp
             if h_<mn:q+=nq*(mn-h_)
@@ -267,7 +291,7 @@ for i in cand:
         else:nr.append(nn)
         if q.z<ez+.040 and q.y<fy+.05:break
         pts.append(q)
-    if len(pts)>4:mechon(VV,FF,pts,nr[:len(pts)],(.0135+.0085*tp)*random.uniform(.85,1.2),.0055+.0045*tp)
+    if len(pts)>4:mechon(VV,FF,pts,nr[:len(pts)],(.0125+.0060*tp)*random.uniform(.8,1.25),.0042+.0030*tp)
 print('mechones',len(ra));ho=malla('mechones',VV,FF);pega(ho,hm_);ho.modifiers.new('s','SUBSURF').render_levels=1
 # cejas gruesas, pegadas a la frente
 VV=[];FF=[]
@@ -276,7 +300,7 @@ for sg in (1,-1):
     for k in range(11):
         u=k/10;xx=ex.x-.021+.050*u;zz=ez+.0275+.0125*math.sin(min(1,u/.68)*math.pi/2)-.012*max(0,u-.62)/.38;h_=bv.ray_cast(Vector((sg*xx,fy-.1,zz)),Vector((0,1,0)))
         if h_[0]:pts.append(h_[0]+h_[1]*.0012);nr.append(h_[1])
-    mechon(VV,FF,pts,nr,.0080,.0034)
+    mechon(VV,FF,pts,nr,.0088,.0034)
 pega(malla('cejas',VV,FF),hm_)
 # pestañas, brillo de los ojos y aros
 ng,_g=mat('pestana',(.006,.004,.004),.6);wh,wb=mat('brillo',(1,1,1),.3);wb.inputs['Emission Color'].default_value=(1,1,1,1);wb.inputs['Emission Strength'].default_value=1
@@ -304,7 +328,7 @@ def caja(nm,c,hx_,hy_,hz_,m_):
     o=malla(nm,[c+si*a*hx_+ax*b_*hy_+dn*c_*hz_ for a in (-1,1) for b_ in (-1,1) for c_ in (-1,1)],[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]);q=o.modifiers.new('b','BEVEL');q.width=.003;q.segments=3;brazo(o,m_)
 caja('caja',cc+dn*(rb_+.005),.0155,.0185,.0055,bm_);caja('pantalla',cc+dn*(rb_+.0088),.0125,.0155,.0025,pt_)
 # el short también deja ver el músculo
-st_=so.data.materials[0].node_tree;fr_=math_(st_,'MULTIPLY',math_(st_,'COMPARE',attr(st_,'raya'),0.0,.0095),math_(st_,'GREATER_THAN',attr(st_,'lado'),.25));st_.links.new(mixc(st_,fr_,(.020,.019,.022),(.24,.23,.24)),st_.nodes['Principled BSDF'].inputs['Base Color'])
+st_=so.data.materials[0].node_tree;fr_=math_(st_,'MULTIPLY',math_(st_,'COMPARE',attr(st_,'raya'),0.0,.0095),math_(st_,'GREATER_THAN',attr(st_,'lado'),.25));st_.links.new(mixc(st_,fr_,(.024,.022,.025),(.17,.16,.17)),st_.nodes['Principled BSDF'].inputs['Base Color'])
 sa=so.data.attributes.new('mu','FLOAT','POINT');sn=so.data.materials[0].node_tree;q=sn.nodes.new('ShaderNodeAttribute');q.attribute_name='mu';pb_=sn.nodes['Principled BSDF'];pb_.inputs['Emission Color'].default_value=(1,.03,.01,1);ml=sn.nodes.new('ShaderNodeMath');ml.operation='MULTIPLY';ml.inputs[1].default_value=.75;sn.links.new(q.outputs[2],ml.inputs[0]);sn.links.new(ml.outputs[0],pb_.inputs['Emission Strength'])
-bpy.ops.wm.save_as_mainfile(filepath='/tmp/claude-0/s/311770458818/scratchpad/tresd/leo.blend')
+bpy.ops.wm.save_as_mainfile(filepath='/tmp/claude-0/s/311770458818/scratchpad/tresd/leo2.blend')
 print('listo',len(bo.data.vertices),'huesos',len(ar.bones))
