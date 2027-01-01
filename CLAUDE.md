@@ -17,20 +17,26 @@ App web de registro de gym para iPhone y Android, con cuentas de alumnos y profe
 - Pregunta siempre antes de: gastar o cobrar dinero, contratar o cambiar planes, borrar o arriesgar datos de alguien, cambiar quién puede ver datos personales, trámites legales, mandar mensajes a otras personas o hacer público el repositorio.
 
 ## Agentes
-La persona les puso nombre para reconocerlos: **Vigía** (cada hora, en GitHub), **Doctor** (revisión diaria), **Inspector** (revisión semanal), **Centinela** (busca vulnerabilidades) y **Escudo** (las repara), **Cartero** (ordena su correo) y **Midas** (AdMidas, en otra sesión). Empieza cada informe con ese nombre.
+La persona les puso nombre para reconocerlos: **Vigía** (cada hora, en GitHub), **Doctor** (revisión diaria), **Inspector** (revisión semanal), **Centinela** (busca vulnerabilidades), **Escudo** (las repara), **Cartero** (ordena su correo) y **Midas** (AdMidas, en otra sesión). Empieza cada informe con ese nombre.
+
+Doctor, Inspector, Centinela y Escudo corren cada vez en una sesión nueva en la nube y no ven los chats anteriores:
+- Empieza leyendo sus últimas entradas en `interno.bitacora` (Supabase, proyecto de `js/config.js`) y las de los demás. Es privada: ahí van los hallazgos abiertos.
+- Termina agregando una entrada `informe` en estado `cerrado`, corta y sin datos personales.
+- Herramientas de Android: Node 24 y el SDK se bajan de dl.google.com. La llave de firma la tiene solo el dueño, así que no puedes publicar el instalador: pruébalo con la rama `prueba-android` y avisa que falta firmarlo.
+- Puede haber otro agente o sesión subiendo cambios: `git pull --rebase` antes de subir.
 
 ## Revisión diaria (Doctor)
 Objetivo: que la app funcione siempre. Corta y barata; si todo está bien, termina en minutos.
 1. `git pull` en `main` y `node .github/vigia.mjs` sin `GITHUB_TOKEN`. El mismo vigía corre cada hora en GitHub y, si algo falla, abre un issue con la etiqueta `vigia`. Comprueba que su última corrida sea de hace menos de 6 horas.
 2. Errores del servidor desde la última revisión: registros de Supabase con error (cuentas, base de datos, función `avisos`) y reloj `avisos-1paso`. Solo totales y mensajes de error, nunca datos de personas.
 3. Si cambió algo en `main` o hubo fallas: `npm test`, `npm run e2e` y `supabase/prueba.sh`.
-4. Error comprobado: corrígelo con su prueba, sube la versión, publica y verifica en la web. Si cambió la app, arma también el instalador de Android si está la llave de firma; si no está, dilo.
+4. Error comprobado: corrígelo con su prueba, sube la versión, publica y verifica en la web. Si cambió la app, avisa que falta firmar el instalador de Android (la llave la tiene el dueño).
 5. Si el arreglo no es seguro, vuelve a la última versión que funcionaba (un commit que revierte, nunca `push --force` en `main`) y avisa.
 6. Lo que pide permiso sigue pidiéndolo (ver Autorización). No cambies diseño ni comportamiento, y no toques `admidas/`.
 7. Informe de una línea si todo está bien.
 
 ## Seguridad (Centinela y Escudo)
-Centinela busca y no cambia nada; Escudo comprueba por su cuenta y repara. Los hallazgos abiertos se cuentan solo en el chat: este repositorio, sus issues y sus commits son públicos.
+Centinela busca y no cambia nada; Escudo comprueba por su cuenta y repara. Los hallazgos abiertos van solo en `interno.bitacora` y en el informe al dueño: este repositorio, sus issues y sus commits son públicos.
 Qué mirar, rotando:
 1. **Permisos del servidor:** políticas RLS, funciones `security definer`, quién puede llamarlas y qué devuelven. Corre `supabase/prueba.sh` y los avisos de seguridad de Supabase.
 2. **Separación entre personas:** que un alumno, un profe ajeno o alguien sin cuenta no vea ni cambie datos de otros.

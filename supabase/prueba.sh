@@ -10,7 +10,7 @@ insert into auth.users select ('00000000-0000-0000-0000-00000000000'||i)::uuid, 
 -- Como en Supabase: cada tabla y función nueva nace con todos los permisos.
 alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant all on functions to anon, authenticated;
 E
-cat tablas.sql profes.sql verificacion.sql verificacion.sql avisos.sql avisos.sql noticias.sql noticias.sql fotos.sql fotos.sql; cat <<'E'
+cat tablas.sql profes.sql verificacion.sql verificacion.sql avisos.sql avisos.sql noticias.sql noticias.sql fotos.sql fotos.sql interno.sql interno.sql; cat <<'E'
 \set D '''00000000-0000-0000-0000-000000000005'''
 \set P '''00000000-0000-0000-0000-000000000001'''
 \set A '''00000000-0000-0000-0000-000000000002'''
@@ -57,6 +57,7 @@ set role authenticated; set x.uid=:P; select v(not soy_dueno(),'un profe no es d
 set x.uid=:D; select v(soy_dueno(),'reconoce al dueño'); select publicar_noticia(' Hola ','Texto'); select falla($$select publicar_noticia(' ','b')$$,'noticia con titulo');
 reset role; set role anon; select v((select titulo='Hola' from noticias),'todos leen noticias'), falla('delete from noticias','nadie las borra'), falla($$select publicar_noticia('a','b')$$,'sin cuenta no publica'); reset role; set role authenticated;
 set x.uid=:P; select falla('select borrar_noticia(id) from noticias','un profe no borra'); set x.uid=:D; select borrar_noticia(id) from noticias; select v((select count(*)=0 from noticias),'el dueño borra');
+select falla('select * from interno.bitacora','bitacora cerrada con cuenta'); reset role; set role anon; select falla('select * from interno.bitacora','bitacora cerrada al publico'); reset role; set role authenticated;
 set x.uid=:A; select eliminar_cuenta();
 set role authenticated; set x.uid=''; select eliminar_cuenta(); reset role; select v((select count(*)=4 from auth.users) and (select count(*)=0 from datos) and (select count(*)=0 from vinculos) and (select count(*)=0 from rutinas),'eliminar borra solo lo propio');
 set role anon; select falla('select mis_alumnos()','sin cuenta no lista'), falla('select eliminar_cuenta()','sin cuenta no elimina'), falla('select * from profes','sin cuenta no ve profes'), falla('select por_revisar()','sin cuenta no revisa');
