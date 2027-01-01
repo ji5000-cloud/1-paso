@@ -1,0 +1,18 @@
+ok instalada y abierta
+ok teléfono sdk_gphone64_x86_64
+ok conectado
+Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)
+FALLA page.waitForSelector: Target page, context or browser has been closed
+Call log:
+  - waiting for locator('#en-mail') to be visible
+
+    at /home/runner/work/1-paso/1-paso/movil/prueba.cjs:16:11
+DIAG emulador: 0 | memoria libre: 12166 | sin memoria: 0 
+adb: device 'emulator-5554' not found
+DIAG teléfono: error Command failed: timeout 45 adb wait-for-device && adb shell uptime | app: no
+- waiting for device -
+DIAG caída: error spawnSync /bin/bash ETIMEDOUT
+error: device 'emulator-5554' not found
+adb: device 'emulator-5554' not found
+fin 1
+codigo 1
