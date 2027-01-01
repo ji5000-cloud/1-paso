@@ -1,0 +1,18 @@
+ok instalada y abierta
+ok teléfono sdk_gphone64_x86_64
+ok conectado
+Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)
+ok reconoce que está instalada
+ok pantalla encendida al entrenar
+ok alarma programada
+ok pantalla bloqueada
+ok alarma con la pantalla bloqueada
+sonido: AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null forVolume: true stream: STREAM_ALARM(4)
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ok al volver sigue en la serie siguiente
+ok atrás no cierra la app
+ok avisos diarios programados
+ok notificación de prueba
+ok compartir archivo
+TODO BIEN
+fin 0
