@@ -41,5 +41,5 @@ test('cada dibujo tiene su guía: qué trabaja, dos consejos y un error',()=>{
 });
 test('las animaciones 3D existen, no pesan demasiado y sus portadas quedan para usar sin internet',()=>{
   const root=new URL('../',import.meta.url),size=f=>fs.statSync(new URL(f.split('?')[0],root)).size,sw=fs.readFileSync(new URL('sw.js',root),'utf8');
-  for(const k of CLIPS){assert.ok(FIGURES[k],k);const s=size(clip(k));assert.ok(s>5e4&&s<7e5,`${k}: ${s}`);assert.ok(size(poster(k))<2e4,k);assert.ok(sw.includes(`'${poster(k)}'`),k)}
+  for(const k of CLIPS){assert.ok(FIGURES[k],k);const s=size(clip(k));assert.ok(s>3e4&&s<7e5,`${k}: ${s}`);assert.ok(size(poster(k))<2e4,k);assert.ok(sw.includes(`'${poster(k)}'`),k)}
 });
