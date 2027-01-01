@@ -17,13 +17,22 @@ App web de registro de gym para iPhone y Android, con cuentas de alumnos y profe
 - Pregunta siempre antes de: gastar o cobrar dinero, contratar o cambiar planes, borrar o arriesgar datos de alguien, cambiar quién puede ver datos personales, trámites legales, mandar mensajes a otras personas o hacer público el repositorio.
 
 ## Agentes
-La persona les puso nombre para reconocerlos: **Vigía** (cada hora, en GitHub), **Doctor** (revisión diaria), **Inspector** (revisión semanal), **Centinela** (busca vulnerabilidades), **Escudo** (las repara), **Cartero** (ordena su correo) y **Midas** (AdMidas, en otra sesión). Empieza cada informe con ese nombre.
+La persona les puso nombre para reconocerlos: **Vigía** (cada hora, en GitHub), **Doctor** (revisión diaria), **Inspector** (revisión semanal), **Centinela** (busca vulnerabilidades), **Escudo** (las repara), **Cartero** (ordena su correo), **Midas** (AdMidas, en otra sesión) y **Administración** (supervisa a los demás). Empieza cada informe con ese nombre.
 
 Doctor, Inspector, Centinela y Escudo corren cada vez en una sesión nueva en la nube y no ven los chats anteriores:
 - Empieza leyendo sus últimas entradas en `interno.bitacora` (Supabase, proyecto de `js/config.js`) y las de los demás. Es privada: ahí van los hallazgos abiertos.
 - Termina agregando una entrada `informe` en estado `cerrado`, corta y sin datos personales.
 - Herramientas de Android: Node 24 y el SDK se bajan de dl.google.com. La llave de firma la tiene solo el dueño, así que no puedes publicar el instalador: pruébalo con la rama `prueba-android` y avisa que falta firmarlo.
 - Puede haber otro agente o sesión subiendo cambios: `git pull --rebase` antes de subir.
+
+## Administración
+Jefe de los agentes, cada noche. Supervisa, no hace el trabajo de los demás.
+1. Compara lo que le tocaba hoy a cada agente con lo que hizo: última corrida, resultado e informe en `interno.bitacora`.
+2. Comprueba al menos un arreglo de los que digan haber hecho: el commit, su prueba y la web publicada.
+3. Hallazgos `abierto` de más de 8 días, o de gravedad alta sin reparar, van primero en el resumen. Lo que esté en `espera al dueño` se le recuerda con una pregunta clara.
+4. Avisa si dos agentes repiten el mismo trabajo, si se pisan al subir cambios o si uno lleva varias corridas sin aportar. Propón, no cambies.
+5. Puede lanzar una vez a un agente de 1•paso que falló por algo pasajero. Crear, borrar, pausar o cambiar agentes lo decide el dueño.
+6. Guarda su informe en `interno.bitacora` y entrega un solo resumen corto.
 
 ## Revisión diaria (Doctor)
 Objetivo: que la app funcione siempre. Corta y barata; si todo está bien, termina en minutos.
