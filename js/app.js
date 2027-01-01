@@ -114,13 +114,13 @@ const routineStart=()=>`<p>Todavía no tienes una rutina. Créala aquí o súbel
   <button class="wide line" data-act="template">Descargar plantilla de Excel</button>
   <button class="wide line" data-act="tour">Ver cómo se usa</button>
   <button class="wide bare" data-act="sample">Probar con una rutina de ejemplo</button></div>`;
-const emptyRoutine=()=>`<div class="hero">${figureSvg('squat')}</div>${routineStart()}`;
+const emptyRoutine=()=>`<div class="hero">${drawn('squat',!still.matches)}</div>${routineStart()}`;
 const firstName=n=>{const f=String(n).trim().split(/\s+/)[0]??'';return f&&f[0].toLocaleUpperCase('es')+f.slice(1)};
 
 // En pantallas anchas, .side va al lado; en el teléfono, entre el botón principal y los ejercicios.
 function todayView(){
   const now=new Date(), date=now.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'}), s=state.session;
-  if(!state.days.length&&!s) return `<div class="home"><section class="first"><header class="top"><div><h1>Hola${state.profile.name?', '+esc(firstName(state.profile.name)):''}</h1><p class="dim">${date}</p></div></header><div class="hero">${figureSvg('squat',!still.matches)}</div>${routineStart()}</section><aside class="side">${alerts()}${tipCard([],now)}${firstSteps()}${newsCard()}</aside></div>`;
+  if(!state.days.length&&!s) return `<div class="home"><section class="first"><header class="top"><div><h1>Hola${state.profile.name?', '+esc(firstName(state.profile.name)):''}</h1><p class="dim">${date}</p></div></header><div class="hero">${drawn('squat',!still.matches)}</div>${routineStart()}</section><aside class="side">${alerts()}${tipCard([],now)}${firstSteps()}${newsCard()}</aside></div>`;
   const day=s?{id:s.dayId,name:s.dayName,exercises:s.exercises}:dayBy(view.dayId)??core.pickDay(state,now);
   const doneToday=state.history.some(w=>w.dayId===day.id&&new Date(w.end).toDateString()===now.toDateString());
   const go=s?`<div class="panel stack"><b>Entrenamiento en curso: ${esc(s.dayName)}</b><button class="main" data-act="resume">Continuar</button></div>`
@@ -168,7 +168,7 @@ function homeCards(now,day){
 function routineView(){
   if(!state.days.length) return `<header class="top"><h1>Rutina</h1></header>${emptyRoutine()}`;
   return `<header class="top"><h1>Rutina</h1></header>
-  <ul class="exs">${state.days.map((d,i)=>`<li><div class="pic">${d.exercises[0]?pic(d.exercises[0]):figureSvg('generic')}</div><button class="bare grow" style="text-align:left;color:inherit" data-act="openDay" data-id="${esc(d.id)}"><b>${esc(d.name)}</b><span class="dim" style="font-weight:400">${plural(d.exercises.length,'ejercicio','ejercicios')}${d.weekday===null?'':' · '+DAYS[d.weekday]}</span></button>${i?`<button class="bare" data-act="moveDay" data-i="${i}" aria-label="Subir ${esc(d.name)}">↑</button>`:''}</li>`).join('')}</ul>
+  <ul class="exs">${state.days.map((d,i)=>`<li><div class="pic">${d.exercises[0]?pic(d.exercises[0]):drawn('generic')}</div><button class="bare grow" style="text-align:left;color:inherit" data-act="openDay" data-id="${esc(d.id)}"><b>${esc(d.name)}</b><span class="dim" style="font-weight:400">${plural(d.exercises.length,'ejercicio','ejercicios')}${d.weekday===null?'':' · '+DAYS[d.weekday]}</span></button>${i?`<button class="bare" data-act="moveDay" data-i="${i}" aria-label="Subir ${esc(d.name)}">↑</button>`:''}</li>`).join('')}</ul>
   <div class="stack" style="margin-top:14px"><button class="wide" data-act="newDay">Agregar día</button>
   <button class="wide" data-act="pickXlsx">Subir desde Excel</button>
   <button class="wide line" data-act="template">Descargar plantilla de Excel</button></div>`;
@@ -217,7 +217,7 @@ function historyView(){
   return `<header class="top"><h1>Historial</h1></header>
   ${list.length?`<ul class="stack">${list.slice(0,view.shown).map(w=>`<li class="panel"><details><summary><b>${esc(w.dayName)}</b><br><span class="dim">${new Date(w.start).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} · ${plural(w.exercises.reduce((a,e)=>a+e.done.length,0),'serie','series')} · ${Math.max(1,Math.round((w.end-w.start)/60000))} min</span></summary>
   ${w.exercises.map(e=>`<p><b>${esc(e.name)}</b><br><span class="dim">${e.done.map(setText).join(' · ')}</span></p>`).join('')}<button class="bare danger" data-act="delWorkout" data-id="${esc(w.id)}">Borrar</button></details></li>`).join('')}</ul>${list.length>view.shown?'<button class="wide" data-act="more" style="margin-top:12px">Ver más</button>':''}`
-  :`<div class="hero">${figureSvg('deadlift')}</div><p>Aquí verás tus entrenamientos cuando termines el primero.</p>`}`;
+  :`<div class="hero">${drawn('deadlift',!still.matches)}</div><p>Aquí verás tus entrenamientos cuando termines el primero.</p>`}`;
 }
 
 const GEAR=`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="6.6" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" stroke-width="2"/><path stroke-width="3.6" d="${[0,45,90,135,180,225,270,315].map(d=>{const a=d*Math.PI/180,p=r=>`${(12+r*Math.cos(a)).toFixed(2)} ${(12+r*Math.sin(a)).toFixed(2)}`;return `M${p(7.6)}L${p(10.6)}`}).join('')}"/></svg>`;
@@ -327,7 +327,7 @@ function legal(k,after){
 }
 function tour(i=0){
   const [fig,title,text,android]=TOUR[i],end=i===TOUR.length-1;
-  openDlg(`<div class="tour"><div class="hero">${figureSvg(fig,!still.matches)}</div><h2>${title}</h2><p>${ios?text:android??text}</p><div class="steps-dots" role="img" aria-label="Paso ${i+1} de ${TOUR.length}">${TOUR.map((_,k)=>`<i${k===i?' class="on"':''}></i>`).join('')}</div><button class="main" data-dlg="next">${end?'¡A entrenar!':'Siguiente'}</button><div class="row"><button class="bare grow" data-dlg="prev"${i?'':' hidden'}>← Anterior</button><button class="bare grow" data-dlg="skip"${end?' hidden':''}>Saltar</button></div></div>`,
+  openDlg(`<div class="tour"><div class="hero">${drawn(fig,!still.matches)}</div><h2>${title}</h2><p>${ios?text:android??text}</p><div class="steps-dots" role="img" aria-label="Paso ${i+1} de ${TOUR.length}">${TOUR.map((_,k)=>`<i${k===i?' class="on"':''}></i>`).join('')}</div><button class="main" data-dlg="next">${end?'¡A entrenar!':'Siguiente'}</button><div class="row"><button class="bare grow" data-dlg="prev"${i?'':' hidden'}>← Anterior</button><button class="bare grow" data-dlg="skip"${end?' hidden':''}>Saltar</button></div></div>`,
     {next(){if(end){closeDlg();checkTerms()}else tour(i+1)},prev(){tour(i-1)},skip(){closeDlg()}});
 }
 function sessionPanel(){
@@ -477,7 +477,7 @@ function coachView(){
 }
 function contactView(extra=''){
   const c=state.coach,head=`<header class="top"><h1>${c?esc(c.name):'Tu coach'}</h1></header>`;
-  if(!c) return `${isTeacher()?'':head}${mine?.id?'':`<div class="hero">${figureSvg('ohp',!still.matches)}</div>`}${extra}<p>Agrega el WhatsApp y el link de pago de tu coach para escribirle, mandarle tu progreso y pagarle desde aquí.</p><button class="wide" data-act="editCoach">Agregar a mi coach</button>`;
+  if(!c) return `${isTeacher()?'':head}${mine?.id?'':`<div class="hero">${drawn('dbpress',!still.matches)}</div>`}${extra}<p>Agrega el WhatsApp y el link de pago de tu coach para escribirle, mandarle tu progreso y pagarle desde aquí.</p><button class="wide" data-act="editCoach">Agregar a mi coach</button>`;
   const wa=t=>`https://wa.me/${c.phone}${t?`?text=${encodeURIComponent(t)}`:''}`,report=weekReport(state,new Date()),link=(href,t,cls='link')=>`<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${t}</a>`;
   return `${head}${extra}<div class="stack" style="margin-top:14px">${c.phone?link(wa(''),'Escribirle por WhatsApp'):''}
   ${!report?'<p class="dim">Cuando entrenes, podrás mandarle tu progreso de la semana.</p>':c.phone?link(wa(report),'Mandar mi progreso de la semana','link soft'):'<button class="wide" data-act="shareReport">Compartir mi progreso de la semana</button>'}
@@ -506,7 +506,7 @@ function editExercise(day,i){
   openDlg(`<h2>${i<0?'Nuevo ejercicio':'Editar ejercicio'}</h2><div class="stack">
   <div class="hero" id="ex-pic" style="height:150px;margin:0"></div>
   <div class="row"><button class="grow" data-dlg="figs">Elegir dibujo</button><button class="grow" data-dlg="photo">Usar mi foto</button></div>
-  <div class="figs" id="ex-figs" hidden><button data-dlg="fig" data-k="">Automático según el nombre</button>${Object.entries(FIGURES).map(([k,f])=>`<button data-dlg="fig" data-k="${k}">${figureSvg(k)}${f.label}</button>`).join('')}</div>
+  <div class="figs" id="ex-figs" hidden><button data-dlg="fig" data-k="">Automático según el nombre</button>${Object.entries(FIGURES).map(([k,f])=>`<button data-dlg="fig" data-k="${k}">${drawn(k)}${f.label}</button>`).join('')}</div>
   <label>Nombre<input id="ex-name" maxlength="80" value="${esc(e.name)}" placeholder="Press de banca" autocomplete="off"></label>
   <label>Se mide por<select id="ex-unit"><option value="reps">Repeticiones</option><option value="secs">Tiempo (contrarreloj)</option></select></label>
   <div class="grid4"><label>Series<input id="ex-sets" inputmode="numeric" value="${e.sets}"></label><label><span id="ex-reps-l"></span><input id="ex-reps" value="${esc(e.target||e.reps)}" autocomplete="off"></label><label>Peso (kg)<input id="ex-weight" inputmode="decimal" value="${num(e.weight)}"></label><label>Descanso (segundos)<input id="ex-rest" inputmode="numeric" value="${e.rest}"></label></div>

@@ -161,7 +161,7 @@ const RULES=[
   ['dbrow',/remo.*(mancuerna|una mano|un brazo)|one.?arm.*row|dumbbell row/],['machinerow',/remo.*maquina|machine row/],
   ['lateral',/apertura.*(invers|posterior)|reverse fly/],
   ['pecdeck',/(pec ?deck|contractora|mariposa|apertura.*maquina)/],['cablefly',/cruce|crossover|apertura.*polea/],
-  ['chestpress',/press.*pecho.*maquina|press.*inclinad.*maquina|chest press/],['dbpress',/(hombro|militar).*mancuerna|arnold/],
+  ['chestpress',/press.*pecho.*maquina|press.*inclinad.*maquina|chest press/],['dbpress',/(hombro|militar).*mancuerna|arnold|hombros? sentad[oa](?!.*(barra|maquina|smith))/],
   ['birddog',/bird ?dog|perro de caza/],
   ['stretch',/estira|movilidad|stretch|mobility|foam|yoga/],
   ['legraise',/(elevacion(es)?|levantamientos?) de (piernas?|rodillas?)|leg raise|knee raise/],
