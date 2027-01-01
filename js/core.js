@@ -17,7 +17,10 @@ export function readSettings(x){
 }
 
 // Datos de la persona. Se quedan en el teléfono.
-export const PROFILE={name:'',height:null,weight:null,birth:'',sex:''};
+export const PROFILE={name:'',height:null,weight:null,birth:'',sex:'',photo:''};
+// La foto de perfil va dentro de la cuenta: pequeña y solo JPEG.
+export const FACE_MAX=60000;
+const readFace=x=>typeof x==='string'&&x.length<=FACE_MAX&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(x)?x:'';
 const between=(v,lo,hi)=>typeof v==='number'&&v>=lo&&v<=hi;
 export function validBirth(t,now=new Date()){
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(t); if(!m) return false;
@@ -26,7 +29,7 @@ export function validBirth(t,now=new Date()){
 }
 export function readProfile(x){
   return {name:typeof x?.name==='string'?x.name.slice(0,60):'',height:between(x?.height,80,250)?x.height:null,weight:between(x?.weight,20,400)?x.weight:null,
-    birth:typeof x?.birth==='string'&&validBirth(x.birth)?x.birth:'',sex:['hombre','mujer'].includes(x?.sex)?x.sex:''};
+    birth:typeof x?.birth==='string'&&validBirth(x.birth)?x.birth:'',sex:['hombre','mujer'].includes(x?.sex)?x.sex:'',photo:readFace(x?.photo)};
 }
 // Recordatorios que escribe la persona.
 export const readNotes=x=>(Array.isArray(x)?x:[]).filter(n=>typeof n?.text==='string'&&n.text.trim()).slice(0,50).map(n=>({id:typeof n.id==='string'&&/^[\w-]{1,64}$/.test(n.id)?n.id:uid(),text:n.text.trim().slice(0,200)}));

@@ -31,6 +31,8 @@
 
 - Confirmar el correo (1.24.0): al crear la cuenta se queda en "Falta un paso" hasta confirmar. Antes volvía a Entrar y parecía un rechazo. Si el correo ya tiene cuenta, Supabase responde bien pero con `identities` vacío.
 
+- Foto de perfil (1.25.0): JPEG de 256 px dentro de `profile.photo`, se sincroniza con la cuenta. Solo la ve la persona; mostrarla a profes o alumnos cambia quién ve datos personales y hay que preguntarlo.
+
 ## App de Android (carpeta movil, Capacitor 9)
 - Misma app web dentro de un APK. `js/nativo.js` es el único puente; en la web queda apagado.
 - Alarma y avisos diarios los pone el teléfono (Avisos.java), sin servidor. La alarma usa el volumen de alarma y solo suena desde ahí si la app no está a la vista.

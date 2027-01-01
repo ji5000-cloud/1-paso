@@ -1,5 +1,5 @@
 // Estado en localStorage, fotos en IndexedDB. Todo queda en este teléfono.
-import {emptyState,readSettings,readProfile,readNotes,readCoach} from './core.js';
+import {emptyState,readSettings,readProfile,readNotes,readCoach,FACE_MAX} from './core.js';
 import {defaultUnit} from './figures.js';
 const KEY='gym-registro-v1';
 export let readable=true; // falso si había datos y no se pudieron leer
@@ -36,11 +36,18 @@ export async function putPhoto(id,dataUrl){
   if(!db) throw new Error('Este navegador no permite guardar fotos.');
   await done(store('readwrite').put(dataUrl,id)); photos.set(id,dataUrl);
 }
-export async function shrink(file){
+// face: recorte cuadrado al centro, para la foto de perfil.
+export async function shrink(file,face=false){
   const url=URL.createObjectURL(file);
   try{
     const img=new Image(); img.src=url;
     await img.decode().catch(()=>{throw new Error('No pude leer esa imagen. Prueba con otra.')});
+    if(face){
+      const side=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=256;
+      g.fillStyle='#fff';g.fillRect(0,0,256,256);g.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,256,256);
+      for(const q of [.82,.6,.4,.2]){const d=c.toDataURL('image/jpeg',q);if(d.length<=FACE_MAX)return d}
+      throw new Error('No pude preparar esa imagen. Prueba con otra.');
+    }
     const k=Math.min(1,640/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement('canvas');
     c.width=Math.max(1,Math.round(img.naturalWidth*k)); c.height=Math.max(1,Math.round(img.naturalHeight*k));
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);

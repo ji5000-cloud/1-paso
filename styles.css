@@ -184,3 +184,7 @@ h3{font-size:calc(17px*var(--t));margin:18px 0 4px}dialog h3+p{margin-top:0}
 }
 .picks [data-v=grafiti]{grid-column:1/-1}
 .check small{display:block;color:var(--dim);margin-top:2px}
+.bar .grow{flex:1}.bar .face{margin:auto}
+.face{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--fill);color:var(--on);font:700 20px/1 var(--num)}
+.face img{width:100%;height:100%;object-fit:cover;display:block}.face svg{width:72%;fill:currentColor}
+.face-box{display:flex;align-items:center;gap:16px;margin:14px 0}.face-box .face{width:104px;height:104px;font-size:54px}.face-box .grow{flex:1}.face-box p{margin:8px 2px 0}

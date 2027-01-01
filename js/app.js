@@ -52,9 +52,20 @@ function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===view.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   applyLook();
   if(view.entry){app.className='full';$('#nav').hidden=true;app.innerHTML=entryView();wake();return}
-  app.innerHTML=view.train?trainView(s):`<div class="bar"><img class="logo" src="icons/logo.svg" alt="1•paso"><button class="bare" data-act="tab" data-v="config" aria-label="Configuración"${view.tab==='config'?' aria-current="page"':''}>${GEAR}</button></div>`+(view.tab==='config'?configView():view.tab==='hoy'?todayView():view.tab==='rutina'?(view.editDay&&dayBy(view.editDay)?dayView(dayBy(view.editDay)):routineView()):view.tab==='coach'?coachView():view.tab==='desafios'?goalsView():historyView());
+  app.innerHTML=view.train?trainView(s):`<div class="bar"><img class="logo" src="icons/logo.svg" alt="1•paso"><span class="grow"></span><button class="bare" data-act="goto" data-v="cuenta" aria-label="Mi perfil">${face()}</button><button class="bare" data-act="tab" data-v="config" aria-label="Configuración"${view.tab==='config'?' aria-current="page"':''}>${GEAR}</button></div>`+(view.tab==='config'?configView():view.tab==='hoy'?todayView():view.tab==='rutina'?(view.editDay&&dayBy(view.editDay)?dayView(dayBy(view.editDay)):routineView()):view.tab==='coach'?coachView():view.tab==='desafios'?goalsView():historyView());
   if(view.train) paintClock();
   wake();
+}
+// Foto de perfil, o la inicial del nombre, o una silueta.
+function face(){
+  const p=state.profile,l=firstName(p.name)[0]??'';
+  return `<span class="face" aria-hidden="true">${p.photo?`<img src="${p.photo}" alt="">`:l?esc(l):'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4.2"/><path d="M4 21c.6-5 4-7 8-7s7.4 2 8 7"/></svg>'}</span>`;
+}
+const faceBox=()=>`<div class="face-box" id="face-box">${face()}<div class="grow"><button class="wide" data-act="pickFace">${state.profile.photo?'Cambiar foto':'Poner mi foto'}</button>${state.profile.photo?'<button class="wide bare danger" data-act="dropFace">Quitar foto</button>':`<p class="dim note">Solo la ves tú.${cloud.user()?' Se guarda en tu cuenta.':''}</p>`}</div></div>`;
+// Cambia solo la foto: lo que esté escrito en el formulario sigue ahí.
+function setFace(photo){
+  state.profile.photo=photo;save();
+  const box=$('#face-box'),top=$('.bar .face');if(box)box.outerHTML=faceBox();if(top)top.outerHTML=face();
 }
 const dayBy=id=>state.days.find(d=>d.id===id);
 // Qué teléfono es. El iPad se presenta como Mac, pero tiene pantalla táctil.
@@ -297,7 +308,7 @@ function accountView(){
   const p=state.profile,now=new Date(),age=core.ageOf(p.birth,now),b=core.basal(p,now),fact=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
   const facts=[p.weight&&fact(`${num(p.weight)} kg`,'Peso'),p.height&&fact(`${num(p.height)} cm`,'Altura'),age!==null&&fact(`${age}`,'Edad'),b&&fact(b.toLocaleString('es',{useGrouping:'always'}),'Basal, kcal al día')].filter(Boolean);
   const opt=(v,t)=>`<option value="${v}"${p.sex===v?' selected':''}>${t}</option>`;
-  return `${sessionPanel()}${facts.length?`<div class="facts">${facts.join('')}</div>`:''}
+  return `${faceBox()}${sessionPanel()}${facts.length?`<div class="facts">${facts.join('')}</div>`:''}
   <div class="stack"><label>Nombre<input id="pf-name" maxlength="60" autocomplete="name" value="${esc(p.name)}"></label>
   <div class="grid4"><label>Altura (cm)<input id="pf-height" inputmode="decimal" value="${p.height?num(p.height):''}" placeholder="170"></label><label>Peso (kg)<input id="pf-weight" inputmode="decimal" value="${p.weight?num(p.weight):''}" placeholder="70"></label>
   <label>Fecha de nacimiento<input id="pf-birth" type="date" value="${esc(p.birth)}"></label><label>Sexo<select id="pf-sex">${opt('','Sin indicar')}${opt('hombre','Hombre')}${opt('mujer','Mujer')}</select></label></div>
@@ -332,7 +343,7 @@ function aboutView(){
   return `<img class="big" src="icons/logo.svg" alt=""><p style="text-align:center"><b>Versión ${VERSION}</b><br><span class="dim">${new Date(y,m-1,d).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})}</span></p>
   <p>1•paso te muestra los ejercicios del día, cuenta tus series y descansos y guarda tu historial.</p>
   <h2>Novedades</h2><ul class="news">${NEWS.map(n=>`<li>${n}</li>`).join('')}</ul>
-  <h2>Privacidad</h2><p>${cloud.user()?'Tu rutina, tus entrenamientos y tus datos personales se guardan en este teléfono y en tu cuenta, para recuperarlos si cambias de teléfono. '+who()+' Tus fotos se quedan solo en este teléfono.':'Tu rutina, tus fotos, tus entrenamientos y tus datos personales se guardan solo en este teléfono. La app no los envía a ninguna parte.'}</p>
+  <h2>Privacidad</h2><p>${cloud.user()?'Tu rutina, tus entrenamientos y tus datos personales se guardan en este teléfono y en tu cuenta, para recuperarlos si cambias de teléfono. '+who()+' Las fotos de tus ejercicios se quedan solo en este teléfono.':'Tu rutina, tus fotos, tus entrenamientos y tus datos personales se guardan solo en este teléfono. La app no los envía a ninguna parte.'}</p>
   <div class="stack" style="margin-top:14px"><button class="wide" data-act="legal" data-v="terminos">Términos y condiciones</button><button class="wide" data-act="legal" data-v="privacidad">Política de privacidad</button></div>
   <h2>Créditos</h2><p class="dim note">Ilustraciones y logo propios. Letras: Barlow Condensed y Knewave (licencia OFL). Lectura de Excel: fflate (licencia MIT).</p>`;
 }
@@ -604,7 +615,7 @@ const acts={
   async logout(){
     if(state.session) return toast('Primero termina tu entrenamiento.');
     let ok=true;try{await sync()}catch{ok=false}
-    ask('¿Cerrar sesión?',(ok?'Tus datos están guardados en tu cuenta y se quitarán de este teléfono.':'No hay conexión: los últimos cambios no se guardaron en tu cuenta y se perderán.')+(store.photos.size?' Tus fotos están solo aquí y se borrarán.':''),[{label:'Cerrar sesión',cls:'danger',async run(){clearTimeout(syncT);await stopPush();await cloud.signOut();forget()}}]);
+    ask('¿Cerrar sesión?',(ok?'Tus datos están guardados en tu cuenta y se quitarán de este teléfono.':'No hay conexión: los últimos cambios no se guardaron en tu cuenta y se perderán.')+(store.photos.size?' Las fotos de tus ejercicios están solo aquí y se borrarán.':''),[{label:'Cerrar sesión',cls:'danger',async run(){clearTimeout(syncT);await stopPush();await cloud.signOut();forget()}}]);
   },
   tab(b){go({tab:b.dataset.v,sub:null,editDay:null,dayId:null,pupil:null});if(b.dataset.v==='coach')refreshCoach()},
   chooseDay(b){view.dayId=b.dataset.id;const x=$('.chips').scrollLeft;render();$('.chips').scrollLeft=x},
@@ -717,12 +728,14 @@ const acts={
   set(b){state.settings[b.dataset.k]=b.dataset.v;save();render();if(b.dataset.k==='volume')acts.testSound({dataset:{k:'restAlarm'}})},
   setAlarm(b){state.settings[b.dataset.k]=b.dataset.v;save();render();acts.testSound(b)},
   testSound(b){sound.unlock();sound.ring(sound.ALARMS[state.settings[b.dataset.k]].notes,state.settings.volume)},
+  pickFace(){$('#f-face').click()},
+  dropFace(){ask('¿Quitar tu foto?','',[{label:'Quitar',cls:'danger',run(){setFace('');okToast('Foto quitada.')}}])},
   saveProfile(){
     const val=k=>$('#pf-'+k).value.trim(),number=k=>val(k)?core.parseNum(val(k).replace(/\s*cm$/i,'')):null,p={name:val('name'),height:number('height'),weight:number('weight'),birth:val('birth'),sex:val('sex')};
     if(p.height>0&&p.height<2.6) p.height=Math.round(p.height*100); // escribió 1,75
     const ok=core.readProfile(p),bad=['height','weight','birth'].find(k=>(p[k]??'')!==(ok[k]??''));
     if(bad){const e=$('#pf-err');e.textContent={height:'Revisa la altura en centímetros, por ejemplo 170.',weight:'Revisa el peso en kilos, por ejemplo 70,5.',birth:'Revisa la fecha de nacimiento.'}[bad];e.hidden=false;return}
-    state.profile=ok;save();go({});okToast('Datos guardados.');
+    state.profile={...ok,photo:state.profile.photo};save();go({});okToast('Datos guardados.');
   },
   more(){view.shown+=30;render()},
   pickXlsx(){$('#f-xlsx').click()},
@@ -760,6 +773,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.dataset?
 const onFile=(id,fn)=>$(id).addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';if(f)fn(f)});
 onFile('#f-xlsx',f=>importXlsx(f)); onFile('#f-send',f=>importXlsx(f,confirmSend)); onFile('#f-backup',importBackup);
 onFile('#f-photo',async f=>{const d=draft;try{const p=await store.shrink(f);if(draft===d&&dlg.open){draft={figure:d.figure,photo:null,newPhoto:p};paintDraft()}}catch(x){const p=$('#ex-err');if(p){p.textContent=x.message;p.hidden=false}}});
+onFile('#f-face',async f=>{try{setFace(await store.shrink(f,true));okToast('Foto guardada.')}catch(x){toast(x.message)}});
 addEventListener('online',()=>sync().catch(()=>{}));
 document.addEventListener('submit',ev=>{ev.preventDefault();if(ev.target.id==='entry')submitEntry()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view.entry==='correo')tryConfirmed(true);if(document.visibilityState==='visible'){sync().catch(()=>{});refreshCoach()}if(document.visibilityState==='visible'){if(view.train){wake();paintClock()}else if(view.tab==='hoy'&&!dlg.open)render()}});

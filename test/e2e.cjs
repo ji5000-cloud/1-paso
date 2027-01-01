@@ -342,6 +342,13 @@ async function regresiones(b,url,xl){
       await p.reload();await p.waitForSelector('h1 >> text=Falta un paso');await p.click('text=Ya confirmé, entrar');assert.equal(await p.inputValue('#en-mail'),'ana@x.cl');await p.fill('#en-pass','clave-larga');await p.click('[type=submit]');await p.waitForSelector('h1 >> text=Falta un paso');
       ok=true;await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await p.waitForSelector('.entry',{state:'detached'});assert.equal(await p.evaluate(()=>localStorage.getItem('gym-por-confirmar')),null);await c.close();
     }],
+    'foto de perfil: se recorta, se ve arriba, no borra lo escrito y se puede quitar':[[],async p=>{
+      await p.click('[aria-label="Mi perfil"]');assert.equal(await p.textContent('h1'),'Cuenta');await p.fill('#pf-name','benja');await p.setInputFiles('#f-face',path.join(root,'icons/icon-512.png'));await p.waitForSelector('#face-box img');
+      assert.equal(await p.inputValue('#pf-name'),'benja','no borra lo escrito');const ph=(await saved(p)).profile.photo;assert.match(ph,/^data:image\/jpeg/);assert.ok(ph.length<60000);assert.deepEqual(await p.$eval('.bar .face img',i=>i.decode().then(()=>[i.naturalWidth,i.naturalHeight])),[256,256]);
+      if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'perfil.png')});await p.click('[data-act=saveProfile]');assert.equal((await saved(p)).profile.photo,ph,'guardar los datos no pierde la foto');
+      await p.reload();assert.ok(await p.isVisible('.bar .face img'));await p.setInputFiles('#f-face',{name:'x.jpg',mimeType:'image/jpeg',buffer:Buffer.from('nada')});await p.waitForSelector('text=No pude leer esa imagen');assert.equal((await saved(p)).profile.photo,ph);
+      await p.setViewportSize({width:320,height:568});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.click('[aria-label="Mi perfil"]');await p.click('text=Quitar foto');await p.click('#dlg [data-dlg=b0]');assert.equal((await saved(p)).profile.photo,'');assert.equal(await p.textContent('.bar .face'),'B');
+    }],
   };
   const mal=[];
   const todos=Object.entries(casos),mios=todos.filter((_,i)=>i%(PARTES-1)===parte-1);

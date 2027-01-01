@@ -123,7 +123,7 @@ test('configuración: solo valores conocidos; conserva la alarma apagada de ante
   assert.equal(c.readSettings({alarm:false}).sound,false);
 });
 test('perfil: valida, calcula edad y basal',()=>{
-  const p={name:'Ana',height:165,weight:60.5,birth:'1996-12-31',sex:'mujer'};
+  const p={name:'Ana',height:165,weight:60.5,birth:'1996-12-31',sex:'mujer',photo:'data:image/jpeg;base64,/9j/4AA='};
   assert.deepEqual(c.readProfile(p),p);
   assert.deepEqual(c.readProfile({name:5,height:9999,weight:-1,birth:'31/12/1996',sex:'x'}),c.PROFILE);
   assert.deepEqual(c.readProfile({birth:'2026-02-31'}),c.PROFILE);
@@ -155,4 +155,10 @@ test('coach: teléfono chileno o internacional, y solo links seguros',()=>{
 test('el rojo de fábrica pasa a grafiti una sola vez y se respeta lo que se elija',()=>{
   assert.equal(c.readSettings({color:'rojo'}).color,'grafiti'); assert.equal(c.readSettings({color:'azul'}).color,'azul'); assert.equal(c.readSettings({}).color,'grafiti');
   const s=c.readSettings({color:'rojo'}); s.color='rojo'; assert.equal(c.readSettings(s).color,'rojo');
+});
+
+test('foto de perfil: solo un JPEG pequeño',()=>{
+  const ph=x=>c.readProfile({photo:x}).photo;
+  assert.equal(ph('data:image/jpeg;base64,/9j/4AA='),'data:image/jpeg;base64,/9j/4AA=');
+  for(const x of ['https://malo.cl/x.jpg','data:image/svg+xml;base64,AAAA','data:image/jpeg;base64,AA"><script>','data:image/jpeg;base64,'+'A'.repeat(c.FACE_MAX),5,null]) assert.equal(ph(x),'');
 });

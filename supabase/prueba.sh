@@ -18,7 +18,7 @@ cat tablas.sql profes.sql verificacion.sql verificacion.sql avisos.sql avisos.sq
 insert into admins values(:D); create function v(boolean, text) returns text language sql as $$select case when $1 then 'ok ' else 'MAL ' end||$2$$; grant execute on function v to anon, authenticated;
 create function falla(q text, n text) returns text language plpgsql as $$begin execute q; return 'MAL '||n; exception when others then return 'ok '||n; end$$; grant execute on function falla to anon, authenticated;
 set role authenticated;
-set x.uid=:A; insert into datos(estado) values('{"days":[{"n":1}],"history":[{"end":5}],"profile":{"name":"Ana","height":165,"weight":60,"birth":"1990-01-15","sex":"mujer"},"notes":["privado"]}');
+set x.uid=:A; insert into datos(estado) values('{"days":[{"n":1}],"history":[{"end":5}],"profile":{"name":"Ana","height":165,"weight":60,"birth":"1990-01-15","sex":"mujer","photo":"data:image/jpeg;base64,AAAA"},"notes":["privado"]}');
 set x.uid=:P; select falla($$select pedir_profe('Caro','x')$$,'exige acreditar'); select pedir_profe('Caro','Preparadora física, INACAP');
 select codigo as cod from profes \gset
 select v((select estado='pendiente' from profes),'parte pendiente'), v((select count(*)=0 from por_revisar()),'no ve solicitudes');
@@ -38,7 +38,7 @@ set x.uid=:D; select v(ver_alumno(:A) is null and (select count(*)=0 from datos)
 set role authenticated; select resolver_profe(:P,false,:'visto');
 set x.uid=:P; select v(ver_alumno(:A) is null and (select count(*)=0 from mis_alumnos()),'al quitarle el permiso deja de ver'); select falla($$insert into rutinas(alumno,dias) values('00000000-0000-0000-0000-000000000002','[]') on conflict(profe,alumno) do update set nota='x'$$,'ni manda rutinas');
 set x.uid=:D; select resolver_profe(:P,true,(select pedido from (select pedido from por_revisar()) z)); reset role; update profes set estado='verificado' where user_id=:P; set role authenticated;
-set x.uid=:A; update vinculos set comparte_perfil=true; set x.uid=:P; select v((select p->>'height'='165' and (p->>'age')::int between 30 and 60 and p->>'basal' is not null and not p ? 'birth' and not p ? 'sex' and not p ? 'name' from (select ver_alumno(:A)->'profile' p) z),'compartir da edad y basal, no la fecha');
+set x.uid=:A; update vinculos set comparte_perfil=true; set x.uid=:P; select v((select p->>'height'='165' and (p->>'age')::int between 30 and 60 and p->>'basal' is not null and not p ? 'birth' and not p ? 'sex' and not p ? 'name' and not p ? 'photo' from (select ver_alumno(:A)->'profile' p) z),'compartir da edad y basal, no la fecha ni la foto');
 set x.uid=:A; update datos set estado='{"profile":{"height":"x","birth":"2020-99-99","sex":5}}'; set x.uid=:P; select v(ver_alumno(:A)->'profile'->>'basal' is null,'datos raros no rompen'); select falla($$select datos_para_profe('{}')$$,'funcion interna cerrada');
 \set K '''{"kty":"EC","crv":"P-256","x":"a","y":"b","d":"c"}'''
 \set E '''https://web.push.apple.com/uno'''
