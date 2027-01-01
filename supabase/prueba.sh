@@ -43,8 +43,8 @@ set x.uid=:A; update datos set estado='{"profile":{"height":"x","birth":"2020-99
 \set K '''{"kty":"EC","crv":"P-256","x":"a","y":"b","d":"c"}'''
 \set E '''https://web.push.apple.com/uno'''
 set x.uid=:X; select falla($$select guardar_aviso('https://malo.cl/x','{"kty":"","crv":"","x":"","y":"","d":""}','America/Santiago',18)$$,'solo servicios de avisos'), falla($$select guardar_aviso('https://malo.cl/fcm.googleapis.com/','{"kty":"","crv":"","x":"","y":"","d":""}','America/Santiago',18)$$,'ni disfrazados'), falla($$select guardar_aviso('https://web.push.apple.com/z','{"d":""}','America/Santiago',18)$$,'llave completa'), falla($$select guardar_aviso('https://web.push.apple.com/z','{"kty":"","crv":"","x":"","y":"","d":""}','Marte/Uno',18)$$,'zona real'), falla('select * from avisos','no lee avisos'), falla('select tomar_avisos()','no los toma'), falla($$select borrar_vencidos('{a}')$$,'no borra ajenos');
-select guardar_aviso(:E,:K,'America/Santiago',18); reset role; update avisos set ultimo=null, hora=extract(hour from now() at time zone 'UTC'), tz='UTC'; 
-alter table avisos drop constraint avisos_hora_check; update avisos set hora=extract(hour from now() at time zone 'UTC');
+select guardar_aviso(:E,:K,'America/Santiago',18); reset role; alter table avisos drop constraint avisos_hora_check; update avisos set ultimo=null, hora=extract(hour from now() at time zone 'UTC'), tz='UTC'; 
+update avisos set hora=extract(hour from now() at time zone 'UTC');
 set role service_role; select v((select count(*)=1 from tomar_avisos()),'toma el que toca'); select v((select count(*)=0 from tomar_avisos()),'una sola vez al dia'); reset role;
 update avisos set ultimo=current_date-1, hora=extract(hour from now() at time zone 'UTC')+3; select v((select count(*)=0 from tomar_avisos()),'no antes de su hora');
 set role authenticated; select quitar_aviso(:E); set x.uid=:P; select guardar_aviso(:E,:K,'America/Santiago',20); set x.uid=:X; select quitar_aviso(:E); reset role; select v((select user_id=:P from avisos),'cambia de dueño con el telefono y el anterior no lo quita');
