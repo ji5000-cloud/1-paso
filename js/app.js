@@ -74,6 +74,22 @@ const installed=()=>nat.native||navigator.standalone===true||matchMedia('(displa
 let gone=false,installer=null;
 const hidden=()=>{try{return localStorage.getItem('gym-instalar')==='no'}catch{return false}};
 const installTip=()=>canInstall()&&!hidden()?`<div class="tip install"><b>Instala 1•paso en tu ${device}</b><button class="bare" data-act="hideInstall" aria-label="Ocultar aviso">✕</button><p>Se abre como cualquier app y funciona sin internet.</p><button class="wide" data-act="install">Instalar 1•paso</button></div>`:'';
+// En iPhone y iPad los botones cambian según el navegador y la versión. Desde iOS 26, Compartir está dentro de ···.
+const SHARE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 6.5L12 2.7l4 3.8M7 10H5v11h14V10h-2"/></svg>',DOTS='<span class="key" aria-hidden="true">···</span>',PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+const inApp=ios&&!/Safari\//.test(UA),otherIos=/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\//.test(UA),safari=+(/Version\/(\d+)/.exec(UA)?.[1]??0);
+function installSteps(){
+  const add=[`Baja en la lista y toca ${PLUS} <b>Agregar a pantalla de inicio</b>. Si no aparece, toca <b>Ver más</b>.`,'Toca <b>Agregar</b>, arriba a la derecha.'];
+  const steps=!ios?['Toca el menú <b>⋮</b> del navegador, arriba o abajo a la derecha.','Elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.','Confirma y ábrela desde el ícono nuevo.']
+    :inApp?['Copia el enlace con el botón de abajo.','Abre <b>Safari</b> y pégalo en la barra de direcciones.','Ahí te mostraré cómo instalarla.']
+    :[otherIos?`Toca ${SHARE} <b>Compartir</b>, en la barra de direcciones o en el menú.`:ipad?`Toca ${SHARE} <b>Compartir</b>, arriba a la derecha.`:safari>=26?`Toca ${DOTS} junto a la dirección y luego ${SHARE} <b>Compartir</b>.`:`Toca ${SHARE} <b>Compartir</b>, abajo al centro.`,...add];
+  return `<ol class="how big">${steps.map(t=>`<li><span>${t}</span></li>`).join('')}</ol>${inApp?'<button class="wide" data-act="copyLink">Copiar el enlace</button>':''}`;
+}
+// Primera visita en iPhone o iPad: instalar va antes que entrar, porque la app instalada no comparte la sesión con el navegador.
+const SEEN='gym-instalar-visto';
+const welcome=()=>{try{return ios&&canInstall()&&!localStorage.getItem(SEEN)&&!state.days.length&&!state.history.length&&!state.session&&!cloud.user()}catch{return false}};
+const welcomeView=()=>`<div class="entry"><div class="home-icon"><img src="icons/icon-180.png" alt=""><span>1•paso</span></div><h1>Instálala en tu ${device}</h1>
+  <p class="dim">${inApp?'Estás dentro de otra app, y desde aquí Apple no deja instalarla.':'Queda con su ícono, como cualquier app. Son 20 segundos.'}</p>${installSteps()}
+  <p class="dim note">${inApp?'':'Después ábrela desde el ícono y entra o crea tu cuenta ahí.'}</p><div class="links"><button class="bare" data-act="skipInstall">Ahora no, seguir en el navegador</button></div></div>`;
 const canInstall=()=>!gone&&window.top===window&&!installed()&&(ios||android||!!installer);
 const go=(o)=>{if(!failed)$('#toast').hidden=true;view={...view,...o};render();scrollTo(0,0)};
 
@@ -221,7 +237,7 @@ function sync(){
     }finally{syncing=null}
   })();
 }
-const ENTRY={entrar:['Entrar','Entrar'],crear:['Crea tu cuenta','Crear cuenta'],olvide:['Recupera tu contraseña','Enviar correo'],nueva:['Nueva contraseña','Guardar contraseña'],correo:['Falta un paso','']};
+const ENTRY={entrar:['Entrar','Entrar'],crear:['Crea tu cuenta','Crear cuenta'],olvide:['Recupera tu contraseña','Enviar correo'],nueva:['Nueva contraseña','Guardar contraseña'],correo:['Falta un paso',''],instalar:['Instálala','']};
 // Cuenta creada sin confirmar: se recuerda el correo; la contraseña queda solo en memoria, para entrar apenas confirme.
 const PENDING='gym-por-confirmar';
 let pendingPass='';
@@ -241,6 +257,7 @@ async function tryConfirmed(quietly){
   catch(x){fail(x.code==='email_not_confirmed'?'Todavía no aparece confirmado. Toca el enlace del mensaje y vuelve.':x.message)}
 }
 function entryView(){
+  if(view.entry==='instalar') return welcomeView();
   if(view.entry==='correo') return waitView();
   const m=view.entry,[title,action]=ENTRY[m],pass=(id,l,ac)=>`<label>${l}<input id="${id}" type="password" autocomplete="${ac}" required minlength="${ac==='new-password'?8:1}"></label>`;
   return `<div class="entry"><button class="bare dots" data-act="entryMenu" aria-label="Más opciones"><i></i><i></i><i></i></button>
@@ -667,9 +684,11 @@ const acts={
   dropNews(b){ask('¿Borrar esta noticia?','Dejará de verse para todos.',[{label:'Borrar',cls:'danger',async run(){try{await cloud.dropNews(b.dataset.id);await loadNews();render()}catch(x){toast(x.message)}}}])},
   tour(){tour()},
   async install(){
-    if(!installer) return openDlg(`<h2>Instalar en tu ${device}</h2><ol class="news how">${(ios?['Abre esta página en <b>Safari</b>, si estás en otro navegador.',`Toca <b>Compartir</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 6.5L12 2.7l4 3.8M7 10H5v11h14V10h-2"/></svg>`,'Elige <b>Agregar a pantalla de inicio</b> y luego <b>Agregar</b>.','Ábrela siempre desde el ícono nuevo.']:['Toca el menú <b>⋮</b> del navegador, arriba o abajo a la derecha.','Elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.','Confirma y ábrela desde el ícono nuevo.']).map(t=>`<li>${t}</li>`).join('')}</ol><p class="dim">Así ocupa toda la pantalla y funciona sin internet.</p><button class="main" data-dlg="close">Entendido</button>`);
+    if(!installer) return openDlg(`<h2>Instalar en tu ${device}</h2>${installSteps()}<p class="dim">Así ocupa toda la pantalla y funciona sin internet.</p><button class="main" data-dlg="close">Entendido</button>`);
     const p=installer;installer=null;try{await p.prompt();gone=(await p.userChoice)?.outcome==='accepted'}catch{}render();
   },
+  skipInstall(){try{localStorage.setItem(SEEN,'1')}catch{}go({entry:cloud.enabled?'entrar':null})},
+  async copyLink(){try{await navigator.clipboard.writeText(location.origin+location.pathname);toast('Enlace copiado. Ahora ábrelo en Safari.',5000)}catch{toast('No se pudo copiar. Escribe 1-paso.vercel.app en Safari.',6000)}},
   hideInstall(){try{localStorage.setItem('gym-instalar','no')}catch{}render()},
   legal(b){
     if(!view.entry) return legal(b.dataset.v);
@@ -808,6 +827,7 @@ const mailLink=cloud.fromMail();
 if(mailLink?.kind==='nueva'){recoveryToken=mailLink.token;view.entry='nueva'}
 else if(cloud.locked()&&!state.session) view.entry='entrar';
 else if(cloud.enabled&&!cloud.user()&&!state.session){let skip=null;try{skip=localStorage.getItem('gym-sin-cuenta')}catch{}if(pending()&&!mailLink)view.entry='correo';else if(!skip||mailLink)view.entry='entrar'}
+if(!mailLink&&welcome()) view.entry='instalar';
 if(state.session){view.train=true;cover.remove()} // en pleno entrenamiento, directo al reloj
 render();
 push.mirror(state);checkPush();registerPush().catch(()=>{});sync().catch(()=>{}).then(()=>{if(quiet())checkTerms()});refreshCoach();

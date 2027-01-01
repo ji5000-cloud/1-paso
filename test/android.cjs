@@ -1,8 +1,10 @@
 // Recorrido en Android: botón atrás, instalación y textos. Uso: node test/android.cjs
 const {chromium,devices}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert'),root=path.join(__dirname,'..');
+// La bienvenida para instalar tiene su propia prueba; en las demás se da por vista.
+const sinBienvenida=b=>{const nc=b.newContext.bind(b);b.newContext=async({nueva,...o}={})=>{const c=await nc(o);if(!nueva)await c.addInitScript(()=>{try{localStorage.setItem('gym-instalar-visto','1')}catch{}});return c};return b};
 const mime={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',svg:'image/svg+xml',webmanifest:'application/json',woff2:'font/woff2'};
 const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mime[f.split('.').pop()]||'text/plain'});r.end(f.endsWith('config.js')?"export const CLOUD={url:'',key:''};":d)})});
-(async()=>{await new Promise(r=>srv.listen(0,r));const url=`http://localhost:${srv.address().port}/`,b=await chromium.launch(),errs=[];
+(async()=>{await new Promise(r=>srv.listen(0,r));const url=`http://localhost:${srv.address().port}/`,b=sinBienvenida(await chromium.launch()),errs=[];
   for(const d of ['Pixel 7','Galaxy S9+']){
     const c=await b.newContext({...devices[d],defaultBrowserType:undefined}),p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>errs.push(e.message));
     const h1=()=>p.textContent('h1'),back=()=>p.goBack().then(()=>p.waitForTimeout(120));
@@ -20,7 +22,7 @@ const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new 
   }
   // en iPhone los textos siguen siendo los suyos
   const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined}),p=await c.newPage();await p.goto(url);await p.waitForSelector('#cover',{state:'detached'});await p.click('[aria-label=Configuración]');await p.click('[data-v=sonido]');assert.match(await p.textContent('main'),/iPhone/);
-  await p.click('nav [data-v=hoy]');await p.click('text=Probar con una rutina de ejemplo');await p.click('text=Instalar 1•paso');assert.match(await p.textContent('#dlg'),/iPhone[^]*Safari[^]*Agregar a pantalla de inicio/);if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'inst-ios.png')});await p.click('#dlg [data-dlg=close]');
+  await p.click('nav [data-v=hoy]');await p.click('text=Probar con una rutina de ejemplo');await p.click('text=Instalar 1•paso');assert.match(await p.textContent('#dlg'),/iPhone[^]*Compartir[^]*Agregar a pantalla de inicio/);if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'inst-ios.png')});await p.click('#dlg [data-dlg=close]');
   await p.click('[aria-label="Ocultar aviso"]');await p.reload();assert.ok(!await p.isVisible('text=Instalar 1•paso'));
   // ya instalada, o en un computador, no se ofrece
   for(const [o,init] of [[devices['iPhone 13'],()=>Object.defineProperty(navigator,'standalone',{value:true})],[devices['Desktop Chrome'],()=>{}]]){const k=await b.newContext({...o,defaultBrowserType:undefined});await k.addInitScript(init);const q=await k.newPage();await q.goto(url);await q.waitForSelector('#cover',{state:'detached'});await q.click('[aria-label=Configuración]');assert.ok(!await q.isVisible('text=Instalar 1•paso'));await k.close()}

@@ -9,6 +9,8 @@ const mime={html:'text/html',svg:'image/svg+xml',js:'text/javascript',css:'text/
 const cab=Object.fromEntries(JSON.parse(fs.readFileSync(path.join(root,'vercel.json'))).headers[0].headers.map(h=>[h.key,h.value.replace(/https:\/\/\w+\.supabase\.co/,'https://demo.supabase.test')]));
 let cfg="export const CLOUD={url:'',key:''};",nuevo=''; // simula que se publicó otra versión
 const srv=http.createServer((q,r)=>{let f=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{...cab,'content-type':mime[f.split('.').pop()]||'text/plain'});r.end(f.endsWith('config.js')?cfg:f.endsWith('sw.js')?d+nuevo:d)})});
+// La bienvenida para instalar tiene su propia prueba; en las demás se da por vista.
+const sinBienvenida=b=>{const nc=b.newContext.bind(b);b.newContext=async({nueva,...o}={})=>{const c=await nc(o);if(!nueva)await c.addInitScript(()=>{try{localStorage.setItem('gym-instalar-visto','1')}catch{}});return c};return b};
 // Errores corregidos: cada caso parte de datos propios en un contexto nuevo.
 async function regresiones(b,url,xl){
   const ex=(id,o={})=>({id,name:id,sets:2,reps:10,target:'10',weight:20,rest:90,figure:null,photo:null,...o});
@@ -355,6 +357,17 @@ async function regresiones(b,url,xl){
       await p.reload();assert.ok(await p.isVisible('.bar .face img'));await p.setInputFiles('#f-face',{name:'x.jpg',mimeType:'image/jpeg',buffer:Buffer.from('nada')});await p.waitForSelector('text=No pude leer esa imagen');assert.equal((await saved(p)).profile.photo,ph);
       await p.setViewportSize({width:320,height:568});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.click('[aria-label="Mi perfil"]');await p.click('text=Quitar foto');await p.click('#dlg [data-dlg=b0]');assert.equal((await saved(p)).profile.photo,'');assert.equal(await p.textContent('.bar .face'),'B');
     }],
+    'instalar en iPhone: bienvenida antes de entrar, con los pasos de cada navegador':[[],async()=>{
+      const S='Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ',open=async(ua,o={},init)=>{const c=await b.newContext({...devices['iPhone 13'],userAgent:S+ua,defaultBrowserType:undefined,serviceWorkers:'block',nueva:true,permissions:['clipboard-read','clipboard-write'],...o});if(init)await c.addInitScript(init);const p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>mal.push('instalar: '+e.message));await p.goto(url);await p.waitForSelector('#cover',{state:'detached'});return p};
+      const shot=(p,n)=>process.env.SHOTS&&p.screenshot({path:path.join(process.env.SHOTS,`i-${n}.png`)}),fits=async p=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)),main=p=>p.textContent('main');
+      let p=await open('Version/27.2 Mobile/15E148 Safari/604.1');assert.equal(await p.textContent('h1'),'Instálala en tu iPhone');assert.match(await main(p),/···[^]*Compartir[^]*Agregar a pantalla de inicio[^]*Agregar/);assert.ok(!await p.isVisible('nav'));await shot(p,'nuevo');await p.setViewportSize({width:320,height:568});await fits(p);
+      await p.click('text=Ahora no');assert.ok(!await p.isVisible('text=Instálala en tu'));await p.reload();assert.ok(!await p.isVisible('text=Instálala en tu'),'no insiste');await p.context().close();
+      p=await open('Version/17.5 Mobile/15E148 Safari/604.1');assert.match(await main(p),/abajo al centro/);assert.doesNotMatch(await main(p),/···/);await p.context().close();
+      p=await open('CriOS/140.0 Mobile/15E148 Safari/604.1');assert.match(await main(p),/barra de direcciones o en el menú/);await p.context().close();
+      p=await open('Mobile/15E148 Instagram 300.0');assert.match(await main(p),/dentro de otra app[^]*Safari/);await p.click('text=Copiar el enlace');await p.waitForSelector('text=Enlace copiado');assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),url);await shot(p,'otra-app');await p.context().close();
+      p=await open('Version/27.2 Mobile/15E148 Safari/604.1',{},()=>Object.defineProperty(navigator,'standalone',{value:true}));assert.ok(!await p.isVisible('text=Instálala en tu'),'ya instalada');await p.context().close();
+      p=await open('Version/27.2 Mobile/15E148 Safari/604.1',{},k=>localStorage.setItem('gym-registro-v1',JSON.stringify({v:1,days:[{id:'a',name:'A',weekday:null,exercises:[]}],history:[],session:null})));assert.ok(!await p.isVisible('text=Instálala en tu'),'quien ya la usa no la ve');await p.context().close();
+    }],
   };
   const mal=[];
   const todos=Object.entries(casos),mios=todos.filter(([n],i)=>process.env.SOLO?new RegExp(process.env.SOLO).test(n):i%(PARTES-1)===parte-1); // SOLO=texto PARTE=1 corre solo esos casos
@@ -379,7 +392,7 @@ import openpyxl,datetime
 w=openpyxl.Workbook();s=w.active;s.title='Mi rutina'
 for r in [['Día','Ejercicio','Series','Reps','Peso','Descanso'],['Martes <b>','Sentadilla',2,'8-12',62.5,1],[None,'Curl de bíceps',1,10,'12,5',datetime.time(0,1,30)],['Jueves','Remo',3,datetime.date(2026,8,12),40,60]]: s.append(r)
 s.merge_cells('A2:A3');w.save(r'${xl}')`]);
-  const b=await chromium.launch();
+  const b=sinBienvenida(await chromium.launch());
   if(parte){await regresiones(b,url,xl);await b.close();srv.closeAllConnections();srv.close();return}
   const ctx=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,acceptDownloads:true}),p=await ctx.newPage(),errs=[];
   p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));

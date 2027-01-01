@@ -59,6 +59,8 @@
 - Las notificaciones solo funcionan con la app instalada en la pantalla de inicio. Safari exige mostrar algo en cada aviso. Con el teléfono bloqueado la app se congela: la alarma del descanso no puede salir sola.
 - El ícono de una app instalada no cambia solo: hay que borrarla y agregarla de nuevo, y al borrarla se pierden sus datos y el código de avisos. Siempre copia primero; no cambiar el ícono sin que lo pida.
 
+- Apple no permite instalar una página con un toque: solo la App Store. Desde la 1.28.0, la primera visita en iPhone o iPad muestra los pasos antes de Entrar, porque la app instalada no comparte la sesión con Safari. Desde iOS 26, Compartir está dentro de "···". Falta confirmar los textos exactos en un iPhone real.
+
 ## Seguridad
 - Aprobar a un profe exige la versión de la solicitud que se vio (`pedido`): antes la podía cambiar justo antes de que se aprobara.
 - `sync` solo junta datos si la sesión y el dueño de los datos del teléfono son la misma persona, y las respuestas atrasadas de otra sesión se descartan.
