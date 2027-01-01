@@ -370,7 +370,7 @@ async function regresiones(b,url,xl){
     }],
     'cómo se hace: animación, consejos, guardado para usar sin señal y dibujo si falta':[[day('A',ex('Sentadilla'),ex('Prensa de piernas'),ex('Bicho muerto'),ex('Invento raro'))],async p=>{
       await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>navigator.serviceWorker.controller);
-      assert.match(await p.getAttribute('.exs .clip','src'),/squat-p\.webp$/);await p.click('[aria-label="Cómo se hace Sentadilla"]');assert.match(await p.textContent('#dlg'),/Trabaja: Cuádriceps y glúteos[^]*pecho arriba[^]*No despegues los talones/);
+      assert.match(await p.getAttribute('.exs .clip','src'),/squat\.webp\?/);await p.click('[aria-label="Cómo se hace Sentadilla"]');assert.match(await p.textContent('#dlg'),/Trabaja: Cuádriceps y glúteos[^]*pecho arriba[^]*No despegues los talones/);
       await p.waitForFunction(()=>{const i=document.querySelector('#dlg img.clip');return i?.complete&&i.naturalWidth===540&&/squat\.webp\?/.test(i.src)});if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'como.png')});await p.click('text=Entendido');
       await p.click('[aria-label="Cómo se hace Bicho muerto"]');assert.ok(await p.isVisible('#dlg svg.fig'));await p.click('text=Entendido');await p.click('[aria-label="Cómo se hace Invento raro"]');assert.match(await p.textContent('#dlg'),/Pídele a tu profe/);await p.click('text=Entendido');
       await p.waitForFunction(()=>caches.open('anim-1').then(c=>c.keys()).then(k=>k.length===2),null,{timeout:15000}); // la rutina completa queda guardada sola

@@ -43,7 +43,7 @@ function setAlarm(){
 const okToast=t=>{if(!failed)toast(t)}; // no tapa el aviso de que no se guardó
 const pic=(e,move=false)=>e.photo&&store.photos.has(e.photo)?`<img src="${store.photos.get(e.photo)}" alt="${esc(e.name)}">`:drawn(e.figure??matchFigure(e.name),move&&!still.matches);
 // Animación 3D si existe; si no, o si no se pudo bajar, el dibujo.
-const drawn=(k,move)=>CLIPS.has(k)?`<img class="clip" data-fig="${k}" src="${move?clip(k):poster(k)}"${move?` style="background-image:url(${poster(k)})"`:''} alt="${FIGURES[k].label}">`:figureSvg(k,move);
+const drawn=(k,move)=>CLIPS.has(k)?`<img class="clip" loading="lazy" decoding="async" data-fig="${k}" src="${move?clip(k):poster(k)}"${move?` style="background-image:url(${poster(k)})"`:''} alt="${FIGURES[k].label}">`:figureSvg(k,move);
 document.addEventListener('error',ev=>{const i=ev.target;if(i.matches?.('img.clip')){const t=document.createElement('template');t.innerHTML=figureSvg(i.dataset.fig,i.src.includes('?')&&!still.matches);i.replaceWith(t.content)}},true);
 // Deja guardadas las animaciones de la rutina, para que funcionen sin señal en el gimnasio.
 let warming=false;
@@ -128,7 +128,7 @@ function todayView(){
     :`<button class="wide" data-act="openDay" data-id="${esc(day.id)}">Agregar ejercicios a este día</button>`;
   return `<div class="home"><section class="first"><header class="top"><div><h1>${esc(day.name)}</h1><p class="dim">${date}${doneToday?' · ya lo entrenaste hoy':''}</p></div></header>
   ${state.days.length>1&&!s?`<div class="chips" role="group" aria-label="Elegir día">${state.days.map(d=>`<button data-act="chooseDay" data-id="${esc(d.id)}" aria-pressed="${d===day}">${esc(d.name)}</button>`).join('')}</div>`:''}
-  ${go}</section>${s?'':`<aside class="side">${homeCards(now,day)}</aside>`}<section class="rest-of"><h2>Ejercicios</h2><ul class="exs">${day.exercises.map((e,i)=>`<li><button class="pic" data-act="howto" data-i="${i}" data-day="${esc(day.id)}" aria-label="Cómo se hace ${esc(e.name)}">${pic(e)}</button><div class="grow"><b>${esc(e.name)}</b><span class="dim">${plan(e)}</span></div></li>`).join('')}</ul></section></div>`;
+  ${go}</section>${s?'':`<aside class="side">${homeCards(now,day)}</aside>`}<section class="rest-of"><h2>Ejercicios</h2><ul class="exs">${day.exercises.map((e,i)=>`<li><button class="pic" data-act="howto" data-i="${i}" data-day="${esc(day.id)}" aria-label="Cómo se hace ${esc(e.name)}">${pic(e,true)}</button><div class="grow"><b>${esc(e.name)}</b><span class="dim">${plan(e)}</span></div></li>`).join('')}</ul></section></div>`;
 }
 
 // Lo que pide atención: instalar la app, profes por aprobar, rutina recibida.
@@ -179,7 +179,7 @@ function dayView(d){
   <div class="stack"><label>Nombre del día<input id="day-name" maxlength="80" value="${esc(d.name)}" autocomplete="off"></label>
   <label>Día de la semana<select id="day-week"><option value="">Sin día fijo (por turnos)</option>${[1,2,3,4,5,6,0].map(i=>`<option value="${i}"${d.weekday===i?' selected':''}>${DAYS[i]}</option>`).join('')}</select></label></div>
   <h2>Ejercicios</h2>
-  <ul class="exs">${d.exercises.map((e,i)=>`<li><button class="pic" data-act="editEx" data-i="${i}" aria-label="Editar ${esc(e.name)}">${pic(e)}</button><div class="grow" data-act="editEx" data-i="${i}"><b>${esc(e.name)}</b><span class="dim">${plan(e)}</span></div>${i?`<button class="bare" data-act="moveEx" data-i="${i}" aria-label="Subir ${esc(e.name)}">↑</button>`:''}</li>`).join('')||'<li class="dim">Agrega el primer ejercicio de este día.</li>'}</ul>
+  <ul class="exs">${d.exercises.map((e,i)=>`<li><button class="pic" data-act="editEx" data-i="${i}" aria-label="Editar ${esc(e.name)}">${pic(e,true)}</button><div class="grow" data-act="editEx" data-i="${i}"><b>${esc(e.name)}</b><span class="dim">${plan(e)}</span></div>${i?`<button class="bare" data-act="moveEx" data-i="${i}" aria-label="Subir ${esc(e.name)}">↑</button>`:''}</li>`).join('')||'<li class="dim">Agrega el primer ejercicio de este día.</li>'}</ul>
   <div class="stack" style="margin-top:14px"><button class="main" data-act="editEx" data-i="-1">Agregar ejercicio</button>
   <button class="wide bare danger" data-act="delDay">Borrar este día</button></div>`;
 }
