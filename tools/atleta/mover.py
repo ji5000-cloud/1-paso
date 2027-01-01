@@ -3,7 +3,7 @@ import bpy,sys,math,os,time
 import numpy as np
 from mathutils import Vector,Matrix,Quaternion
 R='/tmp/claude-0/s/311770458818/scratchpad/tresd/';EX,NF,WI,SP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])
-bpy.ops.wm.open_mainfile(filepath=R+'maniqui3.blend');sc=bpy.context.scene;ao=bpy.data.objects['rig'];bo=bpy.data.objects['cuerpo'];pb=ao.pose.bones;B=ao.data.bones
+bpy.ops.wm.open_mainfile(filepath=R+'maniqui5.blend');sc=bpy.context.scene;ao=bpy.data.objects['rig'];bo=bpy.data.objects['cuerpo'];pb=ao.pose.bones;B=ao.data.bones
 for p in pb:p.rotation_mode='QUATERNION'
 up=lambda:bpy.context.view_layer.update()
 rest={b.name:b.matrix_local.copy() for b in B};H0=lambda n:rest[n].translation.copy()
@@ -164,7 +164,100 @@ def lateral():
             legs(s,V3(S(s)*.15,ank.y,FZ),pole=V3(S(s)*.35,-1,.1),yaw=rad(12));sp=pb['upperarm01.'+s].matrix.translation;a=rad(mix(12,88,k));d=V3(S(s)*math.sin(a),-.16,-math.cos(a)).normalized();arms(s,sp+d*(A1+A2-.03),V3(0,1,-.2));d=(pb['wrist.'+s].matrix.translation-pb['lowerarm01.'+s].matrix.translation).normalized();hand(s,d,V3(-S(s)*math.cos(a),0,-math.sin(a)));fist(s);place(D[s],grip(s),V3(0,1,0))
         tint({'hombro':.2+.8*k})
     return f,(rad(14),1.35,3.9,1.0)
-f,(ang,cz_,dist,tz)=dict(squat=squat,pushup=pushup,curl=curl,lunge=lunge,dbpress=dbpress,lateral=lateral)[EX]()
+# ---- máquinas
+def mats():return metal('cuero',(.03,.03,.036),.42,0),metal('pintura',(.16,.165,.18),.35,.3),metal('cromo',(.7,.7,.74),.15),metal('placas',(.045,.045,.05),.4,.4)
+def tube(p,q,r=.03,mt=None,sq=False):
+    p,q=V3(*p),V3(*q);L=(q-p).length
+    if sq:bpy.ops.mesh.primitive_cube_add(size=1);o=bpy.context.object;o.scale=(r*2,r*2,L)
+    else:bpy.ops.mesh.primitive_cylinder_add(radius=r,depth=L,vertices=24);o=bpy.context.object
+    bpy.ops.object.transform_apply(scale=True);o.rotation_mode='QUATERNION';o.rotation_quaternion=V3(0,0,1).rotation_difference((q-p).normalized());o.location=(p+q)/2;o['L']=L;o.data.materials.append(mt)
+    if sq:b=o.modifiers.new('b','BEVEL');b.width=.008;b.segments=3
+    else:
+        for f in o.data.polygons:f.use_smooth=len(f.vertices)==4
+    return o
+def link(o,p,q):
+    d=q-p;o.rotation_quaternion=V3(0,0,1).rotation_difference(d.normalized());o.location=(p+q)/2;o.scale=(1,1,d.length/o['L'])
+def tower(y,CH,FR,PL,x=0,n=12,sel=6,side=1,h=2.2):
+    for sx in (-.2,.2):tube((x+sx,y,0),(x+sx,y,h),.03,FR,True);
+    tube((x-.2,y,h),(x+.2,y,h),.03,FR,True);tube((x-.3,y,.03),(x+.3,y,.03),.03,FR,True)
+    for sx in (-.09,.09):tube((x+sx,y,.06),(x+sx,y,h-.05),.009,CH)
+    P=[box((.3,.13,.046),(x,y,.1+i*.052),(0,0,0),PL,.006) for i in range(n)];Z=[p.location.z for p in P];pin=tube((x,y-.1*side,0),(x,y,0),.008,metal('pin',(1,.2,.02),.4,0));cb=tube((x,y,1),(x,y,2),.005,metal('cable',(.02,.02,.02),.5,0))
+    def lift(u):
+        for i,p in enumerate(P):p.location.z=Z[i]+(u if i>=n-sel else 0)
+        pin.location.z=Z[n-sel]+u;link(cb,V3(x,y,Z[-1]+u),V3(x,y,h-.03))
+    return lift
+def seat(z,CU,FR,y=0,back=None):
+    box((.32,.4,.08),(0,y,z-.1),(0,0,0),CU);tube((0,y,0),(0,y,z-.14),.035,FR,True)
+    if back is not None:
+        a=rad(back);c=V3(0,y+.2,z-.02);box((.3,.08,.74),c+V3(0,math.sin(a)*.4+.05,math.cos(a)*.4),(-a,0,0),CU);tube((0,y+.1,z-.16),c+V3(0,math.sin(a)*.3+.12,math.cos(a)*.3),.03,FR,True)
+def grab(s,t,fwd,pal,pole,off=.085):
+    # la muñeca queda detrás del mango
+    arms(s,V3(*t)-fwd.normalized()*off-pal.normalized()*.03,pole);hand(s,fwd,pal);fist(s)
+def pulldown():
+    CU,FR,CH,PL=mats();z=.56;lift=tower(-.95,CH,FR,PL,side=-1,h=2.3);tube((0,-.95,2.3),(0,-.12,2.3),.035,FR,True);tube((0,-.95,.03),(0,.3,.03),.035,FR,True);seat(z,CU,FR)
+    for y in (-.9,-.17):cyl(.055,.03,0,CU,(w:=empty()));w.location=(0,y,2.24)
+    cab=tube((0,-.17,1),(0,-.17,2),.005,metal('cable2',(.02,.02,.02),.5,0));top=tube((0,-.9,2.19),(0,-.17,2.19),.005,metal('cable3',(.02,.02,.02),.5,0))
+    for s in (1,-1):cyl(.065,.2,s*.16,CU,(w:=empty()));w.location=(0,-.36,z+.14)
+    tube((0,-.36,.05),(0,-.36,z+.14),.025,FR,True)
+    e=empty();cyl(.014,.84,0,CH,e);B=[tube((s*.42,0,0),(s*.6,0,-.09),.016,metal('goma'+str(s),(.02,.02,.024),.6,0)) for s in (1,-1)]
+    for b in B:b.parent=e
+    def f(k):
+        base(V3(0,0,z),rad(mix(-4,-14,k)),rad(mix(0,-6,k)),headup=rad(mix(20,4,k)))
+        for s in 'LR':legs(s,V3(S(s)*.16,-.44,FZ),pole=V3(S(s)*.1,-1,.8),yaw=rad(6))
+        b=V3(0,mix(-.17,-.2,k),mix(1.69,1.19,k));e.location=b;link(cab,b,V3(0,-.17,2.19));lift((1.69-b.z))
+        for s in 'LR':
+            sp=pb['upperarm01.'+s].matrix.translation;t=b+V3(S(s)*.47,0,-.025);fw=(t-V3(S(s)*.42,.03,t.z-.5)).normalized();grab(s,t,V3(S(s)*.12,-.1,1),V3(0,-1,0),V3(S(s)*.7,.35,-1))
+        tint({'espalda':.2+.8*k,'biceps':.15+.45*k})
+    return f,(rad(146),1.75,4.3,1.12)
+def legext():
+    CU,FR,CH,PL=mats();z=.66;lift=tower(.82,CH,FR,PL,x=0,h=1.5,sel=5);seat(z,CU,FR,0,18);tube((0,.82,.03),(0,-.35,.03),.035,FR,True);tube((0,-.3,.05),(0,-.3,z-.14),.03,FR,True);tube((-.26,-.42,z-.06),(.26,-.42,z-.06),.02,FR);tube((0,-.3,z-.15),(0,-.42,z-.06),.03,FR,True)
+    for s in (1,-1):tube((s*.24,.12,z-.18),(s*.24,.12,z-.02),.014,CH);tube((0,.12,z-.18),(s*.24,.12,z-.18),.014,CH)
+    r=empty();cyl(.055,.42,0,CU,r);LV=[tube((s*.25,-.42,z),(s*.25,-.5,z-.3),.018,FR) for s in (1,-1)];ax=tube((-.25,0,0),(.25,0,0),.014,CH)
+    def f(k):
+        base(V3(0,-.0,z),rad(-16),headup=rad(-10));th=rad(mix(-8,80,k));d=V3(0,-math.sin(th),-math.cos(th));nr=V3(0,-math.cos(th),math.sin(th))
+        for s in 'LR':
+            kn=V3(S(s)*.14,-math.sqrt(L1*L1-.03**2),z-.03);legs(s,kn+d*(L2-.002),pole=V3(0,-.5,1) if k<.9 else V3(0,0,1),pitch=-th*.92)
+        kn=V3(0,-math.sqrt(L1*L1-.03**2),z-.03);p=kn+d*(L2-.09)+nr*.115;r.location=p;link(ax,p-V3(.25,0,0),p+V3(.25,0,0))
+        for s,l in zip((1,-1),LV):link(l,V3(s*.25,-.42,z-.06),p+V3(s*.25,0,0))
+        lift(.3*k)
+        for s in 'LR':grab(s,(S(s)*.24,.12,z-.06),V3(0,-.25,-1),V3(-S(s),0,0),V3(S(s)*.3,1,0))
+        tint({'cuadriceps':.2+.8*k})
+    return f,(rad(58),1.3,4.5,.76)
+def legpress():
+    CU,FR,CH,PL=mats();H=V3(0,.42,.42);u=V3(0,-math.cos(rad(42)),math.sin(rad(42)));nn=V3(0,math.sin(rad(42)),math.cos(rad(42)));a=rad(48)
+    box((.38,.42,.08),H+V3(0,-.04,-.13),(rad(-12),0,0),CU);box((.36,.09,.82),H+V3(0,math.sin(a)*.42+.1,math.cos(a)*.42-.05),(-a,0,0),CU);box((.22,.07,.16),H+V3(0,math.sin(a)*.88+.05,math.cos(a)*.88),(-a,0,0),CU)
+    for s in (1,-1):
+        x=s*.34;tube(V3(x,0,0)+H+u*-.1-nn*.22,V3(x,0,0)+H+u*1.5-nn*.22,.022,CH);e1=V3(x,0,0)+H+u*1.5-nn*.22;tube((x,e1.y,0),e1,.035,FR,True);tube((x,1.25,.03),(x,e1.y,.03),.035,FR,True);b0=V3(x,0,0)+H+u*-.1-nn*.22;tube((x,b0.y,0),b0,.035,FR,True)
+    tube((-.34,1.25,.03),(.34,1.25,.03),.035,FR,True);tube((-.34,-.95,.03),(.34,-.95,.03),.035,FR,True);tube((0,1.2,.03),(0,1.02,.6),.035,FR,True)
+    sl=empty();sl.rotation_mode='QUATERNION';sl.rotation_quaternion=Quaternion((1,0,0),rad(-48))
+    pl_=box((.66,.5,.035),(0,0,0),(0,0,0),PL,.01);pl_.parent=sl;q=box((.72,.1,.06),(0,0,-.03),(0,0,0),FR,.01);q.parent=sl
+    for s in (1,-1):
+        o=tube((s*.33,0,.06),(s*.62,0,.06),.024,CH);o.parent=sl
+        for i,rr in enumerate((.2,.17)):
+            g=empty();g.parent=sl;g.location=(s*(.42+.055*i),0,.06);cyl(rr,.05,0,RU,g,.012);cyl(rr+.003,.012,0,OR,g)
+    for s in (1,-1):tube(H+V3(s*.25,-.02,-.1),H+V3(s*.25,-.02,.05),.015,CH)
+    # sentado, reclinado 48°
+    def f(k):
+        base(H,rad(-46),headup=rad(-18));d=mix(.955,.56,k)
+        for s in 'LR':
+            ft=H+V3(S(s)*.17,0,0)+u*d-nn*.02;legs(s,ft,pole=nn+V3(S(s)*.35,0,0)+u*.2,pitch=rad(-132),yaw=rad(0))
+        sl.location=H+u*(d+FZ+.02)+nn*.07
+        for s in 'LR':grab(s,H+V3(S(s)*.25,-.02,.03),V3(0,-.3,-1),V3(-S(s),0,0),V3(S(s)*.6,.6,0))
+        tint({'cuadriceps':.2+.8*k,'gluteo':.2+.8*k})
+    return f,(rad(112),1.55,4.5,.76)
+def chestpress():
+    CU,FR,CH,PL=mats();z=.56;lift=tower(.95,CH,FR,PL,sel=6,h=2.1);seat(z,CU,FR,0,8);tube((0,.95,.03),(0,-.3,.03),.035,FR,True);pv=V3(0,.34,1.98);tube((0,.95,2.06),(0,.34,2.06),.035,FR,True);tube((-.46,.34,1.98),(.46,.34,1.98),.022,FR);tube((0,.34,2.06),(0,.34,1.98),.03,FR,True);tube((-.3,-.3,.03),(.3,-.3,.03),.03,FR,True)
+    AR=[tube((s*.46,.34,1.98),(s*.46,0,1.2),.024,FR) for s in (1,-1)];HD=[tube((s*.24,0,0),(s*.46,0,0),.017,RU) for s in (1,-1)]
+    def f(k):
+        base(V3(0,.02,z),rad(-7),headup=rad(-5))
+        for s in 'LR':legs(s,V3(S(s)*.2,-.44,FZ),pole=V3(S(s)*.2,-1,.8),yaw=rad(12))
+        sp=pb['upperarm01.L'].matrix.translation;y=mix(-.15,-.56,k);zz=sp.z-.1;w=V3(0,y,zz)
+        for s,a_,h_ in zip((1,-1),AR,HD):link(a_,V3(s*.46,.34,1.98),w+V3(s*.46,0,0));link(h_,w+V3(s*.24,0,0),w+V3(s*.46,0,0))
+        lift(.34*k)
+        for s in 'LR':grab(s,w+V3(S(s)*.33,0,0),V3(0,-1,.12),V3(0,-.12,-1),V3(S(s)*1,.5,-.25))
+        tint({'pecho':.2+.8*k,'triceps':.15+.5*k})
+    return f,(rad(42),1.6,4.2,1.02)
+f,(ang,cz_,dist,tz)=dict(squat=squat,pushup=pushup,curl=curl,lunge=lunge,dbpress=dbpress,lateral=lateral,pulldown=pulldown,legext=legext,legpress=legpress,chestpress=chestpress)[EX]()
 # ---- luces, piso y cámara
 def light(nm,loc,e,size,col=(1,1,1)):
     l=bpy.data.lights.new(nm,'AREA');l.energy=e;l.size=size;l.color=col;o=bpy.data.objects.new(nm,l);o.location=loc;o.rotation_euler=(V3(0,0,.8)-V3(*loc)).to_track_quat('-Z','Y').to_euler();sc.collection.objects.link(o)
@@ -173,9 +266,9 @@ bpy.ops.mesh.primitive_plane_add(size=30);pl=bpy.context.object;pm=metal('piso',
 w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.0012,.0012,.0016,1)
 c=bpy.data.cameras.new('c');c.lens=58;co=bpy.data.objects.new('c',c);sc.collection.objects.link(co);sc.camera=co;
 def orbit(k):
-    a=ang+rad(16)*(k-.5);co.location=(dist*math.sin(a),-dist*math.cos(a),cz_);co.rotation_euler=(V3(0,.05,tz)-co.location).to_track_quat('-Z','Y').to_euler()
+    a=ang+rad(16)*(k-.5);co.location=(dist*math.sin(a),-dist*math.cos(a),cz_);co.rotation_euler=(V3(0,dict(legext=-.28,legpress=.12,pulldown=-.2,chestpress=.1).get(EX,.05),tz)-co.location).to_track_quat('-Z','Y').to_euler()
 sc.render.engine='CYCLES';sc.cycles.samples=SP;sc.cycles.use_denoising=True;sc.cycles.max_bounces=4;sc.render.use_persistent_data=True;sc.render.resolution_x=WI;sc.render.resolution_y=WI;sc.view_settings.view_transform='Standard'
-os.makedirs(R+'out3/'+EX,exist_ok=True);t0=time.time()
+os.makedirs(R+'out5/'+EX,exist_ok=True);t0=time.time()
 for i in range(NF):
-    kk=(1-math.cos(math.pi*i/max(1,NF-1)))/2;f(kk);orbit(kk);sc.render.filepath=f'{R}out3/{EX}/{i:02d}.png';bpy.ops.render.render(write_still=True)
+    kk=(1-math.cos(math.pi*i/max(1,NF-1)))/2;f(kk);orbit(kk);sc.render.filepath=f'{R}out5/{EX}/{i:02d}.png';bpy.ops.render.render(write_still=True)
 print('seg',round(time.time()-t0,1))
