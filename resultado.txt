@@ -1,0 +1,55 @@
+ok instalada y abierta
+ok teléfono sdk_gphone64_x86_64
+ok conectado
+Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)
+FALLA page.waitForSelector: Target page, context or browser has been closed
+Call log:
+  - waiting for locator('#en-mail') to be visible
+
+    at /home/runner/work/1-paso/1-paso/movil/prueba.cjs:16:11
+DIAG emulador: 1 | memoria libre: 8945 | sin memoria: 0 
+DIAG teléfono: 02:37:22 up 1 min,  0 users,  load average: 15.39, 4.46, 1.53 | app: no
+DIAG caída: 
+01-01 02:37:14.811   524   816 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=cl.unpaso.app/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+01-01 02:37:14.847  4911  4911 I cl.unpaso.app: Using CollectorTypeCC GC.
+01-01 02:37:14.848  4911  4911 W cl.unpaso.app: Unexpected CPU variant for x86: x86_64.
+01-01 02:37:14.848  4911  4911 W cl.unpaso.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+01-01 02:37:14.849  4911  4911 E cl.unpaso.app: Not starting debugger since process cannot load the jdwp agent.
+01-01 02:37:14.871   524   552 I ActivityManager: Start proc 4911:cl.unpaso.app/u0a192 for next-top-activity {cl.unpaso.app/cl.unpaso.app.MainActivity}
+01-01 02:37:14.975   524   537 D CoreBackPreview: Window{9c86f3f u0 Splash Screen cl.unpaso.app}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f72dfd3, mPriority=0, mIsAnimationCallback=false}
+01-01 02:37:15.053  4911  4911 D nativeloader: Configuring clns-6 for other apk /data/app/~~HIs3Z7qiJqbgws5z9aB9_A==/cl.unpaso.app--tWXSHRcPTr1gRmHbIgdpw==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~HIs3Z7qiJqbgws5z9aB9_A==/cl.unpaso.app--tWXSHRcPTr1gRmHbIgdpw==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/cl.unpaso.app
+01-01 02:37:15.104  4911  4911 V GraphicsEnvironment: ANGLE GameManagerService for cl.unpaso.app: false
+01-01 02:37:15.104  4911  4911 V GraphicsEnvironment: cl.unpaso.app is not listed in per-application setting
+01-01 02:37:15.228   524   541 V WindowManager: Sent Transition #7 createdAt=01-01 02:37:14.739 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=cl.unpaso.app/.MainActivity } baseActivity=ComponentInfo{cl.unpaso.app/cl.unpaso.app.MainActivity} topActivity=ComponentInfo{cl.unpaso.app/cl.unpaso.app.MainActivity} origActivity=null realActivity=ComponentInfo{cl.unpaso.app/cl.unpaso.app.MainActivity} numActivities=1 lastActiveTime=60835 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{bc917d5 Task{c7108bb #8 type=standard A=10192:cl.unpaso.app}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{da03bea cl.unpaso.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+01-01 02:37:15.229   524   541 V WindowManager:     info={id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{bc917d5 Task{c7108bb #8 type=standard A=10192:cl.unpaso.app}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x9db260 sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0},{WCT{RemoteToken{cb36d78 Task{f171f8f #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xb7beff6 sb=Rect(0, 0 - 1080, 2340) eb=Rect(0, 0 - 1080, 2340) d=0}]}
+01-01 02:37:15.250  1627  1627 I AiAiEcho: AppFetcherImpl onPackageChanged cl.unpaso.app.
+01-01 02:37:15.252  1627  2901 I AiAiEcho: AppIndexer Package:[cl.unpaso.app] UserProfile:[0] Enabled:[true].
+01-01 02:37:15.252  1627  2901 I AiAiEcho: AppFetcherImplV2 updateApps package:[cl.unpaso.app], userId:[0], reason:[package is updated.].
+01-01 02:37:15.448  1415  4801 I FontLog : Package cl.unpaso.app has no metadata [CONTEXT service_id=132 ]
+01-01 02:37:15.451  4911  4911 W cl.unpaso.app: Entry not found
+01-01 02:37:15.540  4911  4972 I cr_VariationsUtils: Failed reading seed file "/data/user/0/cl.unpaso.app/app_webview/variations_seed_new"
+01-01 02:37:15.540  4911  4972 I cr_VariationsUtils: Failed reading seed file "/data/user/0/cl.unpaso.app/app_webview/variations_seed"
+01-01 02:37:15.549  1468  4615 I BlockstoreStorage: Clearing Blockstore Data for package cl.unpaso.app [CONTEXT service_id=258 ]
+01-01 02:37:15.687   524   552 I ActivityManager: Start proc 4993:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {cl.unpaso.app/org.chromium.content.app.SandboxedProcessService0:0}
+01-01 02:37:15.869  4911  5000 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/cl.unpaso.app/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+01-01 02:37:15.977  4911  4911 D Capacitor: Starting BridgeActivity
+01-01 02:37:16.247   524  2707 D CoreBackPreview: Window{f33c256 u0 cl.unpaso.app/cl.unpaso.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4b837ec, mPriority=0, mIsAnimationCallback=false}
+01-01 02:37:16.614   524   541 I ActivityTaskManager: Displayed cl.unpaso.app/.MainActivity for user 0: +1s977ms
+01-01 02:37:16.702   524  1911 D CoreBackPreview: Window{9c86f3f u0 Splash Screen cl.unpaso.app EXITING}: Setting back callback null
+01-01 02:37:16.710   524   594 W InputManager-JNI: Input channel object '9c86f3f Splash Screen cl.unpaso.app (client)' was disposed without first being removed with the input manager!
+01-01 02:37:16.724   524  1911 I ImeTracker: cl.unpaso.app:ff0ee86: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-01 02:37:16.725   524  1911 I ImeTracker: cl.unpaso.app:ff0ee86: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-01 02:37:16.755  1529  1529 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=cl.unpaso.app fieldId=0 fieldName=null extras=null}, false)
+01-01 02:37:21.813  4911  5269 D ProfileInstaller: Installing profile for cl.unpaso.app
+01-01 02:37:22.379   524  1913 I ActivityManager: Killing 4911:cl.unpaso.app/u0a192 (adj 0): depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)
+01-01 02:37:22.466   524  1141 I WindowManager: WIN DEATH: Window{f33c256 u0 cl.unpaso.app/cl.unpaso.app.MainActivity}
+01-01 02:37:22.471   524  1141 W InputManager-JNI: Input channel object 'f33c256 cl.unpaso.app/cl.unpaso.app.MainActivity (client)' was disposed without first being removed with the input manager!
+01-01 02:37:22.472   524   593 I ImeTracker: cl.unpaso.app:dc657148: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+01-01 02:37:22.472   524   593 I ImeTracker: cl.unpaso.app:dc657148: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-01 02:37:22.487   524  1724 W ActivityManager: Exception when unbinding service cl.unpaso.app/org.chromium.content.app.SandboxedProcessService0:0
+01-01 02:37:22.491   524  1724 W ActivityTaskManager: Force removing ActivityRecord{6beef3e u0 cl.unpaso.app/.MainActivity t8}: app died, no saved state
+01-01 02:37:22.493   829   863 V WindowManagerShell: Transition requested: android.os.BinderProxy@da91294 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=cl.unpaso.app/.MainActivity } baseActivity=ComponentInfo{cl.unpaso.app/cl.unpaso.app.MainActivity} topActivity=ComponentInfo{cl.unpaso.app/cl.unpaso.app.MainActivity} origActivity=null realActivity=ComponentInfo{cl.unpaso.app/cl.unpaso.app.MainActivity} numActivities=1 lastActiveTime=60999 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@71e313d} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{d09bd32 cl.unpaso.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+01-01 02:37:22.621   524   541 V WindowManager: Sent Transition #8 createdAt=01-01 02:37:22.491 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=cl.unpaso.app/.MainActivity } baseActivity=ComponentInfo{cl.unpaso.app/cl.unpaso.app.MainActivity} topActivity=ComponentInfo{cl.unpaso.app/cl.unpaso.app.MainActivity} origActivity=null realActivity=ComponentInfo{cl.unpaso.app/cl.unpaso.app.MainActivity} numActivities=1 lastActiveTime=60999 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{bc917d5 Task{c7108bb #8 type=standard A=10192:cl.unpaso.app}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{da03bea cl.unpaso.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+
+fin 1
+codigo 1
