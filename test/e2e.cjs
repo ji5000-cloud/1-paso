@@ -73,7 +73,7 @@ async function regresiones(b,url,xl){
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desborde en historial');
     }],
     'plancha contrarreloj: prepara, cuenta, guarda sola y descansa; la imagen se mueve':[[day('A',ex('Plancha',{reps:2,target:'2',weight:0,unit:undefined}),ex('Curl'))],async p=>{
-      await p.click('text=Iniciar');assert.ok(await p.$('.hero animate'));assert.equal(await p.textContent('#c-main'),'00:02');
+      await p.click('text=Iniciar');assert.match(await p.getAttribute('.hero .clip','src'),/plank\.webp\?/);assert.equal(await p.textContent('#c-main'),'00:02');
       await p.click('#clock');assert.match(await p.textContent('#c-sub'),/Prepárate/);if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'plancha.png')});
       await p.reload();await p.waitForFunction(()=>/Aguanta/.test(document.querySelector('#c-sub').textContent),null,{timeout:7000});
       await p.waitForSelector('.clock.rest');assert.equal(await p.textContent('[data-act=editSet]'),'1. 2 s');assert.match(await p.textContent('#c-main'),/^01:(30|29)$/);
@@ -368,11 +368,11 @@ async function regresiones(b,url,xl){
       p=await open('Version/27.2 Mobile/15E148 Safari/604.1',{},()=>Object.defineProperty(navigator,'standalone',{value:true}));assert.ok(!await p.isVisible('text=Instálala en tu'),'ya instalada');await p.context().close();
       p=await open('Version/27.2 Mobile/15E148 Safari/604.1',{},k=>localStorage.setItem('gym-registro-v1',JSON.stringify({v:1,days:[{id:'a',name:'A',weekday:null,exercises:[]}],history:[],session:null})));assert.ok(!await p.isVisible('text=Instálala en tu'),'quien ya la usa no la ve');await p.context().close();
     }],
-    'cómo se hace: animación, consejos, guardado para usar sin señal y dibujo si falta':[[day('A',ex('Sentadilla'),ex('Prensa de piernas'),ex('Plancha'),ex('Invento raro'))],async p=>{
+    'cómo se hace: animación, consejos, guardado para usar sin señal y dibujo si falta':[[day('A',ex('Sentadilla'),ex('Prensa de piernas'),ex('Bicho muerto'),ex('Invento raro'))],async p=>{
       await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>navigator.serviceWorker.controller);
       assert.match(await p.getAttribute('.exs .clip','src'),/squat-p\.webp$/);await p.click('[aria-label="Cómo se hace Sentadilla"]');assert.match(await p.textContent('#dlg'),/Trabaja: Cuádriceps y glúteos[^]*pecho arriba[^]*No despegues los talones/);
       await p.waitForFunction(()=>{const i=document.querySelector('#dlg img.clip');return i?.complete&&i.naturalWidth===540&&/squat\.webp\?/.test(i.src)});if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'como.png')});await p.click('text=Entendido');
-      await p.click('[aria-label="Cómo se hace Plancha"]');assert.ok(await p.isVisible('#dlg svg.fig'));await p.click('text=Entendido');await p.click('[aria-label="Cómo se hace Invento raro"]');assert.match(await p.textContent('#dlg'),/Pídele a tu profe/);await p.click('text=Entendido');
+      await p.click('[aria-label="Cómo se hace Bicho muerto"]');assert.ok(await p.isVisible('#dlg svg.fig'));await p.click('text=Entendido');await p.click('[aria-label="Cómo se hace Invento raro"]');assert.match(await p.textContent('#dlg'),/Pídele a tu profe/);await p.click('text=Entendido');
       await p.waitForFunction(()=>caches.open('anim-1').then(c=>c.keys()).then(k=>k.length===2),null,{timeout:15000}); // la rutina completa queda guardada sola
       await p.click('text=Iniciar');await p.waitForSelector('.train .clip');if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'como-serie.png')});await p.click('text=Cómo se hace');assert.match(await p.textContent('#dlg'),/talones/);await p.click('text=Entendido');
       await p.setViewportSize({width:320,height:568});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

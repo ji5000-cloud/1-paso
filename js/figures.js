@@ -166,7 +166,7 @@ const RULES=[
   ['stretch',/estira|movilidad|stretch|mobility|foam|yoga/],
   ['legraise',/(elevacion(es)?|levantamientos?) de (piernas?|rodillas?)|leg raise|knee raise/],
   ['calf',/pantorrilla|gemelo|talon|calf|soleo/],
-  ['crunch',/crunch|abdominal|sit.?up|oblicuo|russian|giro ruso|encogimientos? abd/],
+  ['crunch',/crunch|^(?!.*(plancha|plank)).*abdominal|sit.?up|oblicuo|russian|giro ruso|encogimientos? abd/],
   ['cardio',/cinta|correr|trot|bici|eliptica|cardio|treadmill|\brun(ning)?\b|remo ergo|caminata(?!.*granjero)|cuerda de salt|saltar/],
   ['plank',/plancha|plank/],
   ['legcurl',/femoral|isquio|leg curl|hamstring|curl (de )?piernas?|nordico|flexion de (piernas?|rodillas?)/],

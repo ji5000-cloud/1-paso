@@ -67,5 +67,5 @@ export const GUIDES={
 };
 // Ejercicios con animación 3D en /anim. Sube CLIP_V si cambian los archivos.
 export const CLIP_V=1;
-export const CLIPS=new Set(['squat','bench','pulldown','legext','deadlift','lateral','pecdeck','hipthrust','legcurl','calf','lunge','dbpress','curl','chestpress','legpress','row','rdl','pushdown','cablerow','abductor','pushup']);
+export const CLIPS=new Set(['squat','bench','pulldown','legext','deadlift','lateral','pecdeck','hipthrust','legcurl','calf','lunge','dbpress','curl','chestpress','legpress','row','rdl','pushdown','cablerow','abductor','pushup','incline','ohp','skull','pullup','legraise','facepull','cablefly','preacher','bulgarian','crunch','plank','birddog','bike']);
 export const clip=k=>`anim/${k}.webp?${CLIP_V}`,poster=k=>`anim/${k}-p.webp`;
