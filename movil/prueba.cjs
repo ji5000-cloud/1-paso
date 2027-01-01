@@ -7,11 +7,13 @@ const notes=()=>sh('dumpsys notification --noredact').split('NotificationRecord(
 const ok=t=>console.log('ok',t);
 const vida=setTimeout(()=>{console.log('FALLA: pasaron 6 minutos');try{shot('tiempo')}catch{}process.exit(1)},360000);process.on('exit',c=>console.log('fin',c));
 (async()=>{
+  // La tienda se actualiza sola en un teléfono recién encendido y lo deja lento: se apaga y se espera a que se calme.
+  try{sh('pm disable-user --user 0 com.android.vending')}catch{}execSync('adb wait-for-device');await wait(25000);
   execSync('adb install -r -g android/app/build/outputs/apk/release/app-release.apk');sh('input keyevent 82');sh(`am start -W -n ${PKG}/.MainActivity`);
   ok('instalada y abierta');await wait(4000);shot('abre');
   const [d]=await _android.devices();ok('teléfono '+d?.model());d.setDefaultTimeout(60000);const wv=await d.webView({pkg:PKG}),p=await wv.page();ok('conectado');p.setDefaultTimeout(20000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
   console.log(sh('dumpsys webviewupdate').match(/Current WebView package.*/)?.[0]);
-  await p.waitForSelector('#en-mail');await wait(1500);shot('entrar');
+  await p.waitForSelector('#en-mail',{timeout:60000});await wait(1500);shot('entrar');
   await p.click('[aria-label="Más opciones"]');await p.click('text=Seguir sin cuenta');await p.click('text=Probar con una rutina de ejemplo');await wait(600);shot('inicio');
   assert.ok(!await p.isVisible('text=Instalar 1•paso'));assert.equal(await p.evaluate(()=>Capacitor.isNativePlatform()),true);ok('reconoce que está instalada');
   await p.click('text=Iniciar');await p.waitForSelector('#clock');await p.fill('#in-rest','20');await p.click('h1');

@@ -38,7 +38,7 @@
 - Alarma y avisos diarios los pone el teléfono (Avisos.java), sin servidor. La alarma usa el volumen de alarma y solo suena desde ahí si la app no está a la vista.
 - Se arma con `movil/armar.sh` (Node 24, SDK de Android) y se baja de `/descargas/`. La llave de firma la guarda el dueño fuera del repositorio; sin ella los teléfonos rechazan la actualización.
 - Cambiar la app web no actualiza el APK: hay que armarlo otra vez y subir `descargas/`. La app avisa si hay versión nueva.
-- Para probarla en un Android real: sube la rama `prueba-android`; GitHub la recorre (`movil/prueba.cjs`) y deja capturas en `resultados-android`. El emulador de este entorno no sirve.
+- Para probarla en un Android real: sube la rama `prueba-android`; GitHub la recorre (`movil/prueba.cjs`) y deja capturas en `resultados-android-1` y `-2`. El emulador de este entorno no sirve.
 - emoji2 (viene con AppCompat) ata la app a los servicios de Google: si se actualizan, Android la cierra. Está quitado en el manifiesto.
 - Si Maven Central responde 429, usa el espejo maven-central.storage-download.googleapis.com en `~/.gradle/init.d`.
 - Google planea extender en 2027 a todo el mundo la verificación de desarrolladores para apps fuera de la tienda.
