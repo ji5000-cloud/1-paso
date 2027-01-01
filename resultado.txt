@@ -1,0 +1,13 @@
+ok instalada y abierta
+ok teléfono sdk_gphone64_x86_64
+ok conectado
+Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)
+FALLA page.waitForSelector: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator('#en-mail') to be visible
+
+    at /home/runner/work/1-paso/1-paso/movil/prueba.cjs:14:11
+error: closed
+adb: device offline
+fin 1
+codigo 1
