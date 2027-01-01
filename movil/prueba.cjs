@@ -5,9 +5,11 @@ let n=0;const shot=s=>fs.writeFileSync(`${out}${++n}-${s}.png`,execSync('adb exe
 const until=async(f,ms,msg)=>{const end=Date.now()+ms;for(;;){const v=await f();if(v)return v;if(Date.now()>end)throw new Error(msg);await wait(500)}};
 const notes=()=>sh('dumpsys notification --noredact').split('NotificationRecord(').filter(x=>x.includes('pkg='+PKG)||x.startsWith('0x')&&x.includes(PKG));
 const ok=t=>console.log('ok',t);
+const vida=setTimeout(()=>{console.log('FALLA: pasaron 6 minutos');try{shot('tiempo')}catch{}process.exit(1)},360000);process.on('exit',c=>console.log('fin',c));
 (async()=>{
   execSync('adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk');sh('input keyevent 82');sh(`am start -W -n ${PKG}/.MainActivity`);
-  const [d]=await _android.devices();d.setDefaultTimeout(60000);const wv=await d.webView({pkg:PKG}),p=await wv.page();p.setDefaultTimeout(20000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
+  ok('instalada y abierta');await wait(4000);shot('abre');
+  const [d]=await _android.devices();ok('teléfono '+d?.model());d.setDefaultTimeout(60000);const wv=await d.webView({pkg:PKG}),p=await wv.page();ok('conectado');p.setDefaultTimeout(20000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
   console.log(sh('dumpsys webviewupdate').match(/Current WebView package.*/)?.[0]);
   await p.waitForSelector('#en-mail');await wait(1500);shot('entrar');
   await p.click('[aria-label="Más opciones"]');await p.click('text=Seguir sin cuenta');await p.click('text=Probar con una rutina de ejemplo');await wait(600);shot('inicio');

@@ -23,7 +23,7 @@ jobs:
       - name: Armar copia de prueba
         working-directory: movil
         run: |
-          npm ci && npm run sync && npm install --no-save playwright-core
+          npm ci && npm run sync && npm install --no-save playwright-core && npx playwright-core install android
           sed -i 's/"webContentsDebuggingEnabled": *false/"webContentsDebuggingEnabled":true/' android/app/src/main/assets/capacitor.config.json
           cd android && ./gradlew -q assembleDebug
       - name: Probar
@@ -34,7 +34,7 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disable-animations: true
-          script: cd movil && node prueba.cjs > salida/resultado.txt 2>&1 || true
+          script: cd movil && node prueba.cjs > salida/resultado.txt 2>&1 || echo "codigo $?" >> salida/resultado.txt
       - name: Dejar capturas
         if: always()
         working-directory: movil/salida
