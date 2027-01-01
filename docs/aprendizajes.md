@@ -38,6 +38,8 @@
 
 - Por su API, Supabase rechaza `update` y `delete` sin `where`, también dentro de una función. La base local de prueba no lo hace: lo revisa test/avisos.test.js.
 
+- Aviso diario comprobado en un iPhone real el 01-01-2027: llegó en segundos y la persona lo vio. Falta ver una alerta de Vigía y la alarma de Android en teléfonos reales. Cerrar sesión apaga los avisos de ese teléfono.
+
 ## App de Android (carpeta movil, Capacitor 9)
 - Misma app web dentro de un APK. `js/nativo.js` es el único puente; en la web queda apagado.
 - Alarma y avisos diarios los pone el teléfono (Avisos.java), sin servidor. La alarma usa el volumen de alarma y solo suena desde ahí si la app no está a la vista.
