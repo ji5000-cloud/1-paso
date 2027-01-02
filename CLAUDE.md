@@ -1,5 +1,7 @@
 # 1•paso
 
+- Para encontrar algo, lee `MAPA.md` y ve directo al archivo: no explores carpetas ni abras archivos uno por uno. Si mueves o añades archivos, corrige su línea en `MAPA.md`.
+
 App web de registro de gym para iPhone y Android, con cuentas de alumnos y profes. Habla con la persona dueña en español, corto y sin tecnicismos. README.md explica cómo correrla; el diseño está en `docs/superpowers/specs/`.
 
 ## Reglas
