@@ -2,7 +2,7 @@
 import bpy,sys,math,os,time
 import numpy as np
 from mathutils import Vector,Matrix,Quaternion
-R='/tmp/claude-0/s/311770458818/scratchpad/tresd/';EX,NF,WI,SP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])
+R=os.path.dirname(os.path.abspath(__file__))+'/';EX,NF,WI,SP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])
 bpy.ops.wm.open_mainfile(filepath=R+'pj.blend');sc=bpy.context.scene;ao=bpy.data.objects['rig'];bo=bpy.data.objects['cuerpo'];pb=ao.pose.bones;B=ao.data.bones
 for p in pb:p.rotation_mode='QUATERNION'
 up=lambda:bpy.context.view_layer.update()
@@ -512,13 +512,73 @@ def bike():
     for y in (-.85,.35):tube((-.26,y,.03),(.26,y,.03),.03,FR,True)
     tube((0,-.85,.03),(0,.35,.03),.03,FR,True);tube((0,-.02,.03),(0,-.02,.3),.03,FR,True);c0=V3(0,-.1,.33);CR={s:(tube((0,0,0),(0,0,1),.014,CH),box((.1,.09,.02),(0,0,0),(0,0,0),PL,.006)) for s in 'LR'}
     def f(k,g=[0]):
-        a0=2*math.pi*(g[0]%18)/18;g[0]+=1;base(V3(0,.16,z),rad(26),rad(6),headup=rad(20))
+        a0=2*math.pi*(g[0]%NF)/NF;g[0]+=1;base(V3(0,.16,z),rad(26),rad(6),headup=rad(20))
         for s in 'LR':
             a=a0+(0 if s=='L' else math.pi);p=c0+V3(S(s)*.1,-math.cos(a)*.16,-math.sin(a)*.16);link(CR[s][0],c0+V3(S(s)*.05,0,0),p-V3(S(s)*.03,0,0));CR[s][1].location=p;legs(s,p+V3(0,.1,.03+FZ-.02),pole=V3(S(s)*.05,-1,.3),pitch=rad(8))
             grab(s,V3(S(s)*.22,-.6,1.115),V3(0,-1,-.15),V3(0,-.1,-1),V3(S(s)*.5,.3,-1));
         tint({'cuadriceps':.75,'gluteo':.45,'gemelo':.5})
     return f,(rad(62),1.35,4.0,.86)
-f,(ang,cz_,dist,tz)=dict(squat=squat,pushup=pushup,curl=curl,lunge=lunge,dbpress=dbpress,lateral=lateral,pulldown=pulldown,legext=legext,legpress=legpress,chestpress=chestpress,bench=bench,deadlift=deadlift,rdl=rdl,row=row,hipthrust=hipthrust,pushdown=pushdown,cablerow=cablerow,pecdeck=pecdeck,legcurl=legcurl,abductor=abductor,calf=calf,incline=incline,ohp=ohp,skull=skull,pullup=pullup,legraise=legraise,facepull=facepull,cablefly=cablefly,preacher=preacher,bulgarian=bulgarian,crunch=crunch,plank=plank,birddog=birddog,bike=bike)[EX]()
+
+# ---- tercera tanda
+ZN['trapecio']=sm(Z,sho.z-.09,sho.z-.02)*sm(-Z,-sho.z-.17,-sho.z-.11)*sm(-X,-.19,-.12)*sm(N[:,1]+.5*N[:,2],.0,.45)
+def cardio():
+    CU,FR,CH,PL=mats();d=.17;box((.62,1.55,.1),(0,0,d-.06),(0,0,0),FR,.02);box((.46,1.5,.012),(0,0,d-.004),(0,0,0),CU,.003)
+    for s in (1,-1):tube((s*.31,-.68,.1),(s*.31,-.86,1.12),.028,FR,True);tube((s*.31,-.84,1.02),(s*.31,-.42,.98),.018,RU)
+    box((.66,.07,.26),(0,-.87,1.2),(rad(-22),0,0),PL,.02);tube((-.31,-.8,1.04),(.31,-.8,1.04),.018,RU)
+    def f(k,g=[0]):
+        p=(g[0]%NF)/NF;g[0]+=1;top=L1+L2+FZ+d;base(V3(0,.03,top-.045-.012*math.cos(4*math.pi*p)),rad(4),headup=rad(3))
+        for s in 'LR':
+            u=(p+(0 if s=='L' else .5))%1;st=.3
+            if u<.55:v=u/.55;y=mix(-st,st,v);z=0;pt=rad(mix(-12,0,min(1,v*6)) if v<.17 else mix(0,24,max(0,(v-.7)/.3)))
+            else:v=(u-.55)/.45;e_=v*v*(3-2*v);y=mix(st,-st,e_);z=.11*math.sin(math.pi*v);pt=rad(mix(24,-12,v))
+            legs(s,V3(S(s)*.09,ank.y+y,FZ+d+z+max(0,math.sin(pt))*.1),pole=V3(S(s)*.05,-1,.1),pitch=pt,yaw=rad(4))
+            sw=math.cos(2*math.pi*(p+(.5 if s=='L' else 0)));sp=pb['upperarm01.'+s].matrix.translation;e=rad(24*sw);el=sp+V3(S(s)*.05,-math.sin(e),-math.cos(e)).normalized()*A1;f2=e+rad(58+14*sw);w=el+V3(-S(s)*.05,-math.sin(f2),-math.cos(f2)).normalized()*A2;arms(s,w,V3(S(s)*.2,1,-.3));hand(s,(w-el).normalized(),V3(-S(s),0,0));fist(s,.8)
+        tint({'cuadriceps':.55,'gemelo':.6,'gluteo':.4})
+    return f,(rad(58),1.45,4.7,1.0)
+def stretch():
+    def f(k):
+        pi_=rad(mix(2,104,k));base(V3(0,mix(0,.13,k),hc.z-.012),pi_,rad(mix(0,26,k)),headup=rad(mix(0,-16,k)))
+        for s in 'LR':
+            legs(s,V3(S(s)*.1,ank.y,FZ),pole=V3(S(s)*.1,-1,.1),yaw=rad(4));sp=pb['upperarm01.'+s].matrix.translation;up_=sp+V3(S(s)*.06,-.02,-(A1+A2-.02));dn=V3(S(s)*.12,ank.y-.17,max(.14,sp.z-(A1+A2)*.97));t=up_.lerp(dn,ss(k));v=t-sp;t=sp+v*min(1,(A1+A2-.01)/v.length);arms(s,t,V3(S(s)*.5,.5,0));hand(s,(t-sp).normalized(),V3(-S(s),0,0))
+        tint({'femoral':.2+.8*k,'espalda':.1+.4*k,'gemelo':.1+.4*k})
+    return f,(rad(68),1.25,4.2,.92)
+def catcow():
+    def f(k):
+        b=mix(-26,34,k);h=V3(0,.22,L1+.06);base(h,rad(82)-rad(b)*.5,rad(b),headup=rad(mix(38,-22,k)))
+        for s in 'LR':
+            h_=pb['upperleg01.'+s].matrix.translation;ik(['upperleg01.'+s,'upperleg02.'+s],['lowerleg01.'+s,'lowerleg02.'+s],L1,L2,V3(h_.x,h_.y+.36,.07),V3(0,-.3,-1));setw('foot.'+s,Quaternion((1,0,0),rad(150))@rest['foot.'+s].to_quaternion())
+            sp=pb['upperarm01.'+s].matrix.translation;arms(s,V3(S(s)*.2,sp.y-.02,.05),V3(S(s)*.3,1,0));hand(s,V3(S(s)*.1,-1,-.16),V3(0,0,-1))
+        tint({'espalda':.2+.8*k,'abdomen':.15+.5*k})
+    return f,(rad(78),1.0,3.7,.45)
+def dbrow():
+    CU,FR,CH,PL=mats();D=dumb();z=.5;box((.3,1.2,.09),(.13,-.05,z-.045),(0,0,0),CU)
+    for y in (-.45,.35):tube((.13,y,0),(.13,y,z-.08),.03,FR,True);tube((-.1,y,.03),(.36,y,.03),.03,FR,True)
+    def f(k):
+        h=V3(.01,.3,hc.z-.06);base(h,rad(74),rad(4),headup=rad(28));hl=pb['upperleg01.L'].matrix.translation
+        ik(['upperleg01.L','upperleg02.L'],['lowerleg01.L','lowerleg02.L'],L1,L2,V3(.13,hl.y+.37,z+.07),V3(0,-.5,-1));setw('foot.L',Quaternion((1,0,0),rad(150))@rest['foot.L'].to_quaternion())
+        legs('R',V3(-.2,ank.y+.34,FZ),pole=V3(-.2,-1,.1),yaw=rad(12));sl=pb['upperarm01.L'].matrix.translation;arms('L',V3(.16,sl.y-.05,z+.05),V3(.5,1,0));hand('L',V3(.1,-1,-.16),V3(0,0,-1))
+        sp=pb['upperarm01.R'].matrix.translation;lo=sp+V3(-.02,-.05,-(A1+A2-.02));hi=V3(sp.x-.05,sp.y+.2,sp.z-.19);t=lo.lerp(hi,k);arms('R',t,V3(-.25,1,.9));hand('R',V3(0,-.25*k,-1),V3(1,0,0));fist('R');place(D,grip('R'),V3(0,1,0))
+        tint({'espalda':.2+.8*k,'biceps':.15+.45*k})
+    return f,(rad(-62),1.45,3.9,.8)
+def shrug():
+    D={s:dumb() for s in 'LR'}
+    def f(k):
+        base(V3(0,0,hc.z-.01),rad(1),headup=rad(0))
+        for s in 'LR':
+            legs(s,V3(S(s)*.13,ank.y,FZ),pole=V3(S(s)*.3,-1,.1),yaw=rad(10));a=-rad(15*k)*S(s);spin('clavicle.'+s,Quaternion((0,1,0),a));spin('shoulder01.'+s,Quaternion((0,1,0),a*.7))
+            sp=pb['upperarm01.'+s].matrix.translation;w=sp+V3(S(s)*.07,-.01,-(A1+A2-.012));arms(s,w,V3(S(s)*.3,1,0));hand(s,V3(0,0,-1),V3(-S(s),0,0));fist(s);place(D[s],grip(s),V3(0,1,0))
+        tint({'trapecio':.2+.8*k})
+    return f,(rad(150),1.6,3.1,1.28)
+def goblet():
+    D=dumb()
+    def f(k):
+        h=V3(0,mix(0,.27,k),mix(hc.z-.02,knee.z+.03,k));base(h,rad(mix(3,26,k)),rad(mix(0,3,k)),headup=rad(mix(2,16,k)))
+        for s in 'LR':legs(s,V3(S(s)*.22,ank.y,FZ),V3(S(s)*.55,-1,.1),yaw=rad(24))
+        q=pb['spine01'].matrix.to_quaternion();u_=(q@V3(0,1,0)).normalized();fr=V3(0,-u_.z,u_.y).normalized();m_=(pb['upperarm01.L'].matrix.translation+pb['upperarm01.R'].matrix.translation)/2;c_=m_+fr*.25-u_*.07;place(D,c_,u_)
+        for s in 'LR':grab(s,c_+V3(S(s)*.055,0,0)+u_*.03,(u_+fr*.25).normalized(),V3(-S(s),0,0),V3(S(s)*.35,0,0)-u_)
+        tint({'cuadriceps':.2+.8*k,'gluteo':.2+.8*k})
+    return f,(rad(36),1.3,3.9,.95)
+f,(ang,cz_,dist,tz)=dict(squat=squat,pushup=pushup,curl=curl,lunge=lunge,dbpress=dbpress,lateral=lateral,pulldown=pulldown,legext=legext,legpress=legpress,chestpress=chestpress,bench=bench,deadlift=deadlift,rdl=rdl,row=row,hipthrust=hipthrust,pushdown=pushdown,cablerow=cablerow,pecdeck=pecdeck,legcurl=legcurl,abductor=abductor,calf=calf,incline=incline,ohp=ohp,skull=skull,pullup=pullup,legraise=legraise,facepull=facepull,cablefly=cablefly,preacher=preacher,bulgarian=bulgarian,crunch=crunch,plank=plank,birddog=birddog,bike=bike,cardio=cardio,stretch=stretch,catcow=catcow,dbrow=dbrow,shrug=shrug,goblet=goblet)[EX]()
 # ---- luces, piso y cámara
 def light(nm,loc,e,size,col=(1,1,1)):
     l=bpy.data.lights.new(nm,'AREA');l.energy=e;l.size=size;l.color=col;o=bpy.data.objects.new(nm,l);o.location=loc;o.rotation_euler=(V3(0,0,-1.1)-V3(*loc)).to_track_quat('-Z','Y').to_euler();sc.collection.objects.link(o)
@@ -527,9 +587,22 @@ bpy.ops.mesh.primitive_plane_add(size=30);pl=bpy.context.object;pm=metal('piso',
 w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.011,.011,.014,1)
 c=bpy.data.cameras.new('c');c.lens=58;co=bpy.data.objects.new('c',c);sc.collection.objects.link(co);sc.camera=co;
 def orbit(k):
-    a=ang+rad(16)*(k-.5);co.location=(dist*math.sin(a),-dist*math.cos(a),cz_);co.rotation_euler=(V3(0,dict(legext=-.28,legpress=.12,pulldown=-.2,chestpress=.1,bench=.3,hipthrust=.02,cablerow=-.3,legcurl=-.02,abductor=.12,pushdown=-.25,calf=-.2,pecdeck=.12,deadlift=.08,rdl=.06,row=.0,incline=.15,skull=.3,facepull=-.25,cablefly=0,preacher=-.12,bulgarian=.2,crunch=.05,plank=.1,birddog=.05,bike=-.15).get(EX,.05),tz)-co.location).to_track_quat('-Z','Y').to_euler()
-sc.render.engine='CYCLES';sc.cycles.samples=SP;sc.cycles.use_denoising=True;sc.cycles.max_bounces=4;sc.render.use_persistent_data=True;sc.render.resolution_x=WI;sc.render.resolution_y=WI*2//3;c.sensor_fit='VERTICAL';c.sensor_height=36;sc.view_settings.view_transform='Standard'
-os.makedirs(R+'outp/'+EX,exist_ok=True);t0=time.time()
+    a=ang+rad(16)*(k-.5);co.location=(dist*math.sin(a),-dist*math.cos(a),cz_);co.rotation_euler=(V3(0,dict(legext=-.28,legpress=.12,pulldown=-.2,chestpress=.1,bench=.3,hipthrust=.02,cablerow=-.3,legcurl=-.02,abductor=.12,pushdown=-.25,calf=-.2,pecdeck=.12,deadlift=.08,rdl=.06,row=.0,incline=.15,skull=.3,facepull=-.25,cablefly=0,preacher=-.12,bulgarian=.2,crunch=.05,plank=.1,birddog=.05,bike=-.15,cardio=-.1,stretch=-.02,catcow=.1,dbrow=.1,shrug=0,goblet=.05).get(EX,.05),tz)-co.location).to_track_quat('-Z','Y').to_euler()
+sc.render.engine='CYCLES'
+def gpu():
+    # usa la tarjeta gráfica si hay; si no, sigue con el procesador
+    pf=bpy.context.preferences.addons['cycles'].preferences
+    for t_ in ('OPTIX','CUDA'):
+        try:
+            pf.compute_device_type=t_;pf.get_devices();ds=[d for d in pf.devices if d.type==t_]
+            if ds:
+                for d in pf.devices:d.use=d.type==t_
+                sc.cycles.device='GPU';return t_+' '+ds[0].name
+        except Exception:pass
+    return 'PROCESADOR'
+print('PINTA CON',gpu(),flush=True)
+sc.cycles.samples=SP;sc.cycles.use_denoising=True;sc.cycles.max_bounces=4;sc.render.use_persistent_data=True;sc.render.resolution_x=WI;sc.render.resolution_y=WI*2//3;c.sensor_fit='VERTICAL';c.sensor_height=36;sc.view_settings.view_transform='Standard'
+os.makedirs(R+'cuadros/'+EX,exist_ok=True);t0=time.time()
 for i in range(NF):
-    kk=(1-math.cos(math.pi*i/max(1,NF-1)))/2;f(kk);orbit(.5 if EX=='bike' else kk);sc.render.filepath=f'{R}outp/{EX}/{i:02d}.png';bpy.ops.render.render(write_still=True)
+    kk=(1-math.cos(math.pi*i/max(1,NF-1)))/2;f(kk);orbit(.5 if EX in('bike','cardio') else kk);sc.render.filepath=f'{R}cuadros/{EX}/{i:02d}.png';bpy.ops.render.render(write_still=True)
 print('seg',round(time.time()-t0,1))
